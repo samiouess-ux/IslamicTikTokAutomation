@@ -59,13 +59,19 @@ def _asset_tags(asset: dict) -> set[str]:
 def group_scenes_evenly(
     scenes: list[dict], duration: float, minimum: int = 4, maximum: int = 5,
 ) -> list[dict]:
-    """Group consecutive ayah scenes into 4–5 near-equal background intervals."""
+    """Split the full timeline into 4–5 balanced background intervals.
+
+    Background intervals are independent of ayah overlay timing. A long ayah
+    may therefore span multiple background intervals without changing when
+    its Quran text or audio appears.
+    """
     if not scenes:
         raise ValueError("No timed ayah scenes were supplied for background grouping.")
     if not math.isfinite(duration) or duration <= 0:
         raise ValueError("Background grouping duration must be finite and positive.")
     if minimum < 1 or maximum < minimum:
         raise ValueError("Invalid background scene count bounds.")
+
     durations = [float(scene["duration"]) for scene in scenes]
     if any(not math.isfinite(value) or value <= 0 for value in durations):
         raise ValueError("Every ayah scene must have a finite positive duration.")
@@ -73,37 +79,32 @@ def group_scenes_evenly(
     if durations[-1] <= 0:
         raise ValueError("Ayah scene timings exceed the audio duration.")
 
-    count = min(maximum, len(scenes))
-    if count >= minimum:
-        count = max(minimum, count)
-    else:
-        count = len(scenes)
+    count = min(maximum, max(minimum, len(scenes)))
     target = duration / count
+    scene_ranges = []
+    cursor = 0.0
+    for scene, scene_duration in zip(scenes, durations):
+        scene_start = cursor
+        cursor += scene_duration
+        scene_ranges.append((scene_start, cursor, scene.get("verses", [])))
+
     groups: list[dict] = []
-    start = 0
-    elapsed = 0.0
-    for group_index in range(count):
-        remaining_groups = count - group_index - 1
-        end = start
-        group_duration = 0.0
-        while end < len(scenes) - remaining_groups:
-            next_duration = durations[end]
-            if remaining_groups and end > start and abs(group_duration - target) <= abs(group_duration + next_duration - target):
-                break
-            group_duration += next_duration
-            end += 1
-            if group_duration >= target and remaining_groups:
-                break
-        if end == start:
-            group_duration = durations[end]
-            end += 1
-        verses = [verse for scene in scenes[start:end] for verse in scene.get("verses", [])]
-        groups.append({"verses": verses, "duration": group_duration})
-        elapsed += group_duration
-        start = end
-    groups[-1]["duration"] += duration - elapsed
-    if start != len(scenes) or any(group["duration"] <= 0 for group in groups):
-        raise ValueError("Balanced background grouping did not cover every ayah scene.")
+    for index in range(count):
+        interval_start = index * target
+        interval_end = duration if index == count - 1 else (index + 1) * target
+        overlapping_verses = []
+        for scene_start, scene_end, verses in scene_ranges:
+            if scene_start < interval_end and scene_end > interval_start:
+                overlapping_verses.extend(verses)
+        if not overlapping_verses:
+            raise ValueError("Balanced background interval does not overlap an ayah scene.")
+        groups.append({
+            "verses": overlapping_verses,
+            "duration": interval_end - interval_start,
+        })
+
+    if abs(sum(group["duration"] for group in groups) - duration) > 1e-6:
+        raise ValueError("Balanced background intervals do not cover the audio duration.")
     return groups
 
 def select_scene_backgrounds(
