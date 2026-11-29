@@ -38,7 +38,7 @@ class BackgroundAdditionReviewTests(unittest.TestCase):
                 else:
                     self.assertFalse(item["download_verified"])
 
-    def test_approved_candidates_remain_verified_and_pending_additions_stay_disabled(self):
+    def test_all_approved_production_candidates_are_verified_and_eligible(self):
         catalog = json.loads(Path("data/background_candidates.json").read_text(encoding="utf-8"))
         candidates = catalog["candidates"]
         entries = {item["id"] for item in candidates}
@@ -51,34 +51,15 @@ class BackgroundAdditionReviewTests(unittest.TestCase):
         self.assertTrue(original_ids.issubset(entries))
 
         for item in candidates:
-            if item.get("download_verified") is True:
-                self.assertTrue(item.get("approved") is True)
-                self.assertTrue(item.get("user_approved") is True)
-            # User visual approval is independent from technical download verification.
-            # A user-approved candidate must remain excluded until download_verified is true.
-            if item.get("download_verified") is True:
-                self.assertTrue(item.get("approved") is True)
-                self.assertTrue(item.get("user_approved") is True)
+            self.assertTrue(item.get("approved") is True, item["id"])
+            self.assertTrue(item.get("user_approved") is True, item["id"])
+            self.assertTrue(item.get("download_verified") is True, item["id"])
 
         eligible_ids = {
             item["id"] for item in load_eligible_backgrounds(Path("data/background_candidates.json"))
         }
-        self.assertTrue(eligible_ids.issubset(entries))
-        pending = [
-            item for item in candidates
-            if not (
-                item.get("approved") is True
-                and item.get("user_approved") is True
-                and item.get("download_verified") is True
-            )
-        ]
-        self.assertTrue(pending)
-        self.assertTrue(all(item["id"] not in eligible_ids for item in pending))
-        self.assertTrue(all(
-            item.get("download_verified") is not True
-            or not (item.get("approved") is True and item.get("user_approved") is True)
-            for item in pending
-        ))
+        self.assertEqual(eligible_ids, entries)
+        self.assertEqual(len(eligible_ids), 22)
 
 
 if __name__ == "__main__":
