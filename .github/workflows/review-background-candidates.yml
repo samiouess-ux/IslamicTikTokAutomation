@@ -1,171 +1,220 @@
-name: Review approved Quran video backgrounds
+name: Review Quran background candidates (preview only)
+
+concurrency:
+  group: background-review-${{ github.ref }}
+  cancel-in-progress: true
 
 on:
-  workflow_dispatch:
   push:
     branches:
+      - feat/expand-background-library
       - feature/telegram-review-notifications
     paths:
       - ".github/workflows/review-background-candidates.yml"
-      - "data/background_additions_review.json"
+      - "data/background_candidates.json"
       - "src/prepare_background_review_previews.py"
       - "src/render_quran_review_previews.py"
       - "content/second_video_ash_sharh_94_1_8_draft.json"
       - "data/reference/surah_ash_sharh_94_1_8_approved.json"
+      - "references/approved_quran_design.png"
       - "tests/test_background_additions_review.py"
       - "tests/test_background_candidates.py"
-      - "tests/test_background_rotation.py"
+      - "tests/test_background_rotation_history_integration.py"
       - "tests/test_prepare_background_review_previews.py"
-      - "src/background_rotation.py"
-      - "src/background_library.py"
-      - "tests/test_background_library.py"
-      - "src/background_review_adapter.py"
-      - "tests/test_background_review_adapter.py"
-      - "src/background_mixed_renderer.py"
-      - "tests/test_background_mixed_renderer.py"
-      - "src/render_video_scenes.py"
-      - "data/background_photos_manifest.json"
-      - "assets/background_photos/**"
-      - "src/render_video_scenes.py"
-      - ".github/workflows/render-manifest-video.yml"
+  workflow_dispatch:
+    inputs:
+      candidate_ids:
+        description: "Optional newline-separated candidate IDs. Leave empty to review every pending video background."
+        required: false
+        default: ""
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   background-review:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the selected project branch
+        uses: actions/checkout@v4
         with:
-          ref: feature/telegram-review-notifications
+          ref: ${{ github.ref }}
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install video inspection tools and approved Arabic font
+
+      - name: Install FFmpeg, Arabic font and image tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-hosny-amiri fonts-noto-core
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core fonts-hosny-amiri fonts-noto-core
           fc-cache -f
           python -m pip install --disable-pip-version-check pillow
-      - name: Test Islamic background catalog and preview safeguards
+
+      - name: Run background intake and rotation regression tests
         run: |
           python -m unittest discover -s tests -p 'test_background_additions_review.py' -v
           python -m unittest discover -s tests -p 'test_background_candidates.py' -v
           python -m unittest discover -s tests -p 'test_background_rotation.py' -v
+          python -m unittest discover -s tests -p 'test_background_rotation_history_integration.py' -v
           python -m unittest discover -s tests -p 'test_background_library.py' -v
           python -m unittest discover -s tests -p 'test_background_review_adapter.py' -v
           python -m unittest discover -s tests -p 'test_background_mixed_renderer.py' -v
           python -m unittest discover -s tests -p 'test_prepare_background_review_previews.py' -v
-          python -m py_compile src/background_rotation.py src/background_library.py src/background_review_adapter.py src/background_mixed_renderer.py src/render_video_scenes.py
-      - name: Render a genuine Quran overlay from the approved verse source
+          python -m py_compile \
+            src/background_rotation.py \
+            src/background_library.py \
+            src/background_review_adapter.py \
+            src/background_mixed_renderer.py \
+            src/prepare_background_review_previews.py \
+            src/render_quran_review_previews.py \
+            src/quran_visual_history.py
+
+      - name: Render an exact Quran overlay from the approved reference
         run: |
-          mkdir -p output/background_additions_review
+          mkdir -p output/background_review
           python - <<'PY'
-          import json, sys
+          import json
+          import sys
           from pathlib import Path
+
           sys.path.insert(0, "src")
           from render_quran_review_previews import make_frame, font_file
 
-          reference = json.loads(Path("data/reference/surah_ash_sharh_94_1_8_approved.json").read_text(encoding="utf-8"))
-          draft = json.loads(Path("content/second_video_ash_sharh_94_1_8_draft.json").read_text(encoding="utf-8"))
+          reference = json.loads(
+              Path("data/reference/surah_ash_sharh_94_1_8_approved.json").read_text(encoding="utf-8")
+          )
+          draft = json.loads(
+              Path("content/second_video_ash_sharh_94_1_8_draft.json").read_text(encoding="utf-8")
+          )
           source_arabic = reference["verses"]["94:5"]
-          verse = next(v for v in draft["verses"] if v["number"] == 5)
-          if verse["arabic"] != source_arabic:
-              raise SystemExit("Draft Arabic differs from the approved Tanzil Uthmani reference; refusing overlay.")
-          if not verse.get("english"):
-              raise SystemExit("Matching reviewed translation is missing; refusing overlay.")
-          overlay = Path("output/background_additions_review/quran_overlay_ash_sharh_94_5.png")
+          verse = next(item for item in draft["verses"] if item["number"] == 5)
+          if verse["arabic"] != source_arabic or not verse.get("english"):
+              raise SystemExit("Approved Arabic/English verse pair mismatch; refusing background overlay.")
+          overlay = Path("output/background_review/quran_overlay_ash_sharh_94_5.png")
           make_frame(verse, 94, 4, overlay, font_file(), reference["surah_name_ar"])
-          print(f"Rendered real Quran overlay for Ash-Sharh 94:5: {overlay}")
+          print(f"Created the approved Quran overlay: {overlay}")
           PY
-      - name: Build unified review inventory and photo overlay contact sheet
+
+      - name: Download and prepare only the requested or pending candidates
+        env:
+          CANDIDATE_IDS: ${{ inputs.candidate_ids }}
         run: |
-          python src/background_review_adapter.py \
-            --video-catalog data/background_candidates.json \
-            --photo-manifest data/background_photos_manifest.json \
-            --overlay-frame output/background_additions_review/quran_overlay_ash_sharh_94_5.png \
-            --output-dir output/background_additions_review
-      - name: Download and prepare isolated Islamic background previews with Quran overlay
-        run: |
-          python src/prepare_background_review_previews.py \
-            --catalog data/background_candidates.json \
-            --output-dir output/background_additions_review \
-            --overlay-frame output/background_additions_review/quran_overlay_ash_sharh_94_5.png \
-            --include-id pexels-mosque-architecture-28899957 \
-            --include-id pexels-ancient-mosque-architecture-36628576
-      - name: Activate only the two explicitly approved, downloaded, ffprobe-verified portrait clips
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          catalog_path = Path("data/background_candidates.json")
+          catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+          candidates = catalog.get("candidates", [])
+          by_id = {item.get("id"): item for item in candidates}
+          requested = [line.strip() for line in os.environ.get("CANDIDATE_IDS", "").splitlines() if line.strip()]
+
+          if len(requested) != len(set(requested)):
+              raise SystemExit("Candidate ID input contains duplicates.")
+          if requested:
+              missing = set(requested) - set(by_id)
+              if missing:
+                  raise SystemExit(f"Unknown candidate IDs: {sorted(missing)}")
+              selected_ids = requested
+          else:
+              selected_ids = [
+                  item["id"] for item in candidates
+                  if not (
+                      item.get("approved") is True
+                      and item.get("user_approved") is True
+                      and item.get("download_verified") is True
+                  )
+              ]
+
+          output_dir = Path("output/background_review")
+          output_dir.mkdir(parents=True, exist_ok=True)
+          if not selected_ids:
+              report = {
+                  "status": "no_pending_background_candidates",
+                  "source_candidate_count": 0,
+                  "candidate_count": 0,
+                  "unresolved_count": 0,
+                  "items": [],
+                  "production_enabled": False,
+                  "user_approval_required": True,
+              }
+              (output_dir / "background_review_report.json").write_text(
+                  json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+                  encoding="utf-8",
+              )
+              print("No pending background candidates. Nothing was downloaded or activated.")
+              raise SystemExit(0)
+
+          command = [
+              sys.executable,
+              "src/prepare_background_review_previews.py",
+              "--catalog", str(catalog_path),
+              "--output-dir", str(output_dir),
+              "--overlay-frame", "output/background_review/quran_overlay_ash_sharh_94_5.png",
+          ]
+          for candidate_id in selected_ids:
+              command.extend(["--include-id", candidate_id])
+          subprocess.run(command, check=True)
+          PY
+
+      - name: Verify review package remains non-production
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
 
-          review = json.loads(Path("output/background_additions_review/background_review_report.json").read_text(encoding="utf-8"))
-          target_ids = {
-              "pexels-mosque-architecture-28899957",
-              "pexels-ancient-mosque-architecture-36628576",
-
-          }
-          items = {item["id"]: item for item in review.get("items", [])}
-          missing = target_ids - set(items)
-          failed = {asset_id for asset_id in target_ids if asset_id in items and not (
-              items[asset_id].get("download_probe_verified") is True
-              and items[asset_id].get("user_approved") is True
-              and items[asset_id].get("direct_video_url", "").startswith("https://videos.pexels.com/video-files/")
-              and items[asset_id].get("width", 0) > 0
-              and items[asset_id].get("height", 0) > 0
-              and abs(items[asset_id]["width"] / items[asset_id]["height"] - 9/16) < 0.002
-              and items[asset_id].get("duration_seconds", 0) > 0
-          )}
-          if missing or failed:
-              raise SystemExit(f"Refusing activation; missing={sorted(missing)}, failed verification={sorted(failed)}")
-
-          catalog_path = Path("data/background_candidates.json")
-          catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-          candidates = catalog.setdefault("candidates", [])
-          for asset_id in sorted(target_ids):
-              item = items[asset_id]
-              candidate = {
-                  "id": asset_id,
-                  "category": "islamic_architecture" if asset_id == "pexels-ancient-mosque-architecture-36628576" else "mosque_exterior",
-                  "description": item["description"],
-                  "creator": item.get("creator") or "Pexels contributor",
-                  "source_page_url": item["source_page_url"],
-                  "license": "Pexels License — source page marked Free",
-                  "dimensions": f'{item["width"]}x{item["height"]}',
-                  "aspect_ratio": "9:16",
-                  "duration_seconds": item["duration_seconds"],
-                  "direct_video_url": item["direct_video_url"],
-                  "download_verified": True,
-                  "approved": True,
-                  "user_approved": True,
-                  "notes": "User approved the visual overlay preview on 2026-11-23. MP4 download, ffprobe metadata and 9:16 portrait dimensions verified by GitHub Actions. Renderer uses the original video with center crop; existing background rotation and 30% zoom settings are unchanged. User approved this exact Quran-overlay preview on 2026-11-23.",
-              }
-              existing = next((entry for entry in candidates if entry.get("id") == asset_id), None)
-              if existing:
-                  existing.update(candidate)
-              else:
-                  candidates.append(candidate)
-          catalog_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-          from src.background_rotation import load_eligible_backgrounds
-          eligible = load_eligible_backgrounds(catalog_path)
-          eligible_new = target_ids.intersection(item["id"] for item in eligible)
-          if eligible_new != target_ids:
-              raise SystemExit(f"Rotation eligibility check failed: {sorted(eligible_new)}")
-          print("All two approved clips are now eligible for the existing background rotation.")
-          print("No renderer settings, existing candidates or Telegram settings were changed.")
+          report = json.loads(
+              Path("output/background_review/background_review_report.json").read_text(encoding="utf-8")
+          )
+          if report.get("production_enabled") is not False:
+              raise SystemExit("Background review package must remain disabled in production.")
+          if report.get("user_approval_required") is not True:
+              raise SystemExit("Explicit user approval must remain required.")
+          if report.get("unresolved_count", 0) != 0:
+              raise SystemExit(f"Some candidates were not verified: {report.get('unresolved_candidates', [])}")
+          for item in report.get("items", []):
+              if item.get("production_enabled") is not False:
+                  raise SystemExit(f"Candidate was incorrectly marked production-enabled: {item.get('id')}")
+          print(
+              f"Review-only package ready: {report.get('candidate_count', 0)} verified candidates; "
+              "no catalog activation or production write occurred."
+          )
           PY
 
-      - name: Keep generated review previews out of source history
-        run: echo "Review-only previews are retained as workflow artifacts; no generated files are pushed to the source branch."
-      - name: Upload review contact sheets and verified source clips
+      - name: Assert workflow has no production write or delivery actions
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/review-background-candidates.yml").read_text(encoding="utf-8")
+          forbidden = (
+              "contents: " + "write",
+              "git " + "push",
+              "send_" + "telegram.py",
+              "upload_to_" + "tiktok",
+          )
+          found = [value for value in forbidden if value in workflow]
+          if found:
+              raise SystemExit(f"Preview-only workflow contains forbidden actions: {found}")
+          if "contents: read" not in workflow:
+              raise SystemExit("Background review workflow must remain read-only.")
+          print("Workflow is read-only and preview-only; it cannot activate, send, or publish.")
+          PY
+
+      - name: Upload Quran-overlay contact sheets and review report
         if: always()
-        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: quran-islamic-background-review
-          path: output/background_additions_review/
-          if-no-files-found: error
+          name: quran-background-review-${{ github.run_id }}
+          path: |
+            output/background_review/background_review_report.json
+            output/background_review/background_candidates_contact_sheet.jpg
+            output/background_review/background_quran_overlay_contact_sheet.jpg
+          if-no-files-found: ignore
           retention-days: 7
