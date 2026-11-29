@@ -703,6 +703,25 @@
         "listen"
       ],
       "confirmed_at_utc": "2026-11-29T03:12:44.103477+00:00"
+    },
+    {
+      "candidate_id": "quran_s071_001_028_part_001",
+      "hashtags_ar": [
+        "#تذكير_بالله",
+        "#نور_القرآن",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#QuranDaily",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "daily"
+      ],
+      "cta_ids": [
+        "save"
+      ],
+      "confirmed_at_utc": "2026-11-29T11:12:12.366525+00:00"
     }
   ]
 }
