@@ -57,11 +57,28 @@ class BackgroundCandidateTests(unittest.TestCase):
         }
         self.assertTrue(approved_ids.issubset(eligible_ids))
 
-    def test_pending_candidates_stay_out_of_rotation(self):
+    def test_five_newly_approved_candidates_are_eligible_and_no_pending_candidate_leaks(self):
         catalog = json.loads(Path("data/background_candidates.json").read_text(encoding="utf-8"))
         eligible_ids = {
             item["id"] for item in load_eligible_backgrounds(Path("data/background_candidates.json"))
         }
+        newly_approved_ids = {
+            "pexels-snowy-mosque-minarets-35876538",
+            "pexels-empty-mosque-interior-34193213",
+            "pexels-modern-mosque-interior-35081871",
+            "pexels-forest-waterfall-32464042",
+            "pexels-illuminated-mosque-aerial-night-30963441",
+        }
+        entries = {item["id"]: item for item in catalog["candidates"]}
+        self.assertTrue(newly_approved_ids.issubset(entries))
+        self.assertTrue(newly_approved_ids.issubset(eligible_ids))
+        for asset_id in newly_approved_ids:
+            item = entries[asset_id]
+            self.assertTrue(item.get("approved") is True)
+            self.assertTrue(item.get("user_approved") is True)
+            self.assertTrue(item.get("download_verified") is True)
+            self.assertEqual(item.get("aspect_ratio"), "9:16")
+
         pending = [
             item for item in catalog["candidates"]
             if not (
@@ -70,15 +87,7 @@ class BackgroundCandidateTests(unittest.TestCase):
                 and item.get("download_verified") is True
             )
         ]
-        self.assertTrue(pending, "The isolated expansion branch should retain its review-only candidates.")
         self.assertTrue(all(item["id"] not in eligible_ids for item in pending))
-        self.assertTrue(all(item.get("download_verified") is not True for item in pending))
-        # Visual approval may be true while technical verification is pending.
-        approved_but_unverified = [
-            item for item in pending
-            if item.get("approved") is True and item.get("user_approved") is True
-        ]
-        self.assertEqual(len(approved_but_unverified), 5)
 
 
 if __name__ == "__main__":
