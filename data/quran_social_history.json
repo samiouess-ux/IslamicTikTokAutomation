@@ -741,6 +741,25 @@
         "daily"
       ],
       "confirmed_at_utc": "2026-11-29T17:12:37.257162+00:00"
+    },
+    {
+      "candidate_id": "quran_s013_001_043_part_001",
+      "hashtags_ar": [
+        "#تلاوة_خاشعة",
+        "#آيات_قرآنية",
+        "#الهداية_والإيمان"
+      ],
+      "hashtags_en": [
+        "#QuranReminder",
+        "#FaithAndGuidance"
+      ],
+      "hook_ids": [
+        "listen"
+      ],
+      "cta_ids": [
+        "reflect"
+      ],
+      "confirmed_at_utc": "2026-11-29T21:55:46.392719+00:00"
     }
   ]
 }
