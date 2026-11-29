@@ -67,7 +67,18 @@ class BackgroundAdditionReviewTests(unittest.TestCase):
         eligible_ids = {
             item["id"] for item in load_eligible_backgrounds(Path("data/background_candidates.json"))
         }
-        self.assertEqual(eligible_ids, entries - {permanently_rejected_id})
+        expected_eligible_ids = {
+            item["id"] for item in candidates
+            if item.get("approved") is True
+            and item.get("user_approved") is True
+            and item.get("download_verified") is True
+            and item.get("aspect_ratio") == "9:16"
+            and isinstance(item.get("direct_video_url"), str)
+            and item["direct_video_url"].startswith("https://")
+            and isinstance(item.get("source_page_url"), str)
+            and item["source_page_url"].startswith("https://")
+        }
+        self.assertEqual(eligible_ids, expected_eligible_ids)
         self.assertNotIn(permanently_rejected_id, eligible_ids)
         self.assertEqual(len(eligible_ids), 21)
 
