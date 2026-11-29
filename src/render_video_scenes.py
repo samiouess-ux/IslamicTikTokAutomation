@@ -96,6 +96,9 @@ def create_arabic_overlay(title: str, verses: list[dict], destination: Path,
         raise SystemExit(f"Required Amiri Bold font is missing: {bold_path!r}")
     image = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
+    # Preserve the original subtle full-frame tint for text readability.
+    # The obsolete rounded reading panel stays removed.
+    draw.rectangle((0, 0, 1080, 1920), fill=(18, 42, 34, 30))
 
     palettes = {
         "ornate_gold_classic": ((231,190,103,255),(255,255,255,255)),
