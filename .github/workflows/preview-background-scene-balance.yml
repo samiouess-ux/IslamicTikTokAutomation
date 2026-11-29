@@ -192,11 +192,11 @@ jobs:
                   duration = float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1',str(processed)],text=True).strip())
                   durations[str(verse)] = duration
           concat = work / 'concat.txt'
-          concat.write_text(''.join(f"file '{(work / f'verse_{n:02d}.mp3').resolve()}'\n" + ("file 'silence_020ms.mp3'\n" if n < 8 else '') for n in range(1,6)), encoding='utf-8')
+          concat.write_text(''.join(f"file '{(work / f'verse_{n:02d}.mp3').resolve()}'\n" + ("file 'silence_020ms.mp3'\n" if n < 5 else '') for n in range(1,6)), encoding='utf-8')
           silence = work / 'silence_020ms.mp3'
           subprocess.run(['ffmpeg','-hide_banner','-y','-f','lavfi','-i','anullsrc=r=44100:cl=stereo','-t','0.02','-c:a','libmp3lame','-q:a','2',str(silence)],check=True)
           # Rebuild concat list now that the inter-verse silence asset exists.
-          concat.write_text(''.join(f"file '{(work / f'verse_{n:02d}.mp3').resolve()}'\n" + (f"file '{silence.resolve()}'\n" if n < 8 else '') for n in range(1,6)), encoding='utf-8')
+          concat.write_text(''.join(f"file '{(work / f'verse_{n:02d}.mp3').resolve()}'\n" + (f"file '{silence.resolve()}'\n" if n < 5 else '') for n in range(1,6)), encoding='utf-8')
           output = Path('output/ash_sharh_94_1_5_review_only_audio.mp3')
           output.parent.mkdir(parents=True, exist_ok=True)
           subprocess.run(['ffmpeg','-hide_banner','-y','-f','concat','-safe','0','-i',str(concat),'-c:a','libmp3lame','-q:a','2',str(output)],check=True)
@@ -208,8 +208,8 @@ jobs:
           manifest['audio']['processed_verse_durations_seconds'] = durations
           manifest['audio']['inter_verse_silence_seconds'] = 0.02
           manifest['audio']['candidate_preview_duration_seconds'] = sum(durations.values()) + 0.08
-          manifest['caption']['arabic'] = 'سورة الشرح | الآيات 1–5\\nتلاوة للمراجعة البصرية فقط.'
-          manifest['caption']['english'] = 'Surah Ash-Sharh | Verses 1–5\\nVisual review preview only.'
+          manifest['caption']['arabic'] = 'سورة الشرح | الآيات 1–5\nتلاوة للمراجعة البصرية فقط.'
+          manifest['caption']['english'] = 'Surah Ash-Sharh | Verses 1–5\nVisual review preview only.'
           Path('build/manifest_for_render.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
           print('Review-only verse range: 94:1-5')
           print('Processed verse durations:', json.dumps(durations,sort_keys=True))
