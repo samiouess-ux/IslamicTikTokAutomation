@@ -357,3 +357,5 @@ jobs:
             output/review.caption.json
           retention-days: 7
 
+
+# Push previews default to verified mixed photo/video backgrounds; Telegram remains disabled.
