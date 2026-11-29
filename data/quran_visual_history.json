@@ -1256,6 +1256,38 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-11-29T11:12:12.398648+00:00"
+    },
+    {
+      "candidate_id": "quran_s062_001_011_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-waterfall-forest-12110531",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-11880826",
+          "categories": [
+            "forest",
+            "mountains",
+            "nature",
+            "sea"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-36704278",
+          "categories": [
+            "architecture",
+            "calligraphy",
+            "islamic_art",
+            "lantern"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-11-29T17:12:37.292614+00:00"
     }
   ]
 }

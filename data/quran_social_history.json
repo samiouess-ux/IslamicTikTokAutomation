@@ -722,6 +722,25 @@
         "save"
       ],
       "confirmed_at_utc": "2026-11-29T11:12:12.366525+00:00"
+    },
+    {
+      "candidate_id": "quran_s062_001_011_part_001",
+      "hashtags_ar": [
+        "#مع_القرآن",
+        "#طمأنينة_القلب",
+        "#تدبر_وعمل"
+      ],
+      "hashtags_en": [
+        "#QuranAndSunnah",
+        "#QuranReflection"
+      ],
+      "hook_ids": [
+        "reminder"
+      ],
+      "cta_ids": [
+        "daily"
+      ],
+      "confirmed_at_utc": "2026-11-29T17:12:37.257162+00:00"
     }
   ]
 }
