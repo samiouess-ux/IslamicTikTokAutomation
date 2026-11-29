@@ -1362,6 +1362,108 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-11-29T22:05:38.277870+00:00"
+    },
+    {
+      "candidate_id": "quran_s079_001_046_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-ocean-shore-35036280",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-sunset-sky-35477402",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-islamic-dome-geometric-40564360",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-modern-mosque-interior-35417846",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-40352601",
+          "categories": [
+            "lantern",
+            "prayer",
+            "quran"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-28975736",
+          "categories": [
+            "architecture",
+            "calligraphy",
+            "islamic_art"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-35720587",
+          "categories": [
+            "architecture",
+            "courtyard",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-16106055",
+          "categories": [
+            "minaret",
+            "moon",
+            "mosque",
+            "night"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-31584135",
+          "categories": [
+            "architecture",
+            "minaret",
+            "mosque",
+            "night"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-2233416",
+          "categories": [
+            "crescent",
+            "lantern",
+            "ramadan"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-36521625",
+          "categories": [
+            "lantern",
+            "ramadan",
+            "still_life",
+            "tea"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-39965216",
+          "categories": [
+            "architecture",
+            "mosque",
+            "sky"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-11-29T23:06:39.849580+00:00"
     }
   ]
 }
