@@ -760,6 +760,25 @@
         "reflect"
       ],
       "confirmed_at_utc": "2026-11-29T21:55:46.392719+00:00"
+    },
+    {
+      "candidate_id": "quran_s101_001_011_part_001",
+      "hashtags_ar": [
+        "#آيات_من_القرآن",
+        "#كلام_الله",
+        "#توحيد_الله"
+      ],
+      "hashtags_en": [
+        "#FaithReminder",
+        "#Tawheed"
+      ],
+      "hook_ids": [
+        "pause"
+      ],
+      "cta_ids": [
+        "return"
+      ],
+      "confirmed_at_utc": "2026-11-29T22:05:38.249657+00:00"
     }
   ]
 }
