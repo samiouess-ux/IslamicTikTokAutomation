@@ -50,7 +50,16 @@ class BackgroundAdditionReviewTests(unittest.TestCase):
         }
         self.assertTrue(original_ids.issubset(entries))
 
+        permanently_rejected_id = "pexels-illuminated-mosque-aerial-night-30963441"
+        rejected = next(item for item in candidates if item["id"] == permanently_rejected_id)
+        self.assertIs(rejected.get("rejected"), True)
+        self.assertIs(rejected.get("approved"), False)
+        self.assertIs(rejected.get("user_approved"), False)
+        self.assertIn("never re-add or use", rejected.get("rejection_reason", ""))
+
         for item in candidates:
+            if item["id"] == permanently_rejected_id:
+                continue
             self.assertTrue(item.get("approved") is True, item["id"])
             self.assertTrue(item.get("user_approved") is True, item["id"])
             self.assertTrue(item.get("download_verified") is True, item["id"])
@@ -58,8 +67,9 @@ class BackgroundAdditionReviewTests(unittest.TestCase):
         eligible_ids = {
             item["id"] for item in load_eligible_backgrounds(Path("data/background_candidates.json"))
         }
-        self.assertEqual(eligible_ids, entries)
-        self.assertEqual(len(eligible_ids), 22)
+        self.assertEqual(eligible_ids, entries - {permanently_rejected_id})
+        self.assertNotIn(permanently_rejected_id, eligible_ids)
+        self.assertEqual(len(eligible_ids), 21)
 
 
 if __name__ == "__main__":
