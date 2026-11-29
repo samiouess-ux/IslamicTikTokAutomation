@@ -370,11 +370,14 @@
       "duration_seconds": 18.85,
       "direct_video_url": "https://videos.pexels.com/video-files/30963441/13237235_1080_1920_60fps.mp4",
       "download_verified": true,
-      "approved": true,
-      "user_approved": true,
-      "notes": "User visually approved this Pexels video on 2026-11-29 after reviewing its source-page video. Technical download/ffprobe verification remains pending; download_verified=false keeps this asset excluded from production rotation until validation passes. Download, H.264 ffprobe, 9:16 crop, and moving Quran-overlay render verified in review run 46310162323; production eligibility enabled after user approval.",
+      "approved": false,
+      "user_approved": false,
+      "notes": "PERMANENTLY REJECTED by user on 2026-11-29 after noticing visible green writing/signage in the footage. Must remain excluded from all current and future background rotations; do not re-add. Download/ffprobe verification is retained only as historical technical metadata.",
       "approval_date": "2026-11-29",
-      "download_verified_date": "2026-11-29"
+      "download_verified_date": "2026-11-29",
+      "rejected": true,
+      "rejected_date": "2026-11-29",
+      "rejection_reason": "User rejected permanently: visible green writing/signage in the night aerial mosque footage; never re-add or use in background rotation."
     }
   ]
 }
