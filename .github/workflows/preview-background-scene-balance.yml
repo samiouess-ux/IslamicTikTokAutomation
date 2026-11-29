@@ -275,6 +275,10 @@ jobs:
           print('Verified source verse durations:', json.dumps(durations,sort_keys=True))
           print('Prepared approved continuous recitation; long leading/trailing silences trimmed with 100ms safety padding, no added inter-verse silence.')
           PY
+      - name: Download and verify explicitly approved photo backgrounds
+        run: |
+          python src/prepare_preview_background_photos.py
+
       - name: Render video and caption for review
         shell: bash
         env:
