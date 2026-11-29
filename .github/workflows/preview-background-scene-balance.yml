@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/preview-background-scene-balance.yml'
       - 'src/background_mixed_renderer.py'
+      - 'src/render_video_scenes.py'
       - 'src/prepare_preview_background_photos.py'
       - 'tests/test_background_mixed_renderer.py'
       - 'src/background_library.py'
@@ -100,7 +101,11 @@ jobs:
           ROTATION_KEY: ${{ inputs.rotation_key }}
           EXPLICIT_MANIFEST: ${{ inputs.manifest }}
         run: |
-          if [ "$USE_ROTATION" = "true" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            # Push previews must exercise a representative full-length review render,
+            # not the 9-second two-ayah smoke-test manifest.
+            selected="content/second_video_ash_sharh_94_1_8_draft.json"
+          elif [ "$USE_ROTATION" = "true" ]; then
             rotation_key="${ROTATION_KEY:-run-${GITHUB_RUN_ID}}"
             args=(--content-type "$CONTENT_TYPE" --rotation-key "$rotation_key")
             while IFS= read -r item; do
