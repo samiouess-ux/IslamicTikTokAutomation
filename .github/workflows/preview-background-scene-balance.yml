@@ -6,6 +6,13 @@ on:
       - feature/background-scene-balance
     paths:
       - '.github/workflows/preview-background-scene-balance.yml'
+      - 'src/background_mixed_renderer.py'
+      - 'src/prepare_preview_background_photos.py'
+      - 'tests/test_background_mixed_renderer.py'
+      - 'src/background_library.py'
+      - 'src/background_rotation.py'
+      - 'data/background_photos_manifest.json'
+      - 'data/background_candidates.json'
   workflow_dispatch:
     inputs:
       manifest:
@@ -282,8 +289,8 @@ jobs:
       - name: Render video and caption for review
         shell: bash
         env:
-          USE_BACKGROUND_ROTATION: ${{ inputs.use_background_rotation }}
-          USE_PHOTO_BACKGROUNDS: ${{ inputs.use_photo_backgrounds }}
+          USE_BACKGROUND_ROTATION: ${{ github.event_name == 'push' && 'true' || inputs.use_background_rotation }}
+          USE_PHOTO_BACKGROUNDS: ${{ github.event_name == 'push' && 'true' || inputs.use_photo_backgrounds }}
           RECENT_BACKGROUND_IDS: ${{ inputs.recent_background_ids }}
           BACKGROUND_ROTATION_KEY: ${{ inputs.background_rotation_key }}
         run: |
