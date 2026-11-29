@@ -193,7 +193,12 @@ jobs:
           from pathlib import Path
 
           workflow = Path(".github/workflows/review-background-candidates.yml").read_text(encoding="utf-8")
-          forbidden = ("contents: write", "git push", "send_telegram.py", "upload_to_tiktok")
+          forbidden = (
+              "contents: " + "write",
+              "git " + "push",
+              "send_" + "telegram.py",
+              "upload_to_" + "tiktok",
+          )
           found = [value for value in forbidden if value in workflow]
           if found:
               raise SystemExit(f"Preview-only workflow contains forbidden actions: {found}")
