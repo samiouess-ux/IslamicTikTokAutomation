@@ -32,7 +32,10 @@ class BackgroundCandidateTests(unittest.TestCase):
             self.assertTrue(url.startswith("https://videos.pexels.com/video-files/"))
             self.assertRegex(url, rf"/video-files/{re.escape(source_id)}/[^/]+\.mp4$")
             self.assertIn(source_id, item["source_page_url"])
-            if item.get("download_verified") is True:
+            if item.get("rejected") is True:
+                self.assertIs(item.get("approved"), False)
+                self.assertIs(item.get("user_approved"), False)
+            elif item.get("download_verified") is True:
                 self.assertTrue(item.get("approved") is True)
                 self.assertTrue(item.get("user_approved") is True)
 
@@ -67,11 +70,15 @@ class BackgroundCandidateTests(unittest.TestCase):
             "pexels-empty-mosque-interior-34193213",
             "pexels-modern-mosque-interior-35081871",
             "pexels-forest-waterfall-32464042",
-            "pexels-illuminated-mosque-aerial-night-30963441",
         }
+        rejected_id = "pexels-illuminated-mosque-aerial-night-30963441"
         entries = {item["id"]: item for item in catalog["candidates"]}
         self.assertTrue(newly_approved_ids.issubset(entries))
+        self.assertIn(rejected_id, entries)
         self.assertTrue(newly_approved_ids.issubset(eligible_ids))
+        self.assertNotIn(rejected_id, eligible_ids)
+        self.assertIs(entries[rejected_id].get("rejected"), True)
+        self.assertIn("never re-add or use", entries[rejected_id].get("rejection_reason", ""))
         for asset_id in newly_approved_ids:
             item = entries[asset_id]
             self.assertTrue(item.get("approved") is True)
