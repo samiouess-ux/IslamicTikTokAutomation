@@ -14,9 +14,102 @@ from pathlib import Path
 from PIL import Image
 
 
+
+# Conservative visual associations: only use subjects already represented in
+# the approved library. Abstract Quran themes without a suitable asset fall
+# back to the approved, calm visual rotation rather than literal depictions.
+_SCENE_KEYWORDS = {
+    "sea": ("البحر", "بحر", "موج", "بحارا", "البحار", "sea", "ocean", "waves"),
+    "mountains": ("الجبال", "جبل", "رواسي", "mountain", "mountains"),
+    "desert": ("الصحراء", "رمال", "desert", "sand"),
+    "sky": ("السماء", "السماوات", "نجوم", "قمر", "الشمس", "سماء", "sky", "stars", "sun", "moon"),
+    "nature": ("جنة", "جنات", "شجر", "أشجار", "زرع", "نبات", "الأرض", "حدائق", "garden", "trees", "nature"),
+    "mosque": ("مسجد", "المساجد", "المسجد", "المحراب", "المآذن", "mosque", "islamic"),
+}
+
+
+def _scene_tags(scene: dict) -> set[str]:
+    text = " ".join(
+        str(value)
+        for verse in scene.get("verses", [])
+        for value in (verse.get("arabic", ""), verse.get("english", ""))
+    ).lower()
+    return {tag for tag, words in _SCENE_KEYWORDS.items() if any(word in text for word in words)}
+
+
+def _asset_tags(asset: dict) -> set[str]:
+    raw = {str(asset.get("category", "")).lower()}
+    raw.update(str(tag).lower() for tag in asset.get("tags", []))
+    description = str(asset.get("description", "")).lower()
+    tags = set(raw)
+    aliases = {
+        "sea": {"sea", "ocean", "water", "river"},
+        "mountains": {"mountains", "mountain"},
+        "desert": {"desert"},
+        "sky": {"sky", "sunset"},
+        "nature": {"nature", "forest", "garden", "trees"},
+        "mosque": {"mosque", "mosque_interior", "historic_mosque", "islamic_architecture", "architecture"},
+    }
+    for tag, values in aliases.items():
+        if tags.intersection(values) or any(value in description for value in values):
+            tags.add(tag)
+    return tags
+
+
+def group_scenes_evenly(
+    scenes: list[dict], duration: float, minimum: int = 4, maximum: int = 5,
+) -> list[dict]:
+    """Group consecutive ayah scenes into 4–5 near-equal background intervals."""
+    if not scenes:
+        raise ValueError("No timed ayah scenes were supplied for background grouping.")
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError("Background grouping duration must be finite and positive.")
+    if minimum < 1 or maximum < minimum:
+        raise ValueError("Invalid background scene count bounds.")
+    durations = [float(scene["duration"]) for scene in scenes]
+    if any(not math.isfinite(value) or value <= 0 for value in durations):
+        raise ValueError("Every ayah scene must have a finite positive duration.")
+    durations[-1] += duration - sum(durations)
+    if durations[-1] <= 0:
+        raise ValueError("Ayah scene timings exceed the audio duration.")
+
+    count = min(maximum, len(scenes))
+    if count >= minimum:
+        count = max(minimum, count)
+    else:
+        count = len(scenes)
+    target = duration / count
+    groups: list[dict] = []
+    start = 0
+    elapsed = 0.0
+    for group_index in range(count):
+        remaining_groups = count - group_index - 1
+        end = start
+        group_duration = 0.0
+        while end < len(scenes) - remaining_groups:
+            next_duration = durations[end]
+            if end > start and abs(group_duration - target) <= abs(group_duration + next_duration - target):
+                break
+            group_duration += next_duration
+            end += 1
+            if group_duration >= target and remaining_groups:
+                break
+        if end == start:
+            group_duration = durations[end]
+            end += 1
+        verses = [verse for scene in scenes[start:end] for verse in scene.get("verses", [])]
+        groups.append({"verses": verses, "duration": group_duration})
+        elapsed += group_duration
+        start = end
+    groups[-1]["duration"] += duration - elapsed
+    if start != len(scenes) or any(group["duration"] <= 0 for group in groups):
+        raise ValueError("Balanced background grouping did not cover every ayah scene.")
+    return groups
+
 def select_scene_backgrounds(
     assets: list[dict], scene_count: int, rotation_key: str,
     recent_ids: list[str] | tuple[str, ...] = (),
+    scenes: list[dict] | None = None,
 ) -> list[dict]:
     """Deterministically rotate approved assets, preferring media-type variety."""
     if scene_count < 1:
@@ -40,6 +133,11 @@ def select_scene_backgrounds(
         available = [item for item in pool if item["media_type"] != previous_type]
         if not available:
             available = pool
+        wanted = _scene_tags(scenes[index]) if scenes and index < len(scenes) else set()
+        if wanted:
+            matched = [item for item in available if wanted.intersection(_asset_tags(item))]
+            if matched:
+                available = matched
         if not available:
             pool = list(assets)
             available = [item for item in pool if item["media_type"] != previous_type] or pool
@@ -104,7 +202,7 @@ def build_mixed_background_reel(
     if not rotation_key.strip():
         raise ValueError("A non-empty mixed background rotation key is required.")
 
-    chosen = select_scene_backgrounds(assets, len(scenes), rotation_key, recent_ids)
+    chosen = select_scene_backgrounds(assets, len(scenes), rotation_key, recent_ids, scenes)
     scene_durations = [float(scene["duration"]) for scene in scenes]
     if any(not math.isfinite(value) or value <= 0 for value in scene_durations):
         raise ValueError("Every mixed background scene must have a finite positive duration.")
