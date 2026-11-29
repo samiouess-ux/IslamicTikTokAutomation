@@ -21,6 +21,14 @@
 - Second CI run `46318318957` passed against code commit `5a104d789f103609f47553ccab22371c5a1c98dc`: module compilation succeeded, all 7 focused mixed-background tests passed, and the workflow verified the exact Zoom expression is unchanged and the checked-out branch is the isolated feature branch.
 - Production branch remains untouched. No render, Telegram, Cron, or TikTok action has been run.
 
-- Final feature-branch HEAD after recording this result: `c8b1f0d45b790e1f0ad52452de717a0ed905019d`.
-- Compare check: feature branch is 7 commits ahead of `feature/telegram-review-notifications`, 0 behind. Changed paths are limited to the scene-balance implementation, its focused tests, an isolated test workflow, and this checkpoint log.
-- Ready for a review-only preview next. Do not merge or activate the feature branch in production without the user's explicit approval after seeing that preview.
+## Final isolated preview result — 2026-11-29
+
+- The first preview attempts failed for two separate reasons: the push-triggered workflow did not receive workflow-dispatch input defaults, so it bypassed the mixed photo/video path; and the original manifest's legacy background record did not satisfy the stricter `download_verified` gate. The workflow now defaults push previews to both approved background rotation and mixed photo/video rendering, allowing the selected verified video record to satisfy manifest validation.
+- The preview setup downloaded and verified 41 explicitly approved photo backgrounds. No unapproved photos were used.
+- A further grouping edge case was fixed: a two-ayah passage now receives four evenly timed background intervals. A verse may overlap two adjacent background intervals, but its actual audio timing and Quran overlay start/end boundaries are unchanged.
+- Regression CI run `46319166586` passed on the isolated feature branch. Compilation, all 8 focused mixed-background tests, and the exact Zoom-expression/production-isolation checks passed.
+- Review-only preview run `46319166579` passed. It rendered `output/review.mp4` at 9.51 seconds, 1080×1920, 30 fps, with audio present. The render log confirms four balanced background intervals of approximately 2.38 seconds each and an alternating sequence: photo → video → photo → video.
+- The resulting artifact is `background-scene-balance-preview` (artifact ID `15332633150`). It contains the MP4 and caption JSON. The MP4 was downloaded and inspected; the five sampled frames show the expected four-scene progression with soft crossfades.
+- The original photo Zoom expression remains exactly `z='min(1+0.00012*on,1.035)'`. The test workflow explicitly verified it.
+- Compare check: `feature/background-scene-balance` is 16 commits ahead of `feature/telegram-review-notifications`, 0 behind. Changed paths remain limited to the scene-balance implementation, its preview/test workflows, tests, helper, and checkpoint log.
+- No production branch was changed. No Telegram message was sent, no Cron was run, and no TikTok publishing occurred. The feature remains isolated and is not merged or activated. Await the user's visual approval before any production integration.
