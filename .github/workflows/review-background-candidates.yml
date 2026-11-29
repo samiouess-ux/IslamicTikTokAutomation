@@ -163,6 +163,84 @@ jobs:
           subprocess.run(command, check=True)
           PY
 
+      - name: Render moving five-background Quran overlay preview (review only)
+        run: |
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, "src")
+          from background_mixed_renderer import build_mixed_background_reel
+
+          catalog = json.loads(Path("data/background_candidates.json").read_text(encoding="utf-8"))
+          wanted = {
+              "pexels-snowy-mosque-minarets-35876538",
+              "pexels-empty-mosque-interior-34193213",
+              "pexels-modern-mosque-interior-35081871",
+              "pexels-forest-waterfall-32464042",
+              "pexels-illuminated-mosque-aerial-night-30963441",
+          }
+          records = {item["id"]: item for item in catalog["candidates"] if item.get("id") in wanted}
+          if set(records) != wanted:
+              raise SystemExit(f"Missing approved moving-background candidates: {sorted(wanted-set(records))}")
+          assets = [
+              {"media_type": "video", "asset_id": candidate_id,
+               "asset_url": records[candidate_id]["direct_video_url"]}
+              for candidate_id in sorted(wanted)
+          ]
+          out = Path("output/background_review")
+          work = out / "moving_render_work"
+          background = out / "five_backgrounds_moving.mp4"
+          final = out / "five_backgrounds_with_quran_overlay.mp4"
+          duration = 16.0
+          scenes = [{"duration": duration / 5} for _ in range(5)]
+          used = build_mixed_background_reel(
+              assets, scenes, duration, work, background,
+              "background-review-five-candidate-moving-test"
+          )
+          if set(used) != wanted or len(used) != 5:
+              raise SystemExit(f"Renderer did not use all five distinct candidates: {used}")
+          overlay = out / "quran_overlay_ash_sharh_94_5.png"
+          if not overlay.is_file():
+              raise SystemExit("Approved Quran overlay frame is missing.")
+          subprocess.run([
+              "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+              "-i", str(background), "-loop", "1", "-i", str(overlay),
+              "-filter_complex", "[0:v][1:v]overlay=0:0:format=auto,format=yuv420p[outv]",
+              "-map", "[outv]", "-an", "-t", str(duration),
+              "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+              "-pix_fmt", "yuv420p", "-r", "30", str(final)
+          ], check=True)
+          probe = json.loads(subprocess.check_output([
+              "ffprobe", "-v", "error", "-show_entries",
+              "stream=codec_name,width,height:format=duration",
+              "-of", "json", str(final)
+          ], text=True))
+          video = next(s for s in probe["streams"] if s.get("codec_name"))
+          actual = float(probe["format"]["duration"])
+          if (video.get("width"), video.get("height")) != (1080, 1920) or actual < 15.9:
+              raise SystemExit(f"Moving Quran preview failed validation: {video}, {actual:.3f}s")
+          for label, timestamp in (("start", "0.5"), ("middle", "8"), ("end", "15.5")):
+              subprocess.run([
+                  "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                  "-ss", timestamp, "-i", str(final), "-frames:v", "1",
+                  str(out / f"moving_preview_{label}.jpg")
+              ], check=True)
+          report_path = out / "background_review_report.json"
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          report["moving_render_test"] = {
+              "passed": True, "candidate_ids": used,
+              "output": final.name, "width": 1080, "height": 1920,
+              "duration_seconds": round(actual, 3),
+              "sample_frames": ["moving_preview_start.jpg", "moving_preview_middle.jpg", "moving_preview_end.jpg"],
+              "production_enabled": False,
+          }
+          report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          print(f"Moving Quran overlay preview passed: {used}; {actual:.3f}s, 1080x1920.")
+          PY
+
       - name: Verify review package remains non-production
         run: |
           python - <<'PY'
@@ -213,5 +291,9 @@ jobs:
             output/background_review/background_review_report.json
             output/background_review/background_candidates_contact_sheet.jpg
             output/background_review/background_quran_overlay_contact_sheet.jpg
+            output/background_review/five_backgrounds_with_quran_overlay.mp4
+            output/background_review/moving_preview_start.jpg
+            output/background_review/moving_preview_middle.jpg
+            output/background_review/moving_preview_end.jpg
           if-no-files-found: ignore
           retention-days: 7
