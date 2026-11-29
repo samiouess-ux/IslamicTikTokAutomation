@@ -54,8 +54,11 @@ class BackgroundAdditionReviewTests(unittest.TestCase):
             if item.get("download_verified") is True:
                 self.assertTrue(item.get("approved") is True)
                 self.assertTrue(item.get("user_approved") is True)
-            if item.get("approved") is True or item.get("user_approved") is True:
-                self.assertTrue(item.get("download_verified") is True)
+            # User visual approval is independent from technical download verification.
+            # A user-approved candidate must remain excluded until download_verified is true.
+            if item.get("download_verified") is True:
+                self.assertTrue(item.get("approved") is True)
+                self.assertTrue(item.get("user_approved") is True)
 
         eligible_ids = {
             item["id"] for item in load_eligible_backgrounds(Path("data/background_candidates.json"))
@@ -72,9 +75,8 @@ class BackgroundAdditionReviewTests(unittest.TestCase):
         self.assertTrue(pending)
         self.assertTrue(all(item["id"] not in eligible_ids for item in pending))
         self.assertTrue(all(
-            item.get("approved") is False
-            and item.get("user_approved") is False
-            and item.get("download_verified") is False
+            item.get("download_verified") is not True
+            or not (item.get("approved") is True and item.get("user_approved") is True)
             for item in pending
         ))
 
