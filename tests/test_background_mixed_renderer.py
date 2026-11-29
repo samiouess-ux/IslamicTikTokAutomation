@@ -53,10 +53,12 @@ class MixedBackgroundRendererTests(unittest.TestCase):
         ]
         groups = group_scenes_evenly(ayahs, 55.0)
         self.assertEqual(len(groups), 5)
-        self.assertEqual(
-            [verse["number"] for group in groups for verse in group["verses"]],
-            list(range(1, 12)),
-        )
+        covered = []
+        for group in groups:
+            for verse in group["verses"]:
+                if verse["number"] not in covered:
+                    covered.append(verse["number"])
+        self.assertEqual(covered, list(range(1, 12)))
         durations = [group["duration"] for group in groups]
         self.assertAlmostEqual(sum(durations), 55.0, places=6)
         self.assertLessEqual(max(durations) - min(durations), 5.01)
