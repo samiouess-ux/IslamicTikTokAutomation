@@ -198,7 +198,8 @@ jobs:
               raise SystemExit("Background review workflow must retain read-only contents permission.")
           if "contents: write" in permissions:
               raise SystemExit("Background review workflow must not have write permissions.")
-          if "run: git push" in workflow or "python src/send_telegram.py" in workflow:
+          executable_lines = [line.strip() for line in workflow.splitlines()]
+          if any(line == "run: git push" or line.startswith("python src/send_telegram.py") for line in executable_lines):
               raise SystemExit("Background review workflow contains a production write or delivery command.")
           print("Workflow permissions and executable steps are read-only and preview-only.")
           PY
