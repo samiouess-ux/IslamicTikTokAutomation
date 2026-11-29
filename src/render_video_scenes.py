@@ -478,18 +478,27 @@ def main() -> None:
     validate_video_duration(duration)
     if args.use_photo_backgrounds:
         from background_library import load_background_library
-        from background_mixed_renderer import build_mixed_background_reel
+        from background_mixed_renderer import (
+            build_mixed_background_reel, group_scenes_evenly,
+        )
         eligible_assets = load_background_library(
             Path("data/background_candidates.json"),
             Path("data/background_photos_manifest.json"),
         )
-        timed_scenes = []
+        timed_ayah_scenes = []
         for index, scene in enumerate(scenes):
             selected_verses = [v for v in verses if int(v["number"]) in scene["verses"]]
             scene_duration = sum(verse_durations[n] for n in scene["verses"])
             if index < len(scenes) - 1:
                 scene_duration += inter_verse_gap * len(scene["verses"])
-            timed_scenes.append({"verses": selected_verses, "duration": scene_duration})
+            timed_ayah_scenes.append({"verses": selected_verses, "duration": scene_duration})
+        timed_scenes = group_scenes_evenly(timed_ayah_scenes, duration, minimum=4, maximum=5)
+        print(
+            "Balanced Quran background scenes:",
+            len(timed_scenes),
+            "with durations:",
+            [round(item["duration"], 2) for item in timed_scenes],
+        )
         build_mixed_background_reel(
             eligible_assets, timed_scenes, duration, work, bg_file,
             args.background_rotation_key, args.recent_background_id
