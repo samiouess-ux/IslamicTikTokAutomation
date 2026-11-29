@@ -1,7 +1,7 @@
 name: Review Quran background candidates (preview only)
 
 concurrency:
-  group: background-review-\${{ github.ref }}
+  group: background-review-${{ github.ref }}
   cancel-in-progress: true
 
 on:
@@ -40,7 +40,7 @@ jobs:
       - name: Check out the selected project branch
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref }}
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-python@v5
         with:
@@ -100,7 +100,7 @@ jobs:
 
       - name: Download and prepare only the requested or pending candidates
         env:
-          CANDIDATE_IDS: \${{ inputs.candidate_ids }}
+          CANDIDATE_IDS: ${{ inputs.candidate_ids }}
         run: |
           python - <<'PY'
           import json
@@ -206,7 +206,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: quran-background-review-\${{ github.run_id }}
+          name: quran-background-review-${{ github.run_id }}
           path: |
             output/background_review/background_review_report.json
             output/background_review/background_candidates_contact_sheet.jpg
