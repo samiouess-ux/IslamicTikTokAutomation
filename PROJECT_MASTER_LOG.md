@@ -583,3 +583,12 @@ Never claim a change, test, delivery, or documentation update succeeded unless t
 - CI run [46305128356](https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/46305128356) succeeded on `46f7833258d5602a1f31158cc1d68ca40ff250fd`: all background intake/rotation tests, exact Quran overlay render, 5/5 downloads and FFprobe checks, review-only safeguards, and artifact upload passed. Artifact ID: `15327224483`. Report confirms 0 unresolved candidates, production disabled, and explicit visual approval still required.
 - The contact sheets were inspected as still-frame previews only. No motion-level approval is claimed. No Telegram message, Cron action, production send/history update, or TikTok publish occurred. Production branch remains untouched pending review/merge.
 - Next: user chooses which candidates, if any, are visually acceptable. Only then may selected candidates be activated; merge the safe intake workflow and pending catalog metadata without activating unapproved clips.
+
+### 2026-11-29 — Background intake PR merged and production workflow passed
+
+- Merged PR [#12](https://github.com/samiouess-ux/IslamicTikTokAutomation/pull/12) into `feature/telegram-review-notifications`; squash commit `351efadec90700c51e2a2c994b5000fc148c218d`.
+- Production push-triggered preview workflow run [46305446859](https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/46305446859) passed end to end: all background tests, exact Quran overlay render, five candidate downloads/FFprobe probes, non-production safeguards, artifact upload, and cleanup.
+- The five new Pexels candidates remain pending with all three activation flags false. Production report: 5 candidates verified, 0 unresolved, user visual approval required, production disabled.
+- Confirmed the production visual history was preserved after merge: 37 deliveries; latest six have 37 distinct background IDs and no repeats.
+- No Cron, Telegram send, delivery-history mutation, audio/text/design/cover, or TikTok publishing action occurred.
+- Next: user reviews the contact sheets and selects candidates for explicit activation. Future video batches can reuse the merged preview workflow on the production branch; no new branch or agent is required.
