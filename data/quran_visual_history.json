@@ -1159,6 +1159,74 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-11-28T17:12:03.538028+00:00"
+    },
+    {
+      "candidate_id": "quran_s068_001_052_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-historic-mosque-stained-glass-30733250",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-34219158",
+          "categories": [
+            "architecture",
+            "islamic_art",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-31607767",
+          "categories": [
+            "architecture",
+            "islamic_art",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-34993385",
+          "categories": [
+            "mosque",
+            "prayer",
+            "quran"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-31433867",
+          "categories": [
+            "architecture",
+            "mosque",
+            "prayer",
+            "quran"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-34317177",
+          "categories": [
+            "architecture",
+            "calligraphy",
+            "mosque",
+            "prayer"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-16483164",
+          "categories": [
+            "lantern",
+            "prayer",
+            "tasbih"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-11-29T03:12:44.136112+00:00"
     }
   ]
 }
