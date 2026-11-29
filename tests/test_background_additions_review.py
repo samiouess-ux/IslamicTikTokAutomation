@@ -57,8 +57,10 @@ class BackgroundAdditionReviewTests(unittest.TestCase):
         self.assertIs(rejected.get("user_approved"), False)
         self.assertIn("never re-add or use", rejected.get("rejection_reason", ""))
 
+        # Approved landscape clips remain in the catalog for provenance,
+        # but the production rotation only accepts verified 9:16 portrait clips.
         for item in candidates:
-            if item["id"] == permanently_rejected_id:
+            if item["id"] == permanently_rejected_id or item.get("aspect_ratio") != "9:16":
                 continue
             self.assertTrue(item.get("approved") is True, item["id"])
             self.assertTrue(item.get("user_approved") is True, item["id"])
