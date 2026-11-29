@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from background_mixed_renderer import (
     build_mixed_background_reel,
+    group_scenes_evenly,
     select_scene_backgrounds,
 )
 
@@ -42,6 +43,49 @@ class MixedBackgroundRendererTests(unittest.TestCase):
         second = select_scene_backgrounds(assets, 4, "stable-key")
         self.assertEqual([x["asset_id"] for x in first], [x["asset_id"] for x in second])
         self.assertTrue(all(first[i]["media_type"] != first[i-1]["media_type"] for i in range(1, 4)))
+
+
+    def test_groups_ayah_scenes_into_five_balanced_background_intervals(self):
+        ayahs = [
+            {"verses": [{"number": index, "arabic": f"آية {index}", "english": "The sky and stars"}],
+             "duration": 5.0}
+            for index in range(1, 12)
+        ]
+        groups = group_scenes_evenly(ayahs, 55.0)
+        self.assertEqual(len(groups), 5)
+        self.assertEqual(
+            [verse["number"] for group in groups for verse in group["verses"]],
+            list(range(1, 12)),
+        )
+        durations = [group["duration"] for group in groups]
+        self.assertAlmostEqual(sum(durations), 55.0, places=6)
+        self.assertLessEqual(max(durations) - min(durations), 5.01)
+
+    def test_uses_four_scenes_when_four_ayah_scenes_are_available(self):
+        ayahs = [
+            {"verses": [{"number": index}], "duration": 8.0}
+            for index in range(1, 5)
+        ]
+        groups = group_scenes_evenly(ayahs, 32.0)
+        self.assertEqual(len(groups), 4)
+        self.assertEqual([group["duration"] for group in groups], [8.0] * 4)
+
+    def test_semantic_scene_match_prefers_a_relevant_approved_asset(self):
+        assets = [
+            {"media_type": "video", "asset_id": "mosque-video",
+             "category": "mosque_interior"},
+            {"media_type": "photo", "asset_id": "sea-photo",
+             "tags": ["sea", "nature"]},
+        ]
+        scene = {"verses": [{"arabic": "وَهُوَ الَّذِي سَخَّرَ الْبَحْرَ",
+                             "english": "He has subjected the sea"}],
+                 "duration": 12.0}
+        selected = select_scene_backgrounds(assets, 1, "semantic-key", scenes=[scene])
+        self.assertEqual(selected[0]["asset_id"], "sea-photo")
+
+    def test_rejects_invalid_group_timing(self):
+        with self.assertRaisesRegex(ValueError, "positive"):
+            group_scenes_evenly([{"verses": [], "duration": 0}], 1.0)
 
     def test_rejects_empty_assets_and_duplicate_ids(self):
         with self.assertRaisesRegex(ValueError, "No approved"):
