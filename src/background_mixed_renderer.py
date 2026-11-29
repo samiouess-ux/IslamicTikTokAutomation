@@ -88,7 +88,7 @@ def group_scenes_evenly(
         group_duration = 0.0
         while end < len(scenes) - remaining_groups:
             next_duration = durations[end]
-            if end > start and abs(group_duration - target) <= abs(group_duration + next_duration - target):
+            if remaining_groups and end > start and abs(group_duration - target) <= abs(group_duration + next_duration - target):
                 break
             group_duration += next_duration
             end += 1
