@@ -1637,3 +1637,14 @@ Follow this sequence. The user should not need to repeat these decisions.
 - Still-frame review only: the empty mosque interior and waterfall crops show good text contrast; the snowy and modern interiors are brighter and need closer legibility review; the night mosque has a distinct dark look. No candidate has user visual approval. No motion-level approval is claimed.
 - No production branch merge, Telegram send, Cron change, production delivery/history mutation, audio/text/design/cover change, or TikTok publishing occurred in this phase.
 - Next: obtain the user's visual decision on the five candidates; activate only explicitly selected candidates after approval, then merge the tested intake workflow and pending metadata safely.
+
+
+## Background intake merged and production workflow verified — 2026-11-29
+
+- PR [#12](https://github.com/samiouess-ux/IslamicTikTokAutomation/pull/12) was merged into `feature/telegram-review-notifications` using squash commit `351efadec90700c51e2a2c994b5000fc148c218d`.
+- Production push-triggered preview workflow run [46305446859](https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/46305446859) completed successfully. All background tests, Quran-overlay rendering, five downloads/FFprobe checks, preview-only safeguards, artifact upload, and cleanup passed.
+- Production artifact: `15327474035`; it contains the review report and contact sheets only. The report confirms five verified candidates, zero unresolved, `production_enabled=false`, and explicit user approval still required.
+- Verified after merge: all five new catalog entries still have `approved=false`, `user_approved=false`, and `download_verified=false`. They remain excluded from the live daily renderer. The existing delivery history remains intact at 37 deliveries; the latest six contain 37 unique background IDs and zero repeats.
+- The repeatable video-background preview workflow is now on the production branch. Future video additions can use this same workflow; no additional branch, scheduler, or agent is needed. Photo intake remains on its existing allowlist/review path.
+- No Cron change, Telegram send, production delivery/history write, audio/text/design/cover change, or TikTok publishing occurred during the merge or preview verification.
+- Next: wait for the user's visual decision on the five pending candidates. Activate only those explicitly selected; do not auto-approve the remaining candidates.
