@@ -3,6 +3,8 @@ import json
 import unittest
 from pathlib import Path
 
+from src.background_rotation import load_eligible_backgrounds
+
 
 class BackgroundAdditionReviewTests(unittest.TestCase):
     def test_twelve_new_candidates_are_separate_and_fail_closed(self):
@@ -36,26 +38,45 @@ class BackgroundAdditionReviewTests(unittest.TestCase):
                 else:
                     self.assertFalse(item["download_verified"])
 
-    def test_existing_and_new_approved_candidates_are_download_verified(self):
+    def test_approved_candidates_remain_verified_and_pending_additions_stay_disabled(self):
         catalog = json.loads(Path("data/background_candidates.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(catalog["candidates"]), 17)
-        self.assertTrue(all(item["user_approved"] and item["download_verified"] for item in catalog["candidates"]))
+        candidates = catalog["candidates"]
+        entries = {item["id"] for item in candidates}
         original_ids = {
-                "pexels-ocean-shore-35036280",
-                "pexels-mountain-lake-37675265",
-                "pexels-sunset-sky-35477402",
-                "pexels-mountain-bridge-5903759",
-            }
-        self.assertTrue(original_ids.issubset({item["id"] for item in catalog["candidates"]}))
-        self.assertEqual(
-            {item["id"] for item in catalog["candidates"] if item["id"] in original_ids},
-            {
-                "pexels-ocean-shore-35036280",
-                "pexels-mountain-lake-37675265",
-                "pexels-sunset-sky-35477402",
-                "pexels-mountain-bridge-5903759",
-            },
-        )
+            "pexels-ocean-shore-35036280",
+            "pexels-mountain-lake-37675265",
+            "pexels-sunset-sky-35477402",
+            "pexels-mountain-bridge-5903759",
+        }
+        self.assertTrue(original_ids.issubset(entries))
+
+        for item in candidates:
+            if item.get("download_verified") is True:
+                self.assertTrue(item.get("approved") is True)
+                self.assertTrue(item.get("user_approved") is True)
+            if item.get("approved") is True or item.get("user_approved") is True:
+                self.assertTrue(item.get("download_verified") is True)
+
+        eligible_ids = {
+            item["id"] for item in load_eligible_backgrounds(Path("data/background_candidates.json"))
+        }
+        self.assertTrue(eligible_ids.issubset(entries))
+        pending = [
+            item for item in candidates
+            if not (
+                item.get("approved") is True
+                and item.get("user_approved") is True
+                and item.get("download_verified") is True
+            )
+        ]
+        self.assertTrue(pending)
+        self.assertTrue(all(item["id"] not in eligible_ids for item in pending))
+        self.assertTrue(all(
+            item.get("approved") is False
+            and item.get("user_approved") is False
+            and item.get("download_verified") is False
+            for item in pending
+        ))
 
 
 if __name__ == "__main__":
