@@ -109,15 +109,25 @@ def create_arabic_overlay(title: str, verses: list[dict], destination: Path,
     accent, text_color = palettes[template]
     title_font = ImageFont.truetype(bold_path, 58 if template != "minimal_mushaf" else 52)
     if template == "ornate_gold_classic":
-        outer = [(540,392),(575,410),(785,410),(815,430),(845,475),(815,520),
-                 (785,540),(575,540),(540,558),(505,540),(295,540),(265,520),
-                 (235,475),(265,430),(295,410),(505,410)]
-        draw.line(outer+[outer[0]], fill=accent, width=4, joint="curve")
-        for cx in (282,798):
-            for angle in range(0,360,45):
-                rad=math.radians(angle)
-                px=cx+math.cos(rad)*10; py=475+math.sin(rad)*10
-                draw.ellipse((px-5,py-5,px+5,py+5),outline=accent,width=2)
+        # Open title treatment: decorative side flourishes, never an enclosing frame.
+        for cx, direction in ((270, -1), (810, 1)):
+            draw.line((cx-42, 475, cx+42, 475), fill=accent, width=3)
+            draw.polygon(
+                [(cx, 461), (cx+7, 475), (cx, 489), (cx-7, 475)],
+                outline=accent,
+            )
+            for offset in (-18, 18):
+                draw.ellipse((cx+offset-4, 471, cx+offset+4, 479),
+                             outline=accent, width=2)
+        # Fine ornamental divider below the surah name.
+        draw.line((330, 590, 485, 590), fill=accent, width=3)
+        draw.line((595, 590, 750, 590), fill=accent, width=3)
+        draw.polygon(
+            [(540, 578), (552, 590), (540, 602), (528, 590)],
+            outline=accent,
+        )
+        for cx in (320, 760):
+            draw.ellipse((cx-5, 585, cx+5, 595), outline=accent, width=2)
         title_y=475
     elif template == "nature_clean":
         draw.line((170,590,910,590),fill=accent,width=3)
