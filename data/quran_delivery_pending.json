@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "status": "sending_or_outcome_unknown",
+  "candidate_id": "quran_s071_001_028_part_001",
+  "source_candidate_id": "quran_s071_001_028",
+  "surah_number": 71,
+  "selected_verses": [
+    1,
+    2,
+    3
+  ],
+  "ayah_references": [
+    "71:1",
+    "71:2",
+    "71:3"
+  ],
+  "created_at_utc": "2026-11-29T11:12:07.013066+00:00",
+  "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation."
+}
