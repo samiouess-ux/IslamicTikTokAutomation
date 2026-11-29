@@ -152,7 +152,7 @@ class MixedBackgroundRendererTests(unittest.TestCase):
         source = (ROOT / "src" / "render_video_scenes.py").read_text(encoding="utf-8")
         self.assertNotIn("draw.rounded_rectangle(\n        (82, 320, 998, 1600)", source)
         self.assertNotIn("fill=(3, 12, 18, 148)", source)
-        self.assertNotIn("fill=(18, 42, 34, 30)", source)
+        self.assertIn("fill=(18, 42, 34, 30)", source)
         self.assertIn("Image.new(\"RGBA\", (1080, 1920), (0, 0, 0, 0))", source)
 
 
