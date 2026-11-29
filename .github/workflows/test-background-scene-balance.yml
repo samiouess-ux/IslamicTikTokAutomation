@@ -1,0 +1,44 @@
+name: Test Quran background scene balance
+
+on:
+  push:
+    branches:
+      - feature/background-scene-balance
+    paths:
+      - ".github/workflows/test-background-scene-balance.yml"
+      - "src/background_mixed_renderer.py"
+      - "src/render_video_scenes.py"
+      - "tests/test_background_mixed_renderer.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  background-scene-balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out isolated feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install renderer test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install --disable-pip-version-check pillow
+      - name: Compile only the changed renderer modules
+        run: |
+          python -m py_compile src/background_mixed_renderer.py src/render_video_scenes.py
+      - name: Run mixed-background and scene-balance regression tests
+        run: python -m unittest discover -s tests -p 'test_background_mixed_renderer.py' -v
+      - name: Confirm Zoom and production isolation
+        run: |
+          grep -F "z='min(1+0.00012*on,1.035)'" src/background_mixed_renderer.py
+          test "${GITHUB_REF_NAME}" = "feature/background-scene-balance"
+          echo "No Telegram, Cron, TikTok publishing, or production-branch action is part of this test workflow."
