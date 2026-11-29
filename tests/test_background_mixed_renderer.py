@@ -148,6 +148,13 @@ class MixedBackgroundRendererTests(unittest.TestCase):
             self.assertIn("height=1920", probe)
             self.assertIn("duration=", probe)
 
+    def test_arabic_overlay_source_has_no_legacy_dark_panel(self):
+        source = (ROOT / "src" / "render_video_scenes.py").read_text(encoding="utf-8")
+        self.assertNotIn("draw.rounded_rectangle(\n        (82, 320, 998, 1600)", source)
+        self.assertNotIn("fill=(3, 12, 18, 148)", source)
+        self.assertNotIn("fill=(18, 42, 34, 30)", source)
+        self.assertIn("Image.new(\"RGBA\", (1080, 1920), (0, 0, 0, 0))", source)
+
 
 if __name__ == "__main__":
     unittest.main()
