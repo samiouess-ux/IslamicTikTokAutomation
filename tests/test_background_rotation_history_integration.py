@@ -1,8 +1,13 @@
 """Integration test for the live renderer's cross-delivery background history."""
+import sys
 import unittest
+from pathlib import Path
 
-from src.quran_visual_history import record_visual_delivery, recent_usage
-from src.render_quran_review_previews import choose_background_for_ayah
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from quran_visual_history import record_visual_delivery, recent_usage
+from render_quran_review_previews import choose_background_for_ayah
 
 
 class BackgroundRotationHistoryIntegrationTests(unittest.TestCase):
