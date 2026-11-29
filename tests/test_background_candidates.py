@@ -72,12 +72,13 @@ class BackgroundCandidateTests(unittest.TestCase):
         ]
         self.assertTrue(pending, "The isolated expansion branch should retain its review-only candidates.")
         self.assertTrue(all(item["id"] not in eligible_ids for item in pending))
-        self.assertTrue(all(
-            item.get("approved") is False
-            and item.get("user_approved") is False
-            and item.get("download_verified") is False
-            for item in pending
-        ))
+        self.assertTrue(all(item.get("download_verified") is not True for item in pending))
+        # Visual approval may be true while technical verification is pending.
+        approved_but_unverified = [
+            item for item in pending
+            if item.get("approved") is True and item.get("user_approved") is True
+        ]
+        self.assertEqual(len(approved_but_unverified), 5)
 
 
 if __name__ == "__main__":
