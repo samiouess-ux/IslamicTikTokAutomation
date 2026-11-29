@@ -18,5 +18,9 @@
 - Added regression tests for five balanced intervals, four intervals, semantic matching, invalid timing, existing photo/video rendering, and media-type alternation.
 - Added an isolated GitHub Actions workflow that checks out only `feature/background-scene-balance`, compiles the changed modules, runs the focused tests, and asserts the Zoom expression is unchanged.
 - First CI run `46318262992` exposed a final-group coverage bug in the new grouping function. The test caught it; fixed by ensuring the last group consumes all remaining ayah scenes.
-- Second CI run `46318318957` is running against commit `5a104d789f103609f47553ccab22371c5a1c98dc`; final result pending at this checkpoint.
+- Second CI run `46318318957` passed against code commit `5a104d789f103609f47553ccab22371c5a1c98dc`: module compilation succeeded, all 7 focused mixed-background tests passed, and the workflow verified the exact Zoom expression is unchanged and the checked-out branch is the isolated feature branch.
 - Production branch remains untouched. No render, Telegram, Cron, or TikTok action has been run.
+
+- Final feature-branch HEAD after recording this result: `c8b1f0d45b790e1f0ad52452de717a0ed905019d`.
+- Compare check: feature branch is 7 commits ahead of `feature/telegram-review-notifications`, 0 behind. Changed paths are limited to the scene-balance implementation, its focused tests, an isolated test workflow, and this checkpoint log.
+- Ready for a review-only preview next. Do not merge or activate the feature branch in production without the user's explicit approval after seeing that preview.
