@@ -97,15 +97,6 @@ def create_arabic_overlay(title: str, verses: list[dict], destination: Path,
     image = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
 
-    # Restore the approved translucent emerald reading panel behind the
-    # complete ayah layout. Keep the footage visible through the panel.
-    panel_accent = (213, 221, 175)
-    draw.rectangle((0, 0, 1080, 1920), fill=(18, 42, 34, 30))
-    draw.rounded_rectangle(
-        (82, 320, 998, 1600), radius=48,
-        fill=(3, 12, 18, 148), outline=(*panel_accent, 175), width=2
-    )
-
     palettes = {
         "ornate_gold_classic": ((231,190,103,255),(255,255,255,255)),
         "nature_clean": ((205,238,211,255),(255,255,255,255)),
@@ -126,7 +117,6 @@ def create_arabic_overlay(title: str, verses: list[dict], destination: Path,
                 draw.ellipse((px-5,py-5,px+5,py+5),outline=accent,width=2)
         title_y=475
     elif template == "nature_clean":
-        # Keep the approved shared reading panel; do not draw a second title frame.
         draw.line((170,590,910,590),fill=accent,width=3)
         title_y=475
     elif template == "minimal_mushaf":
