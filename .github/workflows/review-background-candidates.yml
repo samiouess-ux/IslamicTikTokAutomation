@@ -237,7 +237,7 @@ jobs:
               "sample_frames": ["moving_preview_start.jpg", "moving_preview_middle.jpg", "moving_preview_end.jpg"],
               "production_enabled": False,
           }
-          report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           print(f"Moving Quran overlay preview passed: {used}; {actual:.3f}s, 1080x1920.")
           PY
 
