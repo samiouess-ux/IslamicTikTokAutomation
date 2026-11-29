@@ -21,14 +21,12 @@
 - Second CI run `46318318957` passed against code commit `5a104d789f103609f47553ccab22371c5a1c98dc`: module compilation succeeded, all 7 focused mixed-background tests passed, and the workflow verified the exact Zoom expression is unchanged and the checked-out branch is the isolated feature branch.
 - Production branch remains untouched. No render, Telegram, Cron, or TikTok action has been run.
 
-## Final isolated preview result — 2026-11-29
+## Preview review — 2026-11-29 (REJECTED / INVALID)
 
-- The first preview attempts failed for two separate reasons: the push-triggered workflow did not receive workflow-dispatch input defaults, so it bypassed the mixed photo/video path; and the original manifest's legacy background record did not satisfy the stricter `download_verified` gate. The workflow now defaults push previews to both approved background rotation and mixed photo/video rendering, allowing the selected verified video record to satisfy manifest validation.
-- The preview setup downloaded and verified 41 explicitly approved photo backgrounds. No unapproved photos were used.
-- A further grouping edge case was fixed: a two-ayah passage now receives four evenly timed background intervals. A verse may overlap two adjacent background intervals, but its actual audio timing and Quran overlay start/end boundaries are unchanged.
-- Regression CI run `46319166586` passed on the isolated feature branch. Compilation, all 8 focused mixed-background tests, and the exact Zoom-expression/production-isolation checks passed.
-- Review-only preview run `46319166579` passed. It rendered `output/review.mp4` at 9.51 seconds, 1080×1920, 30 fps, with audio present. The render log confirms four balanced background intervals of approximately 2.38 seconds each and an alternating sequence: photo → video → photo → video.
-- The resulting artifact is `background-scene-balance-preview` (artifact ID `15332633150`). It contains the MP4 and caption JSON. The MP4 was downloaded and inspected; the five sampled frames show the expected four-scene progression with soft crossfades.
-- The original photo Zoom expression remains exactly `z='min(1+0.00012*on,1.035)'`. The test workflow explicitly verified it.
-- Compare check: `feature/background-scene-balance` is 16 commits ahead of `feature/telegram-review-notifications`, 0 behind. Changed paths remain limited to the scene-balance implementation, its preview/test workflows, tests, helper, and checkpoint log.
-- No production branch was changed. No Telegram message was sent, no Cron was run, and no TikTok publishing occurred. The feature remains isolated and is not merged or activated. Await the user's visual approval before any production integration.
+- Preview run `46319166579` completed technically, but it is NOT an approved visual result and must not be described as a successful representative preview.
+- The rendered file was only 9.51 seconds and used a two-ayah test passage (Ash-Sharh 94:5–6). It is not a full-length or representative production-equivalent video.
+- Visual inspection found the unwanted dark translucent panel/frame still behind the Quran/title text, contrary to the user's previously stated design requirement. The sampled frames also showed repeated waterfall/forest imagery across most of the clip, with insufficient visible scene variety.
+- The workflow log's four balanced intervals and photo/video alternation do not prove the rendered visual output is correct. The preview is rejected; do not merge or activate this branch based on this artifact.
+- The preview does not authorize changing the production renderer, text layout, overlays, Quran content, translation, audio, ayah timing, Zoom, Telegram, Cron, or publishing. Preserve the exact approved text presentation and keep the background-scene work isolated.
+- Next review must use a genuine full-length representative manifest and inspect frames distributed across the entire output. Verify distinct scene identities and actual photo/video rendering in the resulting frames, not only workflow logs. Do not claim success until visual evidence supports it.
+- Production branch `feature/telegram-review-notifications` remains untouched; no merge or activation is authorized.
