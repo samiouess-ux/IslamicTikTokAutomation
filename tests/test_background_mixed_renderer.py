@@ -70,6 +70,22 @@ class MixedBackgroundRendererTests(unittest.TestCase):
         self.assertEqual(len(groups), 4)
         self.assertEqual([group["duration"] for group in groups], [8.0] * 4)
 
+    def test_two_ayahs_are_split_into_four_even_background_intervals(self):
+        ayahs = [
+            {"verses": [{"number": 5, "arabic": "آية خمسة", "english": "With hardship"}],
+             "duration": 4.5},
+            {"verses": [{"number": 6, "arabic": "آية ستة", "english": "comes ease"}],
+             "duration": 5.0},
+        ]
+        groups = group_scenes_evenly(ayahs, 9.5)
+        self.assertEqual(len(groups), 4)
+        self.assertEqual([group["duration"] for group in groups], [2.375] * 4)
+        self.assertAlmostEqual(sum(group["duration"] for group in groups), 9.5)
+        # Ayah timing is not rewritten; background slices may reuse the same
+        # verse metadata when an ayah spans more than one visual interval.
+        self.assertEqual(groups[0]["verses"][0]["number"], 5)
+        self.assertEqual(groups[-1]["verses"][-1]["number"], 6)
+
     def test_semantic_scene_match_prefers_a_relevant_approved_asset(self):
         assets = [
             {"media_type": "video", "asset_id": "mosque-video",
