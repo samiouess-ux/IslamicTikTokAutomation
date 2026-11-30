@@ -798,6 +798,25 @@
         "reflect"
       ],
       "confirmed_at_utc": "2026-11-29T23:06:39.821813+00:00"
+    },
+    {
+      "candidate_id": "quran_s040_001_085_part_001",
+      "hashtags_ar": [
+        "#تذكير_إيماني",
+        "#رسالة_قرآنية",
+        "#رحمة_ومغفرة"
+      ],
+      "hashtags_en": [
+        "#QuranTime",
+        "#MercyAndForgiveness"
+      ],
+      "hook_ids": [
+        "share"
+      ],
+      "cta_ids": [
+        "share"
+      ],
+      "confirmed_at_utc": "2026-11-30T03:12:38.869067+00:00"
     }
   ]
 }
