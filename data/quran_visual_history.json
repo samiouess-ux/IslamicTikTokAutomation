@@ -1503,6 +1503,36 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-11-30T03:12:38.904759+00:00"
+    },
+    {
+      "candidate_id": "quran_s017_001_111_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-historic-mosque-stained-glass-30733250",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-16483164",
+          "categories": [
+            "lantern",
+            "prayer",
+            "tasbih"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-12396074",
+          "categories": [
+            "forest",
+            "nature",
+            "waterfall"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-11-30T11:13:01.895194+00:00"
     }
   ]
 }
