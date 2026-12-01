@@ -855,6 +855,25 @@
         "follow"
       ],
       "confirmed_at_utc": "2026-11-30T17:13:15.314879+00:00"
+    },
+    {
+      "candidate_id": "quran_s066_001_012_part_001",
+      "hashtags_ar": [
+        "#آيات_للتدبر",
+        "#ذكر_الله",
+        "#رحمة_ومغفرة"
+      ],
+      "hashtags_en": [
+        "#QuranInspiration",
+        "#MercyAndForgiveness"
+      ],
+      "hook_ids": [
+        "meaning"
+      ],
+      "cta_ids": [
+        "listen"
+      ],
+      "confirmed_at_utc": "2026-12-01T03:12:31.269954+00:00"
     }
   ]
 }
