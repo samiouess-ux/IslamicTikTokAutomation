@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "status": "sending_or_outcome_unknown",
+  "candidate_id": "quran_s066_001_012_part_001",
+  "source_candidate_id": "quran_s066_001_012",
+  "surah_number": 66,
+  "selected_verses": [
+    1,
+    2
+  ],
+  "ayah_references": [
+    "66:1",
+    "66:2"
+  ],
+  "created_at_utc": "2026-12-01T03:12:27.529263+00:00",
+  "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation."
+}
