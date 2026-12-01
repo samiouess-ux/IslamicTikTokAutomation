@@ -1591,6 +1591,92 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-01T03:12:31.311318+00:00"
+    },
+    {
+      "candidate_id": "quran_s100_001_011_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-forest-waterfall-32464042",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-32617834",
+          "categories": [
+            "mosque",
+            "nature"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-32815080",
+          "categories": [
+            "mosque",
+            "nature"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-36917116",
+          "categories": [
+            "forest",
+            "mosque",
+            "nature"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-34721938",
+          "categories": [
+            "desert",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-29080198",
+          "categories": [
+            "mosque",
+            "urban"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-37099396",
+          "categories": [
+            "architecture",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-16648000",
+          "categories": [
+            "mosque",
+            "nature"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-30720771",
+          "categories": [
+            "forest",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-5722258",
+          "categories": [
+            "mosque",
+            "nature",
+            "rural"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-01T11:12:39.718233+00:00"
     }
   ]
 }
