@@ -893,6 +893,25 @@
         "save"
       ],
       "confirmed_at_utc": "2026-12-01T11:12:39.685409+00:00"
+    },
+    {
+      "candidate_id": "quran_s085_001_022_part_001",
+      "hashtags_ar": [
+        "#تذكير_بالله",
+        "#آيات_الله",
+        "#الهداية_والإيمان"
+      ],
+      "hashtags_en": [
+        "#QuranDaily",
+        "#FaithAndGuidance"
+      ],
+      "hook_ids": [
+        "reflection"
+      ],
+      "cta_ids": [
+        "daily"
+      ],
+      "confirmed_at_utc": "2026-12-01T17:12:52.756752+00:00"
     }
   ]
 }
