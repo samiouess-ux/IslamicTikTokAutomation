@@ -950,6 +950,25 @@
         "reflect2"
       ],
       "confirmed_at_utc": "2026-12-02T11:13:42.511628+00:00"
+    },
+    {
+      "candidate_id": "quran_s008_001_075_part_001",
+      "hashtags_ar": [
+        "#تلاوة_قرآنية",
+        "#كلام_الله",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#QuranVerses",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "heart"
+      ],
+      "cta_ids": [
+        "save"
+      ],
+      "confirmed_at_utc": "2026-12-02T17:13:07.252024+00:00"
     }
   ]
 }
