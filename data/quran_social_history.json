@@ -912,6 +912,25 @@
         "daily"
       ],
       "confirmed_at_utc": "2026-12-01T17:12:52.756752+00:00"
+    },
+    {
+      "candidate_id": "quran_s022_001_078_part_001",
+      "hashtags_ar": [
+        "#القرآن_الكريم",
+        "#القرآن",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#AyahOfTheDay",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "reminder"
+      ],
+      "cta_ids": [
+        "remind"
+      ],
+      "confirmed_at_utc": "2026-12-02T03:12:54.153923+00:00"
     }
   ]
 }
