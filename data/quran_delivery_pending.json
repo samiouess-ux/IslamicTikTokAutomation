@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "sending_or_outcome_unknown",
+  "status": "not_sent_confirmed",
   "candidate_id": "quran_s031_001_034_part_001",
   "source_candidate_id": "quran_s031_001_034",
   "surah_number": 31,
@@ -19,5 +19,8 @@
     "31:5"
   ],
   "created_at_utc": "2026-12-03T22:45:07.578493+00:00",
-  "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation."
+  "recovery_note": "Run 47220204448 log proves AttributeError in HTTPS handler before any connection or HTTP request was opened. Safe to release this reservation; no Telegram video request was sent and Quran delivery history must remain unchanged.",
+  "transport_phase": "handler_initialization_before_http_request",
+  "http_request_sent": false,
+  "failure_evidence_run_id": 47220204448
 }
