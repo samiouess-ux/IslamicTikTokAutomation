@@ -3,7 +3,7 @@ import json, sys, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src"))
-from send_telegram import MAX_VIDEO_BYTES, build_caption, send_video
+from send_telegram import MAX_VIDEO_BYTES, _RetryingHTTPSConnection, build_caption, send_video
 class TelegramDeliveryTests(unittest.TestCase):
     def test_caption_is_bilingual_and_review_only(self):
         caption = build_caption({"arabic_caption":"سورة الإخلاص","english_caption":"Surah Al-Ikhlas","hashtags_ar":["#القرآن"],"hashtags_en":["#Quran"]})
@@ -13,7 +13,7 @@ class TelegramDeliveryTests(unittest.TestCase):
     def test_missing_credentials_fail_before_network(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; video.write_bytes(b"mp4"); caption.write_text("{}",encoding="utf-8")
-            with patch("send_telegram.urllib.request.urlopen") as call:
+            with patch("send_telegram._open_telegram_request") as call:
                 with self.assertRaisesRegex(ValueError,"GitHub Secrets"): send_video(video,caption,"","chat")
                 call.assert_not_called()
     def test_successful_api_response_confirms_delivery(self):
@@ -25,7 +25,7 @@ class TelegramDeliveryTests(unittest.TestCase):
                 def __enter__(self): return self
                 def __exit__(self,*args): return False
                 def read(self): return b'{"ok":true,"result":{"message_id":123}}'
-            with patch("send_telegram.urllib.request.urlopen", return_value=Response()) as call:
+            with patch("send_telegram._open_telegram_request", return_value=Response()) as call:
                 message=send_video(video,caption,"token","chat-id")
             self.assertEqual(message["message_id"],123)
             request=call.call_args.args[0]
@@ -41,7 +41,7 @@ class TelegramDeliveryTests(unittest.TestCase):
                 def __enter__(self): return self
                 def __exit__(self,*args): return False
                 def read(self): return b'{"ok":true,"result":{"video":{"file_id":"x"}}}'
-            with patch("send_telegram.urllib.request.urlopen", return_value=Response()):
+            with patch("send_telegram._open_telegram_request", return_value=Response()):
                 with self.assertRaisesRegex(RuntimeError,"message_id"):
                     send_video(video,caption,"token","chat-id")
     def test_success_persists_telegram_confirmation_to_pending_reservation(self):
@@ -54,7 +54,7 @@ class TelegramDeliveryTests(unittest.TestCase):
                 def __enter__(self): return self
                 def __exit__(self,*args): return False
                 def read(self): return b'{"ok":true,"result":{"message_id":456}}'
-            with patch("send_telegram.urllib.request.urlopen", return_value=Response()):
+            with patch("send_telegram._open_telegram_request", return_value=Response()):
                 send_video(video,caption,"token","chat-id",pending,"candidate-1")
             saved=json.loads(pending.read_text(encoding="utf-8"))
             self.assertEqual(saved["status"],"telegram_confirmed")
@@ -66,7 +66,7 @@ class TelegramDeliveryTests(unittest.TestCase):
             p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"
             with video.open("wb") as f: f.truncate(MAX_VIDEO_BYTES+1)
             caption.write_text(json.dumps({}),encoding="utf-8")
-            with patch("send_telegram.urllib.request.urlopen") as call:
+            with patch("send_telegram._open_telegram_request") as call:
                 with self.assertRaisesRegex(ValueError,"50 MB"): send_video(video,caption,"token","chat")
                 call.assert_not_called()
 
@@ -76,7 +76,7 @@ class TelegramDeliveryTests(unittest.TestCase):
             p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"
             video.write_bytes(b"FAKE-MP4-BYTES")
             caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
-            with patch("send_telegram.urllib.request.urlopen", side_effect=urllib.error.URLError("timeout")) as call:
+            with patch("send_telegram._open_telegram_request", side_effect=urllib.error.URLError("timeout")) as call:
                 with self.assertRaisesRegex(RuntimeError, "outcome is unknown"):
                     send_video(video,caption,"token","chat-id")
                 self.assertEqual(call.call_count, 1)
@@ -88,9 +88,24 @@ class TelegramDeliveryTests(unittest.TestCase):
             video.write_bytes(b"FAKE-MP4-BYTES")
             caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
             error = urllib.error.HTTPError("https://api.telegram.org", 500, "server error", {}, None)
-            with patch("send_telegram.urllib.request.urlopen", side_effect=error) as call:
+            with patch("send_telegram._open_telegram_request", side_effect=error) as call:
                 with self.assertRaises(urllib.error.HTTPError):
                     send_video(video,caption,"token","chat-id")
                 self.assertEqual(call.call_count, 1)
+
+
+    def test_tls_connection_reset_retries_before_request_is_sent(self):
+        with patch("http.client.HTTPSConnection.connect", side_effect=[ConnectionResetError("TLS handshake reset"), None]) as connect:
+            with patch("send_telegram.time.sleep") as sleep:
+                _RetryingHTTPSConnection("api.telegram.org").connect()
+        self.assertEqual(connect.call_count, 2)
+        sleep.assert_called_once_with(1)
+
+    def test_tls_connection_setup_stops_after_three_safe_attempts(self):
+        with patch("http.client.HTTPSConnection.connect", side_effect=ConnectionResetError("TLS handshake reset")) as connect:
+            with patch("send_telegram.time.sleep"):
+                with self.assertRaises(ConnectionResetError):
+                    _RetryingHTTPSConnection("api.telegram.org").connect()
+        self.assertEqual(connect.call_count, 3)
 
 if __name__ == "__main__": unittest.main()

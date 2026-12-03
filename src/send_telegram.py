@@ -1,8 +1,38 @@
 """Send a rendered review MP4 to Telegram; never publish to TikTok."""
 from __future__ import annotations
-import argparse, json, os, secrets, time, urllib.request, urllib.error, tempfile
+import argparse, http.client, json, os, secrets, ssl, time, urllib.request, urllib.error, tempfile
 from pathlib import Path
 MAX_VIDEO_BYTES = 50 * 1024 * 1024
+
+class _RetryingHTTPSConnection(http.client.HTTPSConnection):
+    """Retry only TLS/TCP connection setup, before any HTTP request bytes are sent."""
+    def connect(self) -> None:
+        for attempt in range(3):
+            try:
+                super().connect()
+                return
+            except (OSError, ssl.SSLError):
+                self.close()
+                if attempt == 2:
+                    raise
+                delay = 1 * (2 ** attempt)
+                print(f"Telegram TLS connection setup failed; retrying safely in {delay}s (attempt {attempt + 2}/3).")
+                time.sleep(delay)
+
+
+class _RetryingHTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(
+            _RetryingHTTPSConnection, req,
+            context=self._context, check_hostname=self._check_hostname,
+        )
+
+
+def _open_telegram_request(request, timeout: int):
+    # Retries happen in HTTPSConnection.connect(), before the POST/body is sent.
+    opener = urllib.request.build_opener(_RetryingHTTPSHandler())
+    return opener.open(request, timeout=timeout)
+
 
 def build_caption(data: dict) -> str:
     parts = [str(data.get("arabic_caption", "")).strip(), " ".join(data.get("hashtags_ar", [])), str(data.get("english_caption", "")).strip(), " ".join(data.get("hashtags_en", [])), "للمراجعة فقط — لم يتم النشر على TikTok. النشر يدوي بعد مراجعتك."]
@@ -52,7 +82,7 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=180) as response:
+        with _open_telegram_request(request, timeout=180) as response:
             result = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         # A 429 is an explicit Telegram rejection and can be retried safely.
@@ -63,7 +93,7 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
             wait = max(1, int(retry_after)) if retry_after.isdigit() else 5
             print(f"Telegram explicitly rate-limited the request; retrying once in {wait}s.")
             time.sleep(wait)
-            with urllib.request.urlopen(request, timeout=180) as response:
+            with _open_telegram_request(request, timeout=180) as response:
                 result = json.loads(response.read().decode("utf-8"))
         else:
             raise
