@@ -480,6 +480,12 @@ jobs:
                   "--candidate-id", item["candidate_id"],
               ], check=True)
               print(f"Telegram confirmed scheduled video {index}/1: {item['candidate_id']}. TikTok publishing remains manual.")
+              # Persist the API-confirmed message ID immediately, before history recording.
+              subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+              subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+              subprocess.run(["git", "add", "data/quran_delivery_pending.json"], check=True)
+              subprocess.run(["git", "commit", "-m", "Persist Telegram-confirmed delivery checkpoint"], check=True)
+              subprocess.run(["git", "push", "origin", f"HEAD:refs/heads/{__import__('os').environ['GITHUB_REF_NAME']}"], check=True)
           PY
 
       - name: Record Telegram-confirmed Quran delivery history
