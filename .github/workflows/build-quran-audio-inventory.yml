@@ -472,20 +472,29 @@ jobs:
               caption_path.parent.mkdir(parents=True, exist_ok=True)
               caption = build_social_caption(manifest, item["candidate_id"], social_history)
               caption_path.write_text(json.dumps(caption, ensure_ascii=False, indent=2), encoding="utf-8")
-              subprocess.run([
+              is_test_only_telegram = (
+                  __import__("os").environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+                  and __import__("os").environ.get("INPUT_TEST_ONLY_TELEGRAM", "").lower() == "true"
+              )
+              send_command = [
                   sys.executable, "src/send_telegram.py",
                   "--video", item["file"],
                   "--caption", str(caption_path),
-                  "--pending", "data/quran_delivery_pending.json",
-                  "--candidate-id", item["candidate_id"],
-              ], check=True)
-              print(f"Telegram confirmed scheduled video {index}/1: {item['candidate_id']}. TikTok publishing remains manual.")
-              # Persist the API-confirmed message ID immediately, before history recording.
-              subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
-              subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
-              subprocess.run(["git", "add", "data/quran_delivery_pending.json"], check=True)
-              subprocess.run(["git", "commit", "-m", "Persist Telegram-confirmed delivery checkpoint"], check=True)
-              subprocess.run(["git", "push", "origin", f"HEAD:refs/heads/{__import__('os').environ['GITHUB_REF_NAME']}"], check=True)
+              ]
+              if not is_test_only_telegram:
+                  send_command.extend([
+                      "--pending", "data/quran_delivery_pending.json",
+                      "--candidate-id", item["candidate_id"],
+                  ])
+              subprocess.run(send_command, check=True)
+              print(f"Telegram confirmed {'test-only' if is_test_only_telegram else 'scheduled'} video {index}/1: {item['candidate_id']}. TikTok publishing remains manual.")
+              # Only production scheduled sends write delivery checkpoints/history.
+              if not is_test_only_telegram:
+                  subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
+                  subprocess.run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
+                  subprocess.run(["git", "add", "data/quran_delivery_pending.json"], check=True)
+                  subprocess.run(["git", "commit", "-m", "Persist Telegram-confirmed delivery checkpoint"], check=True)
+                  subprocess.run(["git", "push", "origin", f"HEAD:refs/heads/{__import__('os').environ['GITHUB_REF_NAME']}"], check=True)
           PY
 
       - name: Record Telegram-confirmed Quran delivery history
