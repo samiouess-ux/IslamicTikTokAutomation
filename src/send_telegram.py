@@ -1,6 +1,6 @@
 """Send a rendered review MP4 to Telegram; never publish to TikTok."""
 from __future__ import annotations
-import argparse, json, os, secrets, time, urllib.request, urllib.error
+import argparse, json, os, secrets, time, urllib.request, urllib.error, tempfile
 from pathlib import Path
 MAX_VIDEO_BYTES = 50 * 1024 * 1024
 
@@ -10,7 +10,29 @@ def build_caption(data: dict) -> str:
     if len(caption) > 1024: raise ValueError(f"Telegram caption exceeds 1024 characters ({len(caption)}).")
     return caption
 
-def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str) -> dict:
+def _record_confirmed_pending(pending_path: Path | None, candidate_id: str | None, message: dict) -> None:
+    if pending_path is None:
+        return
+    if not candidate_id:
+        raise ValueError("--candidate-id is required when --pending is supplied.")
+    pending = json.loads(pending_path.read_text(encoding="utf-8"))
+    if pending.get("candidate_id") != candidate_id or pending.get("status") != "sending_or_outcome_unknown":
+        raise RuntimeError("Pending reservation does not match this Telegram send; refusing to record confirmation.")
+    from datetime import datetime, timezone
+    pending["status"] = "telegram_confirmed"
+    pending["telegram_message_id"] = message["message_id"]
+    pending["telegram_confirmed_at_utc"] = datetime.now(timezone.utc).isoformat()
+    pending["recovery_note"] = "Telegram API confirmed this message; the next scheduled run can safely reconcile it into delivery history."
+    pending_path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=pending_path.parent, delete=False) as tmp:
+        json.dump(pending, tmp, ensure_ascii=False, indent=2)
+        tmp.write("\n")
+        temp_name = tmp.name
+    os.replace(temp_name, pending_path)
+
+
+def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
+               pending_path: Path | None = None, candidate_id: str | None = None) -> dict:
     if not token.strip() or not chat_id.strip(): raise ValueError("Both TG_BOT_TOKEN and TELEGRAM_CHAT_ID must be configured as GitHub Secrets.")
     if not video_path.is_file() or video_path.stat().st_size == 0: raise FileNotFoundError(f"Review MP4 is missing or empty: {video_path}")
     size = video_path.stat().st_size
@@ -57,7 +79,7 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str) -
     message_id = message.get("message_id")
     if not isinstance(message_id, int) or message_id <= 0:
         raise RuntimeError("Telegram API response did not include a valid message_id; delivery cannot be recorded.")
-    print(f"Telegram confirmed delivery: message_id={message_id}, size_mb={size / (1024 * 1024):.1f}. TikTok publishing remains manual.")
+    _record_confirmed_pending(pending_path, candidate_id, message)\n    print(f"Telegram confirmed delivery: message_id={message_id}, size_mb={size / (1024 * 1024):.1f}. TikTok publishing remains manual.")
     return message
 
 def main() -> None:
