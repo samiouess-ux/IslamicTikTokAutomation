@@ -79,7 +79,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Block automatic sends when a previous Telegram outcome is unresolved
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true)
-        run: python src/quran_delivery_attempt.py guard --pending data/quran_delivery_pending.json
+        run: python src/quran_delivery_attempt.py guard --pending data/quran_delivery_pending.json --history data/quran_delivery_history.json
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -476,6 +476,8 @@ jobs:
                   sys.executable, "src/send_telegram.py",
                   "--video", item["file"],
                   "--caption", str(caption_path),
+                  "--pending", "data/quran_delivery_pending.json",
+                  "--candidate-id", item["candidate_id"],
               ], check=True)
               print(f"Telegram confirmed scheduled video {index}/1: {item['candidate_id']}. TikTok publishing remains manual.")
           PY
