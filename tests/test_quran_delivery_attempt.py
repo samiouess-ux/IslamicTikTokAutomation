@@ -103,6 +103,24 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
             self.reserve()
         self.assertFalse(self.pending.exists())
 
+    def test_guard_reconciles_confirmed_telegram_message_and_unblocks_next_run(self):
+        self.pending.write_text(json.dumps({
+            "schema_version": 1,
+            "status": "telegram_confirmed",
+            "candidate_id": "quran_s089_001_030_part_001",
+            "surah_number": 89,
+            "selected_verses": list(range(1, 14)),
+            "ayah_references": [f"89:{n}" for n in range(1, 14)],
+            "telegram_message_id": 456,
+            "telegram_confirmed_at_utc": "2026-12-03T11:13:00+00:00",
+        }), encoding="utf-8")
+        guard_no_pending(self.pending, self.history)
+        self.assertFalse(self.pending.exists())
+        saved = json.loads(self.history.read_text(encoding="utf-8"))
+        self.assertEqual(len(saved["ayah_references"]), 13)
+        self.assertEqual(saved["deliveries"][0]["telegram_message_id"], 456)
+        guard_no_pending(self.pending, self.history)
+
     def test_existing_pending_attempt_blocks_another_send(self):
         self.reserve()
         with self.assertRaisesRegex(RuntimeError, "Unresolved Telegram"):
