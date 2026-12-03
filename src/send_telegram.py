@@ -79,11 +79,18 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
     message_id = message.get("message_id")
     if not isinstance(message_id, int) or message_id <= 0:
         raise RuntimeError("Telegram API response did not include a valid message_id; delivery cannot be recorded.")
-    _record_confirmed_pending(pending_path, candidate_id, message)\n    print(f"Telegram confirmed delivery: message_id={message_id}, size_mb={size / (1024 * 1024):.1f}. TikTok publishing remains manual.")
+    _record_confirmed_pending(pending_path, candidate_id, message)
+    print(f"Telegram confirmed delivery: message_id={message_id}, size_mb={size / (1024 * 1024):.1f}. TikTok publishing remains manual.")
     return message
 
 def main() -> None:
-    parser = argparse.ArgumentParser(); parser.add_argument("--video", type=Path, required=True); parser.add_argument("--caption", type=Path, required=True); args = parser.parse_args()
-    send_video(args.video, args.caption, os.environ.get("TG_BOT_TOKEN", ""), os.environ.get("TELEGRAM_CHAT_ID", ""))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--video", type=Path, required=True)
+    parser.add_argument("--caption", type=Path, required=True)
+    parser.add_argument("--pending", type=Path)
+    parser.add_argument("--candidate-id")
+    args = parser.parse_args()
+    send_video(args.video, args.caption, os.environ.get("TG_BOT_TOKEN", ""),
+               os.environ.get("TELEGRAM_CHAT_ID", ""), args.pending, args.candidate_id)
 
 if __name__ == "__main__": main()
