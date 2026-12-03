@@ -434,6 +434,7 @@ jobs:
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST_ONLY_TELEGRAM: ${{ inputs.test_only_telegram }}
         run: |
           python - <<'PY'
           import json
@@ -474,7 +475,7 @@ jobs:
               caption_path.write_text(json.dumps(caption, ensure_ascii=False, indent=2), encoding="utf-8")
               is_test_only_telegram = (
                   __import__("os").environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
-                  and __import__("os").environ.get("INPUT_TEST_ONLY_TELEGRAM", "").lower() == "true"
+                  and __import__("os").environ.get("TEST_ONLY_TELEGRAM", "").lower() == "true"
               )
               send_command = [
                   sys.executable, "src/send_telegram.py",
