@@ -30,13 +30,40 @@ def delivery_duration_limit_seconds(selected_verses: list[int]) -> float:
     return 60.0
 
 
-def guard_no_pending(pending_path: Path) -> None:
-    if pending_path.exists():
-        pending = _read_json(pending_path, {})
-        candidate_id = pending.get("candidate_id", "unknown") if isinstance(pending, dict) else "unknown"
-        raise RuntimeError(
-            f"Unresolved Telegram delivery attempt for {candidate_id}; refusing another automatic send."
-        )
+def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> None:
+    if not pending_path.exists():
+        return
+    pending = _read_json(pending_path, {})
+    if isinstance(pending, dict) and pending.get("status") == "telegram_confirmed":
+        if history_path is None:
+            raise RuntimeError("Confirmed Telegram reservation requires delivery history reconciliation.")
+        message_id = pending.get("telegram_message_id")
+        refs = pending.get("ayah_references")
+        if not isinstance(message_id, int) or message_id <= 0 or not isinstance(refs, list) or not refs:
+            raise RuntimeError("Confirmed Telegram reservation is malformed; refusing automatic reconciliation.")
+        history = _read_json(history_path, {"schema_version": 1, "ayah_references": [], "deliveries": []})
+        if history.get("schema_version") != 1 or not isinstance(history.get("ayah_references"), list) or not isinstance(history.get("deliveries"), list):
+            raise ValueError("Quran delivery history is malformed or unsupported.")
+        if set(refs).intersection(history["ayah_references"]):
+            raise RuntimeError("Confirmed pending ayahs overlap delivery history; manual reconciliation required.")
+        history["ayah_references"].extend(refs)
+        history["deliveries"].append({
+            "candidate_id": pending.get("candidate_id"),
+            "surah_number": pending.get("surah_number"),
+            "selected_verses": pending.get("selected_verses"),
+            "ayah_references": refs,
+            "telegram_message_id": message_id,
+            "delivered_at_utc": pending.get("telegram_confirmed_at_utc"),
+            "reconciled_from_pending": True,
+        })
+        _write_json(history_path, history)
+        pending_path.unlink()
+        print(f"Reconciled Telegram-confirmed delivery {pending.get('candidate_id')} (message_id={message_id}).")
+        return
+    candidate_id = pending.get("candidate_id", "unknown") if isinstance(pending, dict) else "unknown"
+    raise RuntimeError(
+        f"Unresolved Telegram delivery attempt for {candidate_id}; refusing another automatic send."
+    )
 
 
 def reserve_attempt(
@@ -154,6 +181,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     guard = sub.add_parser("guard")
     guard.add_argument("--pending", type=Path, required=True)
+    guard.add_argument("--history", type=Path)
     reserve = sub.add_parser("reserve")
     reserve.add_argument("--pending", type=Path, required=True)
     reserve.add_argument("--history", type=Path, required=True)
@@ -169,7 +197,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == "guard":
-        guard_no_pending(args.pending)
+        guard_no_pending(args.pending, args.history)
     elif args.command == "reserve":
         attempt = reserve_attempt(args.pending, args.history, args.batch, args.audio_report, args.preview_report)
         print(f"Reserved {attempt['candidate_id']} ({len(attempt['ayah_references'])} ayahs) before Telegram send.")
