@@ -44,6 +44,23 @@ class TelegramDeliveryTests(unittest.TestCase):
             with patch("send_telegram.urllib.request.urlopen", return_value=Response()):
                 with self.assertRaisesRegex(RuntimeError,"message_id"):
                     send_video(video,caption,"token","chat-id")
+    def test_success_persists_telegram_confirmation_to_pending_reservation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
+            video.write_bytes(b"FAKE-MP4-BYTES")
+            caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","ayah_references":["89:1"]}),encoding="utf-8")
+            class Response:
+                def __enter__(self): return self
+                def __exit__(self,*args): return False
+                def read(self): return b'{"ok":true,"result":{"message_id":456}}'
+            with patch("send_telegram.urllib.request.urlopen", return_value=Response()):
+                send_video(video,caption,"token","chat-id",pending,"candidate-1")
+            saved=json.loads(pending.read_text(encoding="utf-8"))
+            self.assertEqual(saved["status"],"telegram_confirmed")
+            self.assertEqual(saved["telegram_message_id"],456)
+            self.assertIn("telegram_confirmed_at_utc",saved)
+
     def test_over_50mb_fails_before_network(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"
