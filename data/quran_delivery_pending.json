@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "sending_or_outcome_unknown",
+  "status": "not_sent_confirmed",
   "candidate_id": "quran_s089_001_030_part_001",
   "source_candidate_id": "quran_s089_001_030",
   "surah_number": 89,
@@ -35,5 +35,8 @@
     "89:13"
   ],
   "created_at_utc": "2026-12-03T11:12:36.138339+00:00",
-  "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation."
+  "recovery_note": "Verified from run 47093254688 logs: TLS handshake reset occurred before the HTTP POST request/body was sent. Safe to release reservation; do not add these ayahs to delivery history.",
+  "transport_phase": "tls_handshake_before_http_request",
+  "http_request_sent": false,
+  "failure_evidence_run_id": 47093254688
 }

@@ -34,6 +34,22 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
     if not pending_path.exists():
         return
     pending = _read_json(pending_path, {})
+    if isinstance(pending, dict) and pending.get("status") == "not_sent_confirmed":
+        # A recorded failure before the HTTP request was sent is safe to release.
+        # Require explicit transport-phase evidence; never infer this from a generic timeout.
+        if (
+            pending.get("transport_phase") != "tls_handshake_before_http_request"
+            or pending.get("http_request_sent") is not False
+            or not pending.get("failure_evidence_run_id")
+        ):
+            raise RuntimeError("Not-sent recovery record lacks verified pre-request evidence; manual reconciliation required.")
+        pending_path.unlink()
+        print(
+            f"Released unsent Telegram reservation {pending.get('candidate_id')} "
+            f"after verified TLS handshake failure (run {pending.get('failure_evidence_run_id')}); "
+            "Quran delivery history was not changed."
+        )
+        return
     if isinstance(pending, dict) and pending.get("status") == "telegram_confirmed":
         if history_path is None:
             raise RuntimeError("Confirmed Telegram reservation requires delivery history reconciliation.")
