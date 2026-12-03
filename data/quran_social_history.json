@@ -969,6 +969,25 @@
         "save"
       ],
       "confirmed_at_utc": "2026-12-02T17:13:07.252024+00:00"
+    },
+    {
+      "candidate_id": "quran_s042_001_053_part_001",
+      "hashtags_ar": [
+        "#ذكر_الله",
+        "#الذكر_الحكيم",
+        "#تدبر_وعمل"
+      ],
+      "hashtags_en": [
+        "#ReflectOnQuran",
+        "#QuranReflection"
+      ],
+      "hook_ids": [
+        "reminder"
+      ],
+      "cta_ids": [
+        "return"
+      ],
+      "confirmed_at_utc": "2026-12-03T03:12:58.842363+00:00"
     }
   ]
 }
