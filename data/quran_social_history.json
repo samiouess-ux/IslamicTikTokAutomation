@@ -988,6 +988,25 @@
         "return"
       ],
       "confirmed_at_utc": "2026-12-03T03:12:58.842363+00:00"
+    },
+    {
+      "candidate_id": "quran_s018_028_110_part_001",
+      "hashtags_ar": [
+        "#تذكير_بالله",
+        "#آيات_للتدبر",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#Quran",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "light"
+      ],
+      "cta_ids": [
+        "reflect2"
+      ],
+      "confirmed_at_utc": "2026-12-04T06:28:02.005157+00:00"
     }
   ]
 }

@@ -1896,6 +1896,18 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-03T03:12:58.881964+00:00"
+    },
+    {
+      "candidate_id": "quran_s018_028_110_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-waterfall-forest-12110531",
+          "categories": [],
+          "background_type": "moving_video"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-04T06:28:02.034507+00:00"
     }
   ]
 }
