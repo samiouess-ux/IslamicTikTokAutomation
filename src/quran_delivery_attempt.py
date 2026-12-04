@@ -38,9 +38,13 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
         # A recorded failure before the HTTP request was sent is safe to release.
         # Require explicit transport-phase evidence; never infer this from a generic timeout.
         if (
-            pending.get("transport_phase") != "tls_handshake_before_http_request"
+            pending.get("transport_phase") not in {
+                "tls_handshake_before_http_request",
+                "handler_initialization_before_http_request",
+            }
             or pending.get("http_request_sent") is not False
-            or not pending.get("failure_evidence_run_id")
+            or not isinstance(pending.get("failure_evidence_run_id"), int)
+            or pending.get("failure_evidence_run_id") <= 0
         ):
             raise RuntimeError("Not-sent recovery record lacks verified pre-request evidence; manual reconciliation required.")
         pending_path.unlink()
