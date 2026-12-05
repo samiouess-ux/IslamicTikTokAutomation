@@ -1083,6 +1083,25 @@
         "share"
       ],
       "confirmed_at_utc": "2026-12-05T11:12:57.281494+00:00"
+    },
+    {
+      "candidate_id": "quran_s003_001_200_part_001",
+      "hashtags_ar": [
+        "#هداية",
+        "#مع_القرآن",
+        "#تدبر_وعمل"
+      ],
+      "hashtags_en": [
+        "#ListenToQuran",
+        "#QuranReflection"
+      ],
+      "hook_ids": [
+        "share"
+      ],
+      "cta_ids": [
+        "reflect"
+      ],
+      "confirmed_at_utc": "2026-12-05T17:12:42.754920+00:00"
     }
   ]
 }
