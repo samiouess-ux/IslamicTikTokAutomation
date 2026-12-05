@@ -1064,6 +1064,25 @@
         "listen"
       ],
       "confirmed_at_utc": "2026-12-05T03:12:58.772695+00:00"
+    },
+    {
+      "candidate_id": "quran_s031_001_034_part_001",
+      "hashtags_ar": [
+        "#نور_القرآن",
+        "#تلاوة_خاشعة",
+        "#الهداية_والإيمان"
+      ],
+      "hashtags_en": [
+        "#QuranRecitation",
+        "#FaithAndGuidance"
+      ],
+      "hook_ids": [
+        "listen"
+      ],
+      "cta_ids": [
+        "share"
+      ],
+      "confirmed_at_utc": "2026-12-05T11:12:57.281494+00:00"
     }
   ]
 }
