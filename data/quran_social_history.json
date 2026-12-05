@@ -1045,6 +1045,25 @@
         "daily"
       ],
       "confirmed_at_utc": "2026-12-04T17:13:55.374115+00:00"
+    },
+    {
+      "candidate_id": "quran_s089_001_030_part_001",
+      "hashtags_ar": [
+        "#آيات_الله",
+        "#آيات_قرآنية",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#Islam",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "calm"
+      ],
+      "cta_ids": [
+        "listen"
+      ],
+      "confirmed_at_utc": "2026-12-05T03:12:58.772695+00:00"
     }
   ]
 }

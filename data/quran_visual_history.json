@@ -1939,6 +1939,96 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-04T17:13:55.407442+00:00"
+    },
+    {
+      "candidate_id": "quran_s089_001_030_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-moroccan-courtyard-decor-32719926",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mosque-minaret-lush-trees-35447276",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-35652156",
+          "categories": [
+            "mountains",
+            "sea"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-mosque-river-mostar-27529804",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-ancient-mosque-architecture-36628576",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-modern-mosque-interior-35081871",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mountain-lake-37675265",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mountain-bridge-5903759",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mosque-interior-calligraphy-19819594",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-30720771",
+          "categories": [
+            "forest",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-5722258",
+          "categories": [
+            "mosque",
+            "nature",
+            "rural"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-11880826",
+          "categories": [
+            "forest",
+            "mountains",
+            "nature",
+            "sea"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-34321267",
+          "categories": [
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-05T03:12:58.800752+00:00"
     }
   ]
 }
