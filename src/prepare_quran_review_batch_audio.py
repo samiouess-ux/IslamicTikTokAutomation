@@ -342,7 +342,7 @@ def prepare_yasser_verse_files(
                 "-map", "0:a:0", "-c:a", "libmp3lame", "-q:a", "2",
                 str(destination),
             ], check=True)
-            actual_duration = probe(destination)["duration_seconds"]
+            actual_duration = probe(destination)
             # Keep 0.5s of neighboring recitation for the aligner's context words.
             context_start = max(0.0, start - 0.5)
             context_end = min(chapter_duration, end + 0.5)
