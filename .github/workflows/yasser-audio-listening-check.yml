@@ -1,0 +1,40 @@
+name: Yasser Al-Dosari audio listening check
+# Re-run the isolated listening check after correcting the nested timestamp field.
+
+on:
+  push:
+    branches:
+      - feature/add-yasser-al-dosari-reciter
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out isolated reciter branch
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg and Python dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip requests
+
+      - name: Fetch Yasser Al-Dosari Hafs audio and prepare 94:5-6 listening preview
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+        run: python src/prepare_yasser_audio_review.py
+
+      - name: Upload private listening preview (7-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: yasser-al-dosari-ash-sharh-94-5-6-listening-review
+          path: |
+            output/yasser_ash_sharh_94_5_6_review.mp3
+            output/yasser_ash_sharh_94_5_6_report.json
+          retention-days: 7

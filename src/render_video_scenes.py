@@ -529,6 +529,12 @@ def main() -> None:
 
     caption_path = output.with_suffix(".caption.json")
     hashtag_sets = build_hashtags(str(data.get("id", "")), caption)
+    if audio.get("selected_reciter") == "Yasser Al-Dosari":
+        hashtag_sets = {
+            "ar": ["#سورة_الشرح", "#مع_العسر_يسرا", "#القرآن_الكريم"],
+            "en": ["#AshSharh", "#Quran"],
+            "fr": [], "tr": [], "id": [],
+        }
     caption_path.write_text(json.dumps({
         "status": "review_required",
         "surah": source["surah_name_ar"],
@@ -540,7 +546,9 @@ def main() -> None:
         "hashtags_fr": hashtag_sets["fr"],
         "hashtags_tr": hashtag_sets["tr"],
         "hashtags_id": hashtag_sets["id"],
-        "reciter_public_attribution": False,
+        "reciter_public_attribution": bool(audio.get("public_reciter_attribution", False)),
+        "reciter": audio.get("selected_reciter", ""),
+        "audio_source_attribution": audio.get("audio_provider_attribution", ""),
         "publishing": "disabled"
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Rendered review video: {output} ({duration:.2f}s)")
