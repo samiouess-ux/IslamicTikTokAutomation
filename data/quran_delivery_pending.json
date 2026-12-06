@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "status": "sending_or_outcome_unknown",
+  "candidate_id": "quran_s054_001_055_part_001",
+  "source_candidate_id": "quran_s054_001_055",
+  "surah_number": 54,
+  "selected_verses": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "ayah_references": [
+    "54:1",
+    "54:2",
+    "54:3",
+    "54:4",
+    "54:5"
+  ],
+  "created_at_utc": "2026-12-06T03:12:31.265706+00:00",
+  "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation."
+}
