@@ -1121,6 +1121,25 @@
         "support"
       ],
       "confirmed_at_utc": "2026-12-06T03:12:37.473555+00:00"
+    },
+    {
+      "candidate_id": "quran_s004_001_176_part_001",
+      "hashtags_ar": [
+        "#القرآن",
+        "#آيات_قرآنية",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#QuranDaily",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "meaning"
+      ],
+      "cta_ids": [
+        "remind"
+      ],
+      "confirmed_at_utc": "2026-12-06T11:14:34.181323+00:00"
     }
   ]
 }
