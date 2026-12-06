@@ -297,10 +297,9 @@ jobs:
         env:
           QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
-          IS_DIAGNOSTIC: ${{ github.ref_name == 'diagnostics/ayah-alignment-failure-reasons-v2' }}
-          DIAGNOSTIC_RECITER: maher
+          HISTORY_PATH: ${{ github.ref_name == 'diagnostics/ayah-alignment-failure-reasons-v2' && 'output/diagnostic_history.json' || 'data/quran_delivery_history.json' }}
+          RECITER: ${{ github.ref_name == 'diagnostics/ayah-alignment-failure-reasons-v2' && 'maher' || 'auto' }}
         run: |
-          if [ "$IS_DIAGNOSTIC" = "true" ]; then HISTORY_PATH=output/diagnostic_history.json; RECITER="$DIAGNOSTIC_RECITER"; else HISTORY_PATH=data/quran_delivery_history.json; RECITER=auto; fi
           python src/prepare_quran_review_batch_audio.py \
             --batch output/quran_review_batch.json \
             --inventory output/official_verse_audio_inventory.json \
