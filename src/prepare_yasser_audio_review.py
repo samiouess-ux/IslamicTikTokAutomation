@@ -131,7 +131,7 @@ def main() -> None:
             chapter_data = request_json(
                 session, "GET",
                 f"{API_BASE}/chapter_recitations/{reciter_id}/{CHAPTER}",
-                params={"segments": "false"}, headers=headers,
+                params={"segments": "true"}, headers=headers,
             )
             audio_file = chapter_data.get("audio_file")
             if not isinstance(audio_file, dict):
