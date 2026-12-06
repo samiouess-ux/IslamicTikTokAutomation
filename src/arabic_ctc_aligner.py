@@ -69,7 +69,7 @@ def load_assets(cache_dir: Path | None = None) -> tuple[Path, dict[str, int]]:
 
 
 def _clean_words(text: str, vocab: dict[str, int]) -> list[str]:
-    """Remove Quran annotation marks, but never rewrite Quran letters."""
+    """Normalize only model-incompatible orthography; preserve canonical display text."""
     cleaned_words = []
     for raw_word in text.split():
         chars = []
@@ -77,11 +77,13 @@ def _clean_words(text: str, vocab: dict[str, int]) -> list[str]:
             name = unicodedata.name(char, "")
             if char == "ـ" or ("ARABIC" in name and "SIGN" in name and char not in vocab):
                 continue
-            if char in vocab:
-                chars.append(char)
+            # Alif wasla (ٱ) is an orthographic form of alif for this
+            # generic Arabic CTC model. This changes model input only; the
+            # Quran's canonical Uthmani text remains untouched in rendering.
+            model_char = "ا" if char == "ٱ" else char
+            if model_char in vocab:
+                chars.append(model_char)
             elif unicodedata.category(char).startswith("M"):
-                # A combining mark absent from this ASR-derived vocabulary is
-                # not evidence-bearing for this model; omit only the mark.
                 continue
             else:
                 raise ValueError(f"Transcript character is not in Arabic CTC vocabulary: U+{ord(char):04X}")
