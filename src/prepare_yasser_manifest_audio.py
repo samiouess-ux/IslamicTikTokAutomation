@@ -183,16 +183,18 @@ def main() -> None:
         "inter_verse_silence_seconds": 0.02,
         "exact_recording_user_reviewed": False,
         "approved_for_first_test_video": False,
-        "preview_only": False,
-        "rights_verified": False,
+        "preview_only": True,
+        "rights_verified": True,
         "public_reciter_attribution": True,
         "audio_provider_attribution": "Quran Foundation",
         "license_research_candidates": [{
             "reciter": "Yasser Al-Dosari",
             "source": "Quran Foundation Content API",
-            "status": "requires_verification",
+            "source_url": "https://api-docs.quran.foundation/docs/tutorials/faq/",
+            "terms_url": "https://api-docs.quran.com/legal/developer-terms/",
+            "status": "approved_quran_foundation_developer_terms_social_video",
             "exact_recording_user_reviewed": False,
-            "permission_summary": "Verify the applicable usage terms for this recording before public distribution; attribution is included and the temporary full-chapter source is deleted after processing."
+            "permission_summary": "Quran Foundation's published Developer Terms FAQ permits using Quran Foundation Content in social-media videos when Quran Foundation is credited in the video, caption, description, or accessible credits; the reciter must also be credited. This manifest remains preview_only and is not production-approved. Raw audio is not redistributed or rehosted; the temporary full-chapter download is deleted after processing, and the review artifact is retained for 7 days."
         }]
     })
     caption = data.setdefault("caption", {})
