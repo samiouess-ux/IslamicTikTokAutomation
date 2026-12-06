@@ -11,6 +11,7 @@ import json
 import math
 import re
 import subprocess
+import tempfile
 import unicodedata
 import zipfile
 from datetime import datetime, timezone
@@ -1048,35 +1049,51 @@ def align_ayah_display_intervals(
         )
         print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=original_final result={'accepted' if original_intervals is not None else 'rejected'}")
         if context_audio_path is not None and context_audio_path.is_file() and context_offset >= 0:
-            # context_audio_path is the full chapter recording; context_offset
-            # is this ayah's official chapter-relative start timestamp.
-            # Give the aligner two seconds of verified neighboring chapter audio
-            # on each side, while still validating final word times against the
-            # exact extracted ayah clip. The context and ayah are the same source.
+            # Crop the verified chapter recording around the official ayah interval.
+            # The aligner then sees only this bounded audio, so its voice_end() cannot
+            # drift to the end of the full chapter when estimating the final word.
             context_padding = 2.0
             window_start = max(0.0, context_offset - context_padding)
             window_end = context_offset + audio_duration + context_padding
-            chapter_result = align_recording(
-                surah_number, context_audio_path, words, _QURAN_ALIGNER_MODEL,
-                windows=[(
-                    ayah_number,
-                    window_start,
-                    window_end,
-                )],
-                margin=0.0,
-            )
-            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=context_window result=used start={window_start:.3f}s end={window_end:.3f}s padding={context_padding:.1f}s")
-            chapter_aligned = chapter_result.get(ayah_number) or chapter_result.get(str(ayah_number)) or []
-            # Constrain alignment to the independently audio-verified provider
-            # interval in the SAME full-chapter recording. Returned timestamps
-            # remain chapter-absolute and are shifted only after validation.
-            starts = [float(event[1]) / 1000.0 for event in chapter_aligned]
-            ends = [float(event[2]) / 1000.0 for event in chapter_aligned]
-            if starts and ends:
-                print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=auto_detect_bounds result=completed first_word_start={min(starts):.3f}s last_word_end={max(ends):.3f}s provider_start={context_offset:.3f}s")
-            shifted = [[event[0], float(event[1]) - context_offset * 1000,
-                        float(event[2]) - context_offset * 1000, event[3]] for event in chapter_aligned]
-            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=full_chapter_auto result=completed aligned_events={len(shifted)}")
+            with tempfile.TemporaryDirectory(prefix="quran-ayah-align-") as temp_dir:
+                cropped_audio_path = Path(temp_dir) / "ayah_context.wav"
+                subprocess.run(
+                    [
+                        "ffmpeg", "-y", "-v", "error",
+                        "-ss", f"{window_start:.3f}",
+                        "-i", str(context_audio_path),
+                        "-t", f"{window_end - window_start:.3f}",
+                        "-vn", "-ac", "1", "-ar", "16000",
+                        "-c:a", "pcm_s16le", str(cropped_audio_path),
+                    ],
+                    check=True,
+                    capture_output=True,
+                )
+                local_ayah_start = context_offset - window_start
+                local_ayah_end = local_ayah_start + audio_duration
+                chapter_result = align_recording(
+                    surah_number, cropped_audio_path, words, _QURAN_ALIGNER_MODEL,
+                    windows=[(ayah_number, local_ayah_start, local_ayah_end)],
+                    margin=0.0,
+                )
+                chapter_aligned = chapter_result.get(ayah_number) or chapter_result.get(str(ayah_number)) or []
+                # Convert crop-local timestamps back to the original ayah clip's
+                # timeline. No model-generated offset is trusted or inferred.
+                shifted = [
+                    [
+                        event[0],
+                        float(event[1]) + (window_start - context_offset) * 1000,
+                        float(event[2]) + (window_start - context_offset) * 1000,
+                        event[3],
+                    ]
+                    for event in chapter_aligned
+                ]
+                print(
+                    f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                    f"stage=cropped_context result=completed crop_start={window_start:.3f}s "
+                    f"crop_end={window_end:.3f}s local_ayah_start={local_ayah_start:.3f}s "
+                    f"aligned_events={len(shifted)}"
+                )
             chapter_intervals = calculate_display_intervals_from_alignment(
                 display_chunks, shifted, audio_duration,
             )
