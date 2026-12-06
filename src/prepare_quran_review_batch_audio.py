@@ -331,7 +331,7 @@ def prepare_yasser_verse_files(
         audio_files: dict[str, str] = {}
         alignment_audio_files: dict[str, str] = {}
         alignment_offsets: dict[str, float] = {}
-        chapter_duration = probe(chapter_path)["duration_seconds"]
+        chapter_duration = probe(chapter_path)
         for number in verse_numbers:
             start, end = intervals[number]
             destination = output_dir / f"{surah:03d}_{number:03d}.mp3"
