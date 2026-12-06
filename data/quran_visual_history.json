@@ -2215,6 +2215,28 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-06T18:30:37.706188+00:00"
+    },
+    {
+      "candidate_id": "quran_s059_001_024_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-modern-mosque-interior-35081871",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-16106055",
+          "categories": [
+            "minaret",
+            "moon",
+            "mosque",
+            "night"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-06T19:21:02.852366+00:00"
     }
   ]
 }

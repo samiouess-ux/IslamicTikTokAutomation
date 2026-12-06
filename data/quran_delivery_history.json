@@ -560,7 +560,9 @@
     "109:3",
     "109:4",
     "109:5",
-    "109:6"
+    "109:6",
+    "59:1",
+    "59:2"
   ],
   "deliveries": [
     {
@@ -2828,6 +2830,20 @@
         "109:6"
       ],
       "delivered_at_utc": "2026-12-06T18:30:37.650953+00:00"
+    },
+    {
+      "candidate_id": "quran_s059_001_024",
+      "surah_number": 59,
+      "selected_verses": [
+        1,
+        2
+      ],
+      "ayah_references": [
+        "59:1",
+        "59:2"
+      ],
+      "selected_reciter": "Yasser Al-Dosari",
+      "delivered_at_utc": "2026-12-06T19:21:02.755306+00:00"
     }
   ]
 }
