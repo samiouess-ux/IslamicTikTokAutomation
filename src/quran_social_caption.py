@@ -154,10 +154,15 @@ def build_social_caption(
     cta_id = _choose(tuple(item[0] for item in CTAS), cta_counts, video_id)[0]
     hook_ar, hook_en = next((item[1], item[2]) for item in HOOKS if item[0] == hook_id)
     cta_ar, cta_en = next((item[1], item[2]) for item in CTAS if item[0] == cta_id)
+    audio = manifest.get("audio", {})
+    reciter = str(audio.get("selected_reciter", "")).strip()
+    arabic_credit = f"\nالتلاوة: {reciter} | مصدر الصوت: {audio.get('audio_provider_attribution', 'Quran Foundation')}" if reciter == "Yasser Al-Dosari" else ""
+    english_credit = f"\nRecitation: {reciter} | Audio: {audio.get('audio_provider_attribution', 'Quran Foundation')}" if reciter == "Yasser Al-Dosari" else ""
 
     return {
-        "arabic_caption": f"سورة {name} | الآيات {first}-{last}\n{hook_ar}. {description_ar}. {cta_ar}.",
-        "english_caption": f"Surah {english_name or name} | Verses {first}-{last}. {hook_en}. {description_en.capitalize()}. {cta_en}.",
+        "arabic_caption": f"سورة {name} | الآيات {first}-{last}\n{hook_ar}. {description_ar}. {cta_ar}." + arabic_credit,
+        "english_caption": f"Surah {english_name or name} | Verses {first}-{last}. {hook_en}. {description_en.capitalize()}. {cta_en}." + english_credit,
+        "selected_reciter": reciter or "Maher Al-Muaiqly",
         "hashtags_ar": hashtags_ar,
         "hashtags_en": hashtags_en,
         "theme": theme,
