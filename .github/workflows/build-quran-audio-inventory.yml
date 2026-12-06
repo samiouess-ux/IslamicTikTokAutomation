@@ -430,6 +430,8 @@ jobs:
           name: quran-visual-review-samples
           path: |
             output/quran_review_previews/
+            output/quran_batch_audio/**/temporary_yasser_chapter.mp3
+            output/quran_batch_audio/**/yasser_ayahs/059_002.mp3
             output/background_review/*_quran_overlay.jpg
             output/background_review/background_quran_overlay_contact_sheet.jpg
           if-no-files-found: error
