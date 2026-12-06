@@ -71,6 +71,7 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
             "candidate_id": pending.get("candidate_id"),
             "surah_number": pending.get("surah_number"),
             "selected_verses": pending.get("selected_verses"),
+            "selected_reciter": pending.get("selected_reciter", "Maher Al-Muaiqly"),
             "ayah_references": refs,
             "telegram_message_id": message_id,
             "delivered_at_utc": pending.get("telegram_confirmed_at_utc"),
