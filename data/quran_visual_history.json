@@ -2094,6 +2094,51 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-05T17:12:42.793254+00:00"
+    },
+    {
+      "candidate_id": "quran_s054_001_055_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-mosque-architecture-28899957",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-28975736",
+          "categories": [
+            "architecture",
+            "calligraphy",
+            "islamic_art"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-38901615",
+          "categories": [
+            "hajj",
+            "kaaba",
+            "mecca",
+            "pilgrimage"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-5300216",
+          "categories": [
+            "mountains",
+            "river",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-islamic-dome-geometric-40564360",
+          "categories": [],
+          "background_type": "moving_video"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-06T03:12:37.509361+00:00"
     }
   ]
 }

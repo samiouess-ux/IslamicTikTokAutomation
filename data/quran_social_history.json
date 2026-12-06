@@ -1102,6 +1102,25 @@
         "reflect"
       ],
       "confirmed_at_utc": "2026-12-05T17:12:42.754920+00:00"
+    },
+    {
+      "candidate_id": "quran_s054_001_055_part_001",
+      "hashtags_ar": [
+        "#تذكير_بالله",
+        "#نور_القرآن",
+        "#تدبر_وعمل"
+      ],
+      "hashtags_en": [
+        "#IslamicReminder",
+        "#QuranReflection"
+      ],
+      "hook_ids": [
+        "reflection"
+      ],
+      "cta_ids": [
+        "support"
+      ],
+      "confirmed_at_utc": "2026-12-06T03:12:37.473555+00:00"
     }
   ]
 }
