@@ -1061,7 +1061,7 @@ def align_ayah_display_intervals(
                     context_tokens.extend(tokens)
                 context_text = " ".join(context_tokens)
                 context_end = min(
-                    probe(context_audio_path)["duration_seconds"],
+                    audio_duration_seconds(context_audio_path),
                     context_offset + audio_duration + 2.0,
                 )
                 if context_end <= context_offset + audio_duration * 0.95:
