@@ -90,7 +90,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.object(module.subprocess, "run", side_effect=fake_ffmpeg),
                 patch.object(module, "probe", return_value=5.0),
             ):
-                durations, processed, files = module.prepare_yasser_verse_files(
+                durations, processed, files, alignment_files, alignment_offsets = module.prepare_yasser_verse_files(
                     12, [1, 2], root / "candidate",
                 )
             self.assertEqual(set(files), {"1", "2"})
@@ -98,6 +98,9 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertEqual(processed, {"1": 5.0, "2": 5.0})
             self.assertTrue(Path(files["1"]).is_file())
             self.assertTrue(Path(files["2"]).is_file())
+            self.assertEqual(set(alignment_files), {"1", "2"})
+            self.assertEqual(alignment_offsets["2"], 0.5)
+            self.assertTrue(Path(alignment_files["2"]).is_file())
             self.assertFalse((root / "candidate" / "temporary_yasser_chapter.mp3").exists())
 
     def test_auto_reciter_alternates_from_last_confirmed_delivery_only(self):
