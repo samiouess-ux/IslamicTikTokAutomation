@@ -84,6 +84,8 @@ def main() -> None:
     numbers = [v.get("number") for v in verses]
     if any(not isinstance(n, int) or n < 1 for n in numbers) or len(set(numbers)) != len(numbers):
         raise SystemExit("Manifest verse numbers must be unique positive integers.")
+    if numbers != sorted(numbers):
+        raise SystemExit("Manifest verse numbers must be in Quran order.")
     if source.get("verses") != numbers:
         raise SystemExit("Manifest source.verses must exactly match the rendered verse list.")
     if data.get("publishing", {}).get("auto_publish", False):
@@ -179,18 +181,18 @@ def main() -> None:
         "production_audio_file": str(output_audio),
         "processed_verse_durations_seconds": durations,
         "inter_verse_silence_seconds": 0.02,
-        "exact_recording_user_reviewed": True,
-        "approved_for_first_test_video": True,
+        "exact_recording_user_reviewed": False,
+        "approved_for_first_test_video": False,
         "preview_only": False,
-        "rights_verified": True,
+        "rights_verified": False,
         "public_reciter_attribution": True,
         "audio_provider_attribution": "Quran Foundation",
         "license_research_candidates": [{
             "reciter": "Yasser Al-Dosari",
             "source": "Quran Foundation Content API",
-            "status": "approved_social_media_with_attribution",
-            "exact_recording_user_reviewed": True,
-            "permission_summary": "Social-media video use subject to Quran Foundation attribution and reciter credit; temporary source audio is deleted after processing."
+            "status": "requires_verification",
+            "exact_recording_user_reviewed": False,
+            "permission_summary": "Verify the applicable usage terms for this recording before public distribution; attribution is included and the temporary full-chapter source is deleted after processing."
         }]
     })
     caption = data.setdefault("caption", {})
