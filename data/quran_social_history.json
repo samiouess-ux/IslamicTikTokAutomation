@@ -1159,6 +1159,25 @@
         "reflect"
       ],
       "confirmed_at_utc": "2026-12-06T18:26:30.108091+00:00"
+    },
+    {
+      "candidate_id": "quran_s109_001_006_part_001",
+      "hashtags_ar": [
+        "#القرآن_الكريم",
+        "#الذكر_الحكيم",
+        "#الصلاة_والعبادة"
+      ],
+      "hashtags_en": [
+        "#QuranReminder",
+        "#PrayerAndWorship"
+      ],
+      "hook_ids": [
+        "listen"
+      ],
+      "cta_ids": [
+        "listen"
+      ],
+      "confirmed_at_utc": "2026-12-06T18:30:37.678898+00:00"
     }
   ]
 }
