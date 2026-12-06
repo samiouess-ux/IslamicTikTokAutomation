@@ -29,6 +29,12 @@ on:
         required: false
         default: true
         type: boolean
+      reciter:
+        description: Reciter for the explicit first-video review only
+        required: false
+        default: maher
+        type: choice
+        options: [maher, yasser]
       rotation_key:
         description: Stable key for deterministic manifest selection
         required: false
@@ -227,7 +233,7 @@ jobs:
           PY
 
       - name: Prepare exact approved Ash-Sharh 94:5-6 audio
-        if: steps.selection.outputs.manifest == 'content/first_video.json'
+        if: steps.selection.outputs.manifest == 'content/first_video.json' && inputs.reciter == 'maher'
         shell: bash
         run: |
           python - <<'PY'
@@ -275,6 +281,14 @@ jobs:
           print('Verified source verse durations:', json.dumps(durations,sort_keys=True))
           print('Prepared approved continuous recitation; long leading/trailing silences trimmed with 100ms safety padding, no added inter-verse silence.')
           PY
+      - name: Prepare user-reviewed Yasser Al-Dosari Hafs audio for isolated video review
+        if: steps.selection.outputs.manifest == 'content/first_video.json' && inputs.reciter == 'yasser'
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+        run: |
+          pip install requests
+          python src/prepare_yasser_manifest_audio.py --manifest content/first_video.json --output-manifest build/yasser_video_manifest.json
       - name: Render video and caption for review
         shell: bash
         env:
@@ -285,7 +299,8 @@ jobs:
         run: |
           manifest='${{ steps.selection.outputs.manifest }}'
           if [ "$manifest" = 'content/second_video_ash_sharh_94_1_8_draft.json' ]; then manifest='build/manifest_for_render.json'; fi
-          if [ "$manifest" = 'content/first_video.json' ]; then manifest='build/first_video_manifest.json'; fi
+          if [ "$manifest" = 'content/first_video.json' ] && [ "${{ inputs.reciter }}" = 'maher' ]; then manifest='build/first_video_manifest.json'; fi
+          if [ "$manifest" = 'content/first_video.json' ] && [ "${{ inputs.reciter }}" = 'yasser' ]; then manifest='build/yasser_video_manifest.json'; fi
           if [ "$manifest" = 'content/candidate_surah_al_ikhlas_112_1_4.json' ]; then echo 'Audio-probe-only run; video render intentionally skipped until audio and visual approvals.'; exit 0; fi
           args=(--manifest "$manifest" --output output/review.mp4)
           if [ "$USE_PHOTO_BACKGROUNDS" = "true" ]; then args+=(--use-photo-backgrounds); fi
@@ -347,7 +362,7 @@ jobs:
           retention-days: 7
 
       - name: Send review MP4 to Telegram
-        if: github.event_name == 'workflow_dispatch' && steps.selection.outputs.manifest != 'content/candidate_surah_al_ikhlas_112_1_4.json' && inputs.send_to_telegram == true
+        if: github.event_name == 'workflow_dispatch' && steps.selection.outputs.manifest != 'content/candidate_surah_al_ikhlas_112_1_4.json' && inputs.send_to_telegram == true && inputs.reciter != 'yasser'
         env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
