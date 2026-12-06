@@ -1011,7 +1011,7 @@ def align_ayah_display_intervals(
     context_audio_path: Path | None = None,
     context_offset: float = 0.0,
 ) -> dict[int, list[tuple[float, float]]] | None:
-    """Use Quran-specific CTC alignment; optionally compare context-padded diagnostic audio."""
+    """Align Yasser against full-chapter audio with neighboring-ayah context."""
     global _QURAN_ALIGNER_MODEL
     try:
         from quran_word_align.align import Model, align_recording, letters, mushaf_words
@@ -1047,21 +1047,23 @@ def align_ayah_display_intervals(
             display_chunks, aligned or [], audio_duration,
         )
         print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=original_final result={'accepted' if original_intervals is not None else 'rejected'}")
-        if context_audio_path is not None and context_audio_path.is_file() and context_offset > 0:
-            context_result = align_recording(
+        if context_audio_path is not None and context_audio_path.is_file() and context_offset >= 0:
+            # context_audio_path is the full chapter recording; context_offset
+            # is this ayah's official chapter-relative start timestamp.
+            chapter_result = align_recording(
                 surah_number, context_audio_path, words, _QURAN_ALIGNER_MODEL,
                 windows=[(ayah_number, context_offset, context_offset + audio_duration)],
-                margin=context_offset,
+                margin=1.0,
             )
-            context_aligned = context_result.get(ayah_number) or context_result.get(str(ayah_number)) or []
+            chapter_aligned = chapter_result.get(ayah_number) or chapter_result.get(str(ayah_number)) or []
             shifted = [[event[0], float(event[1]) - context_offset * 1000,
-                        float(event[2]) - context_offset * 1000, event[3]] for event in context_aligned]
-            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=context result=completed offset={context_offset:.3f}s aligned_events={len(shifted)}")
-            context_intervals = calculate_display_intervals_from_alignment(
+                        float(event[2]) - context_offset * 1000, event[3]] for event in chapter_aligned]
+            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=full_chapter result=completed ayah_start={context_offset:.3f}s margin=1.000s aligned_events={len(shifted)}")
+            chapter_intervals = calculate_display_intervals_from_alignment(
                 display_chunks, shifted, audio_duration,
             )
-            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=context_final result={'accepted' if context_intervals is not None else 'rejected'}")
-            return context_intervals if context_intervals is not None else original_intervals
+            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=full_chapter_final result={'accepted' if chapter_intervals is not None else 'rejected'}")
+            return chapter_intervals if chapter_intervals is not None else original_intervals
         return original_intervals
     except Exception as exc:
         # Keep safe full-ayah fallback, but preserve the exact diagnostic reason in CI logs.
