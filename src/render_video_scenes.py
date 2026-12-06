@@ -529,6 +529,12 @@ def main() -> None:
 
     caption_path = output.with_suffix(".caption.json")
     hashtag_sets = build_hashtags(str(data.get("id", "")), caption)
+    if audio.get("selected_reciter") == "Yasser Al-Dosari":
+        hashtag_sets = {
+            "ar": ["#سورة_الشرح", "#مع_العسر_يسرا", "#القرآن_الكريم"],
+            "en": ["#AshSharh", "#Quran"],
+            "fr": [], "tr": [], "id": [],
+        }
     caption_path.write_text(json.dumps({
         "status": "review_required",
         "surah": source["surah_name_ar"],
