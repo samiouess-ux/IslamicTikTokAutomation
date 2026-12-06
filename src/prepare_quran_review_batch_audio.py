@@ -339,10 +339,18 @@ def prepare_yasser_verse_files(
             ], check=True)
             actual_duration = probe(destination)
             expected_duration = end - start
-            if actual_duration <= 0 or abs(actual_duration - expected_duration) > 1.0:
+            # Quran Foundation timestamps describe verse boundaries, not a
+            # promise that the MP3's decoded duration equals that interval exactly.
+            # Keep the actual extracted duration for scene/audio synchronization,
+            # while rejecting empty, implausibly short, or overlong extractions.
+            if (
+                actual_duration < 0.5
+                or actual_duration < expected_duration * 0.70
+                or actual_duration > expected_duration + 1.0
+            ):
                 raise RuntimeError(
-                    f"Yasser ayah {surah}:{number} extraction duration mismatch "
-                    f"({actual_duration:.3f}s vs {expected_duration:.3f}s)."
+                    f"Yasser ayah {surah}:{number} extraction duration is implausible "
+                    f"({actual_duration:.3f}s for a {expected_duration:.3f}s timestamp interval)."
                 )
             durations[number] = round(actual_duration, 3)
             processed_durations[str(number)] = round(actual_duration, 3)
