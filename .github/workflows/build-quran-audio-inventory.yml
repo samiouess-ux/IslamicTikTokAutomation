@@ -7,7 +7,7 @@ concurrency:
 
 on:
   push:
-    branches: [feature/telegram-review-notifications, feature/cron-yasser-auto-rotation, diagnostics/ayah-alignment-failure-reasons-v2]
+    branches: [feature/telegram-review-notifications, feature/cron-yasser-auto-rotation, diagnostics/ayah-alignment-failure-reasons-v2, diagnostics/yasser-onnx-arabic-aligner]
     paths:
       - "src/build_official_audio_inventory.py"
       - "tests/test_build_official_audio_inventory.py"
@@ -28,6 +28,8 @@ on:
       - "tests/test_quran_visual_history.py"
       - "tests/test_quran_social_caption.py"
       - "src/render_quran_review_previews.py"
+      - "src/arabic_ctc_aligner.py"
+      - "tests/test_arabic_ctc_aligner.py"
       - "references/approved_quran_design.png"
       - "data/background_photos_manifest.json"
       - "assets/background_photos/**"
@@ -87,7 +89,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core fonts-hosny-amiri
-          python -m pip install --disable-pip-version-check remotezip pillow requests "git+https://github.com/voltarostudio/quran-word-align@bfd2291eaaa58a3295276ed27c13b161ff1227f4"
+          python -m pip install --disable-pip-version-check remotezip pillow requests onnxruntime==1.23.2 "git+https://github.com/voltarostudio/quran-word-align@bfd2291eaaa58a3295276ed27c13b161ff1227f4"
       - name: Test official archive retry and filename mapping safeguards
         run: python -m unittest discover -s tests -p 'test_build_official_audio_inventory.py' -v
       - name: Validate four newly integrated background sources and rotation eligibility
@@ -212,7 +214,7 @@ jobs:
       - name: Build weekday-aware Quran review candidate
         env:
           IS_FRIDAY: ${{ steps.tunisian_day.outputs.is_friday }}
-          IS_DIAGNOSTIC: ${{ github.ref_name == 'diagnostics/ayah-alignment-failure-reasons-v2' }}
+          IS_DIAGNOSTIC: ${{ (github.ref_name == 'diagnostics/ayah-alignment-failure-reasons-v2' || github.ref_name == 'diagnostics/yasser-onnx-arabic-aligner') }}
         run: |
           if [ "$IS_DIAGNOSTIC" = "true" ]; then
             echo "DIAGNOSTIC MODE: fixed Surah Al-Hashr 59:2; render-only; no Telegram."
@@ -286,8 +288,8 @@ jobs:
         env:
           QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
-          HISTORY_PATH: ${{ github.ref_name == 'diagnostics/ayah-alignment-failure-reasons-v2' && 'output/diagnostic_history.json' || 'data/quran_delivery_history.json' }}
-          RECITER: ${{ github.ref_name == 'diagnostics/ayah-alignment-failure-reasons-v2' && 'yasser' || 'auto' }}
+          HISTORY_PATH: ${{ (github.ref_name == 'diagnostics/ayah-alignment-failure-reasons-v2' || github.ref_name == 'diagnostics/yasser-onnx-arabic-aligner') && 'output/diagnostic_history.json' || 'data/quran_delivery_history.json' }}
+          RECITER: ${{ (github.ref_name == 'diagnostics/ayah-alignment-failure-reasons-v2' || github.ref_name == 'diagnostics/yasser-onnx-arabic-aligner') && 'yasser' || 'auto' }}
         run: |
           python src/prepare_quran_review_batch_audio.py \
             --batch output/quran_review_batch.json \
@@ -333,6 +335,8 @@ jobs:
           print(f"Generated {report['manifest_count']} distinct-surah draft manifests; production gates remain closed.")
           PY
       - name: Render distinct-surah 9:16 review-only video previews
+        env:
+          ENABLE_ARABIC_CTC_ALIGNER: ${{ github.ref_name == 'diagnostics/yasser-onnx-arabic-aligner' && '1' || '0' }}
         run: |
           python src/render_quran_review_previews.py \
             --batch output/quran_review_batch.json \
