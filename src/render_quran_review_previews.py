@@ -1056,11 +1056,17 @@ def align_ayah_display_intervals(
             # to the provider's timestamp window.
             chapter_result = align_recording(
                 surah_number, context_audio_path, words, _QURAN_ALIGNER_MODEL,
+                windows=[(
+                    ayah_number,
+                    context_offset,
+                    context_offset + audio_duration,
+                )],
+                margin=0.0,
             )
             chapter_aligned = chapter_result.get(ayah_number) or chapter_result.get(str(ayah_number)) or []
-            # Keep full-chapter timestamps absolute in this diagnostic pass.
-            # Report detected ayah bounds before attempting to map them to the
-            # provider-extracted clip; this reveals timestamp drift directly.
+            # Constrain alignment to the independently audio-verified provider
+            # interval in the SAME full-chapter recording. Returned timestamps
+            # remain chapter-absolute and are shifted only after validation.
             starts = [float(event[1]) / 1000.0 for event in chapter_aligned]
             ends = [float(event[2]) / 1000.0 for event in chapter_aligned]
             if starts and ends:
