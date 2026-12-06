@@ -1,5 +1,5 @@
 name: Yasser Al-Dosari audio listening check
-# Re-run the isolated listening check after adding the Quran Foundation Dussary spelling.
+# Re-run the isolated listening check after enabling verse-segment timestamps.
 
 on:
   push:
