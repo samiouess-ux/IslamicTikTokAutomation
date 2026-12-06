@@ -51,6 +51,8 @@ class QuranBatchAudioTests(unittest.TestCase):
                 yield b"x" * 2048
 
         class FakeSession:
+            def __init__(self):
+                self.headers = {}
             def __enter__(self):
                 return self
             def __exit__(self, *args):
