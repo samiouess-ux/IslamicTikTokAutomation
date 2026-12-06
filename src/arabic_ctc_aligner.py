@@ -88,7 +88,11 @@ def _clean_words(text: str, vocab: dict[str, int]) -> list[str]:
             else:
                 raise ValueError(f"Transcript character is not in Arabic CTC vocabulary: U+{ord(char):04X}")
         if not chars:
-            raise ValueError("A Quran transcript word became empty after vocabulary normalization.")
+            codepoints = " ".join(f"U+{ord(char):04X}" for char in unicodedata.normalize("NFC", raw_word))
+            raise ValueError(
+                "A Quran transcript token became empty after vocabulary normalization: "
+                f"token_index={len(cleaned_words) + 1} raw={raw_word!r} codepoints={codepoints}"
+            )
         cleaned_words.append("".join(chars))
     if not cleaned_words:
         raise ValueError("Arabic CTC transcript is empty.")
