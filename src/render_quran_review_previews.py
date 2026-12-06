@@ -1041,7 +1041,7 @@ def align_ayah_display_intervals(
         # Quran-specific aligner and all existing validation unchanged.
         if os.environ.get("ENABLE_ARABIC_CTC_ALIGNER") == "1":
             try:
-                from src.arabic_ctc_aligner import align_audio
+                from arabic_ctc_aligner import align_audio
                 ctc_events = align_audio(audio_path, verse["arabic"])
                 ctc_intervals = calculate_display_intervals_from_alignment(
                     display_chunks, ctc_events, audio_duration,
