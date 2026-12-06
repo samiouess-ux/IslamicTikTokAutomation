@@ -364,7 +364,7 @@ def select_auto_reciter(history_path: Path) -> str:
     return "maher" if "yasser" in previous or "yasir" in previous else "yasser"
 
 
-def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, target_count: int = 3) -> dict:
+def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, target_count: int = 3, reciter: str = "maher", history_path: Path | None = None) -> dict:
     batch = json.loads(batch_path.read_text(encoding="utf-8"))
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
     if not isinstance(target_count, int) or target_count < 1:
@@ -379,10 +379,20 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
     if not isinstance(members, dict):
         raise ValueError("Audio inventory has no verse mapping.")
     output_dir.mkdir(parents=True, exist_ok=True)
+    if reciter not in {"maher", "yasser", "auto"}:
+        raise ValueError("reciter must be one of: auto, maher, yasser.")
+    if reciter == "auto":
+        reciter = select_auto_reciter(history_path or Path("data/quran_delivery_history.json"))
+    if reciter == "yasser" and not (
+        os.environ.get("QF_CLIENT_ID", "").strip()
+        and os.environ.get("QF_CLIENT_SECRET", "").strip()
+    ):
+        raise RuntimeError("Yasser rotation selected, but QF_CLIENT_ID/QF_CLIENT_SECRET are unavailable.")
     results = []
     prepared_candidates = 0
-    with open_audio_archive(inventory) as archive:
-        archive_names = archive.namelist()
+    archive_context = open_audio_archive(inventory) if reciter == "maher" else nullcontext(None)
+    with archive_context as archive:
+        archive_names = archive.namelist() if archive is not None else []
         resolved_members = {}
         for candidate in batch.get("passages", []):
             if prepared_candidates >= target_count:
@@ -395,28 +405,34 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             processed_durations = {}
             removed_edge_silence = {}
             processed_audio_files = {}
-            blocked_reason = None
 
-            # Fetch and inspect every requested whole ayah. Partition only after
-            # all measured processed durations are known. Never split an ayah.
-            for verse in candidate["verses"]:
-                number = int(verse["ayah"])
-                key = f"{surah}:{number}"
-                member = members.get(key)
-                if not member:
-                    raise ValueError(f"Official audio mapping missing for {key}")
-                member = resolve_archive_member(archive_names, member)
-                resolved_members[key] = member
-                target = candidate_dir / f"{surah:03d}_{number:03d}.mp3"
-                with archive.open(member) as source, target.open("wb") as dest:
-                    shutil.copyfileobj(source, dest)
-                source_duration = probe(target)
-                processed_target = candidate_dir / "processed" / f"{surah:03d}_{number:03d}.mp3"
-                processed_duration = trim_edge_silence(target, processed_target, source_duration)
-                durations[number] = round(source_duration, 3)
-                processed_durations[number] = round(processed_duration, 3)
-                removed_edge_silence[str(number)] = round(source_duration - processed_duration, 3)
-                processed_audio_files[str(number)] = str(processed_target)
+            # Prepare complete per-ayah files first; the renderer consumes these
+            # exact files so scene boundaries remain synchronized to each ayah.
+            if reciter == "yasser":
+                durations, yasser_processed, processed_audio_files = prepare_yasser_verse_files(
+                    surah, requested_verses, candidate_dir,
+                )
+                processed_durations = {int(key): value for key, value in yasser_processed.items()}
+                removed_edge_silence = {str(number): 0.0 for number in requested_verses}
+            else:
+                for verse in candidate["verses"]:
+                    number = int(verse["ayah"])
+                    key = f"{surah}:{number}"
+                    member = members.get(key)
+                    if not member:
+                        raise ValueError(f"Official audio mapping missing for {key}")
+                    member = resolve_archive_member(archive_names, member)
+                    resolved_members[key] = member
+                    target = candidate_dir / f"{surah:03d}_{number:03d}.mp3"
+                    with archive.open(member) as source, target.open("wb") as dest:
+                        shutil.copyfileobj(source, dest)
+                    source_duration = probe(target)
+                    processed_target = candidate_dir / "processed" / f"{surah:03d}_{number:03d}.mp3"
+                    processed_duration = trim_edge_silence(target, processed_target, source_duration)
+                    durations[number] = round(source_duration, 3)
+                    processed_durations[number] = round(processed_duration, 3)
+                    removed_edge_silence[str(number)] = round(source_duration - processed_duration, 3)
+                    processed_audio_files[str(number)] = str(processed_target)
 
             parts, remaining = partition_contiguous_ayahs(
                 candidate["verses"], processed_durations, MAX_SECONDS,
@@ -489,7 +505,11 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 "processed_audio_files": {str(n): processed_audio_files[str(n)] for n in selected},
                 "duration_seconds": round(actual, 3),
                 "audio_file": str(combined),
-                "archive_members": [resolved_members[f"{surah}:{n}"] for n in selected],
+                "selected_reciter": "Yasser Al-Dosari" if reciter == "yasser" else "Maher Al-Muaiqly",
+                "recitation": "Hafs",
+                "audio_provider_attribution": "Quran Foundation" if reciter == "yasser" else "King Fahd Complex",
+                "audio_source": "Quran Foundation timestamped chapter recitation" if reciter == "yasser" else "official Muaiqly-08 verse archive",
+                "archive_members": [resolved_members[f"{surah}:{n}"] for n in selected] if reciter == "maher" else [],
                 "audio_approved": False,
                 "rendering_allowed": False,
                 "telegram_delivery": False,
@@ -508,7 +528,15 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
         "maximum_seconds": MAX_SECONDS,
         "hard_maximum_seconds": EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
         "maximum_complete_ayah_part_seconds": EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
-        "audio_processing": "complete_ordered_contiguous_whole_ayah_parts_prefer_45_seconds_pack_until_60_second_hard_cap_edge_only_silence_detection_and_mp3_stream_copy",
+        "selected_reciter": "Yasser Al-Dosari" if reciter == "yasser" else "Maher Al-Muaiqly",
+        "reciter_key": reciter,
+        "recitation": "Hafs",
+        "audio_provider_attribution": "Quran Foundation" if reciter == "yasser" else "King Fahd Complex",
+        "audio_processing": (
+            "Quran Foundation timestamped per-ayah extraction; whole ayahs retained in Quran order"
+            if reciter == "yasser" else
+            "complete_ordered_contiguous_whole_ayah_parts_prefer_45_seconds_pack_until_60_second_hard_cap_edge_only_silence_detection_and_mp3_stream_copy"
+        ),
         "continuation_policy": "Unselected ayahs remain explicitly listed and are not marked used. The next batch starts again at the first ayah absent from confirmed delivery history; only confirmed delivery advances the sequence.",
         "edge_silence_policy": "silencedetect at -50dB for 0.25s; retain 0.12s guard at each detected file edge; never remove internal silence or trim recitation",
         "items": results,
@@ -527,8 +555,13 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("output/quran_batch_audio"))
     parser.add_argument("--report", type=Path, default=Path("output/quran_batch_audio_report.json"))
     parser.add_argument("--target-count", type=int, default=3)
+    parser.add_argument("--reciter", choices=("auto", "maher", "yasser"), default="maher")
+    parser.add_argument("--history", type=Path, default=Path("data/quran_delivery_history.json"))
     args = parser.parse_args()
-    report = prepare_batch(args.batch, args.inventory, args.output_dir, args.target_count)
+    report = prepare_batch(
+        args.batch, args.inventory, args.output_dir, args.target_count,
+        reciter=args.reciter, history_path=args.history,
+    )
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
