@@ -30,11 +30,11 @@ on:
         default: true
         type: boolean
       reciter:
-        description: Reciter for the explicit first-video review only
+        description: Choose a reciter or automatically alternate between Maher and Yasser
         required: false
-        default: maher
+        default: auto
         type: choice
-        options: [maher, yasser]
+        options: [auto, maher, yasser]
       rotation_key:
         description: Stable key for deterministic manifest selection
         required: false
@@ -71,6 +71,24 @@ jobs:
     steps:
       - name: Check out project
         uses: actions/checkout@v4
+
+      - name: Select reciter
+        id: reciter
+        shell: bash
+        env:
+          REQUESTED_RECITER: ${{ steps.reciter.outputs.value }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          selected="$REQUESTED_RECITER"
+          if [ "$selected" = "auto" ] || [ -z "$selected" ]; then
+            if (( RUN_NUMBER % 2 == 1 )); then selected="yasser"; else selected="maher"; fi
+          fi
+          case "$selected" in
+            maher|yasser) ;;
+            *) echo "Unsupported reciter: $selected"; exit 1 ;;
+          esac
+          echo "value=$selected" >> "$GITHUB_OUTPUT"
+          echo "Selected reciter: $selected (workflow run $RUN_NUMBER)"
 
       - name: Install FFmpeg and fonts
         run: |
@@ -236,7 +254,7 @@ jobs:
           PY
 
       - name: Prepare exact approved Ash-Sharh 94:5-6 audio
-        if: steps.selection.outputs.manifest == 'content/first_video.json' && inputs.reciter == 'maher'
+        if: steps.selection.outputs.manifest == 'content/first_video.json' && steps.reciter.outputs.value == 'maher'
         shell: bash
         run: |
           python - <<'PY'
@@ -285,7 +303,7 @@ jobs:
           print('Prepared approved continuous recitation; long leading/trailing silences trimmed with 100ms safety padding, no added inter-verse silence.')
           PY
       - name: Prepare user-reviewed Yasser Al-Dosari Hafs audio for isolated video review
-        if: steps.selection.outputs.manifest == 'content/first_video.json' && inputs.reciter == 'yasser'
+        if: steps.selection.outputs.manifest == 'content/first_video.json' && steps.reciter.outputs.value == 'yasser'
         env:
           QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
