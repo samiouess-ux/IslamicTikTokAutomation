@@ -1050,19 +1050,22 @@ def align_ayah_display_intervals(
         if context_audio_path is not None and context_audio_path.is_file() and context_offset >= 0:
             # context_audio_path is the full chapter recording; context_offset
             # is this ayah's official chapter-relative start timestamp.
-            # Quran Foundation's verse timestamps can be offset from the actual
-            # recitation. For diagnosis, let the Quran-specific aligner locate
-            # every ayah from the full chapter audio instead of constraining it
-            # to the provider's timestamp window.
+            # Give the aligner two seconds of verified neighboring chapter audio
+            # on each side, while still validating final word times against the
+            # exact extracted ayah clip. The context and ayah are the same source.
+            context_padding = 2.0
+            window_start = max(0.0, context_offset - context_padding)
+            window_end = context_offset + audio_duration + context_padding
             chapter_result = align_recording(
                 surah_number, context_audio_path, words, _QURAN_ALIGNER_MODEL,
                 windows=[(
                     ayah_number,
-                    context_offset,
-                    context_offset + audio_duration,
+                    window_start,
+                    window_end,
                 )],
                 margin=0.0,
             )
+            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=context_window result=used start={window_start:.3f}s end={window_end:.3f}s padding={context_padding:.1f}s")
             chapter_aligned = chapter_result.get(ayah_number) or chapter_result.get(str(ayah_number)) or []
             # Constrain alignment to the independently audio-verified provider
             # interval in the SAME full-chapter recording. Returned timestamps
