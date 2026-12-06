@@ -9,6 +9,7 @@ import argparse
 import io
 import json
 import math
+import os
 import re
 import subprocess
 import tempfile
@@ -1035,6 +1036,28 @@ def align_ayah_display_intervals(
         if cursor - 1 != len(canonical):
             print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=chunk_map result=rejected reason=chunk_word_count_mismatch chunk_words={cursor-1} canonical_words={len(canonical)}")
             return None
+        # Experimental, separate Arabic CTC backend. It is enabled only by the
+        # diagnostic workflow on its isolated branch; production keeps the
+        # Quran-specific aligner and all existing validation unchanged.
+        if os.environ.get("ENABLE_ARABIC_CTC_ALIGNER") == "1":
+            try:
+                from src.arabic_ctc_aligner import align_audio
+                ctc_events = align_audio(audio_path, verse["arabic"])
+                ctc_intervals = calculate_display_intervals_from_alignment(
+                    display_chunks, ctc_events, audio_duration,
+                )
+                print(
+                    f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                    f"stage=arabic_ctc_final result={'accepted' if ctc_intervals is not None else 'rejected'}"
+                )
+                if ctc_intervals is not None:
+                    return ctc_intervals
+            except Exception as ctc_error:
+                print(
+                    f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                    f"stage=arabic_ctc result=rejected error_type={type(ctc_error).__name__} "
+                    f"error={str(ctc_error)[:400]}"
+                )
         if _QURAN_ALIGNER_MODEL is None:
             _QURAN_ALIGNER_MODEL = Model()
         print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=model result=started duration={audio_duration:.3f}s chunks={len(display_chunks)} canonical_words={len(canonical)}")
