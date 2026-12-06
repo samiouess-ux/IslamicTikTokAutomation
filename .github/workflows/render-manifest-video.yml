@@ -76,7 +76,7 @@ jobs:
         id: reciter
         shell: bash
         env:
-          REQUESTED_RECITER: ${{ steps.reciter.outputs.value }}
+          REQUESTED_RECITER: ${{ inputs.reciter }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           selected="$REQUESTED_RECITER"
@@ -116,7 +116,7 @@ jobs:
           RECENT_IDS: ${{ inputs.recent_manifest_ids }}
           ROTATION_KEY: ${{ inputs.rotation_key }}
           EXPLICIT_MANIFEST: ${{ inputs.manifest }}
-          RECITER: ${{ inputs.reciter }}
+          RECITER: ${{ steps.reciter.outputs.value }}
         run: |
           if [ "$RECITER" = "yasser" ]; then
             selected='content/first_video.json'
@@ -320,8 +320,8 @@ jobs:
         run: |
           manifest='${{ steps.selection.outputs.manifest }}'
           if [ "$manifest" = 'content/second_video_ash_sharh_94_1_8_draft.json' ]; then manifest='build/manifest_for_render.json'; fi
-          if [ "$manifest" = 'content/first_video.json' ] && [ "${{ inputs.reciter }}" = 'maher' ]; then manifest='build/first_video_manifest.json'; fi
-          if [ "$manifest" = 'content/first_video.json' ] && [ "${{ inputs.reciter }}" = 'yasser' ]; then manifest='build/yasser_video_manifest.json'; fi
+          if [ "$manifest" = 'content/first_video.json' ] && [ "${{ steps.reciter.outputs.value }}" = 'maher' ]; then manifest='build/first_video_manifest.json'; fi
+          if [ "$manifest" = 'content/first_video.json' ] && [ "${{ steps.reciter.outputs.value }}" = 'yasser' ]; then manifest='build/yasser_video_manifest.json'; fi
           if [ "$manifest" = 'content/candidate_surah_al_ikhlas_112_1_4.json' ]; then echo 'Audio-probe-only run; video render intentionally skipped until audio and visual approvals.'; exit 0; fi
           args=(--manifest "$manifest" --output output/review.mp4)
           if [ "$USE_PHOTO_BACKGROUNDS" = "true" ]; then args+=(--use-photo-backgrounds); fi
