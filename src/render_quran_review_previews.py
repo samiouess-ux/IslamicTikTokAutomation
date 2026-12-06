@@ -1042,20 +1042,71 @@ def align_ayah_display_intervals(
         if os.environ.get("ENABLE_ARABIC_CTC_ALIGNER") == "1":
             try:
                 from arabic_ctc_aligner import align_audio
-                ctc_events = align_audio(audio_path, verse["arabic"])
+                if context_audio_path is None or not context_audio_path.is_file() or context_offset <= 0:
+                    raise RuntimeError("Contextual Arabic CTC alignment requires the original chapter audio and a positive official ayah offset.")
+                # Align from the beginning of the official chapter recording with
+                # the complete canonical transcript through this ayah. This gives
+                # the CTC model preceding spoken words to anchor the target ayah,
+                # instead of forcing its first words against frame zero of an
+                # isolated verse clip. Only target-ayah events are retained below.
+                context_tokens = []
+                preceding_word_count = 0
+                for context_ayah in range(1, ayah_number + 1):
+                    context_words = words.get((surah_number, context_ayah)) or []
+                    if not context_words:
+                        raise RuntimeError(f"Canonical context is missing ayah {surah_number}:{context_ayah}.")
+                    tokens = [token for _, token in context_words]
+                    if context_ayah < ayah_number:
+                        preceding_word_count += len(tokens)
+                    context_tokens.extend(tokens)
+                context_text = " ".join(context_tokens)
+                context_end = min(
+                    probe(context_audio_path),
+                    context_offset + audio_duration + 2.0,
+                )
+                if context_end <= context_offset + audio_duration * 0.95:
+                    raise RuntimeError("Chapter context ends before the target ayah is fully represented.")
+                with tempfile.TemporaryDirectory(prefix="quran-ctc-chapter-context-") as temp_dir:
+                    context_crop = Path(temp_dir) / "chapter_prefix.wav"
+                    subprocess.run(
+                        [
+                            "ffmpeg", "-y", "-v", "error", "-i", str(context_audio_path),
+                            "-t", f"{context_end:.3f}", "-vn", "-ac", "1", "-ar", "16000",
+                            "-c:a", "pcm_s16le", str(context_crop),
+                        ],
+                        check=True, capture_output=True,
+                    )
+                    chapter_events = align_audio(context_crop, context_text)
+                target_word_count = len(canonical)
+                target_events = []
+                for event in chapter_events:
+                    global_word = int(event[0])
+                    if preceding_word_count < global_word <= preceding_word_count + target_word_count:
+                        target_events.append([
+                            global_word - preceding_word_count,
+                            float(event[1]) - context_offset * 1000.0,
+                            float(event[2]) - context_offset * 1000.0,
+                            float(event[3]),
+                        ])
+                print(
+                    f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                    f"stage=arabic_ctc_chapter_context result=completed "
+                    f"context_ayahs=1-{ayah_number} preceding_words={preceding_word_count} "
+                    f"target_events={len(target_events)} context_end={context_end:.3f}s"
+                )
                 ctc_intervals = calculate_display_intervals_from_alignment(
-                    display_chunks, ctc_events, audio_duration,
+                    display_chunks, target_events, audio_duration,
                 )
                 print(
                     f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
-                    f"stage=arabic_ctc_final result={'accepted' if ctc_intervals is not None else 'rejected'}"
+                    f"stage=arabic_ctc_chapter_context_final result={'accepted' if ctc_intervals is not None else 'rejected'}"
                 )
                 if ctc_intervals is not None:
                     return ctc_intervals
             except Exception as ctc_error:
                 print(
                     f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
-                    f"stage=arabic_ctc result=rejected error_type={type(ctc_error).__name__} "
+                    f"stage=arabic_ctc_chapter_context result=rejected error_type={type(ctc_error).__name__} "
                     f"error={str(ctc_error)[:400]}"
                 )
         if _QURAN_ALIGNER_MODEL is None:
