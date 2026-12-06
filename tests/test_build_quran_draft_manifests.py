@@ -46,7 +46,7 @@ class DraftManifestTests(unittest.TestCase):
                     self.assertEqual(data["audio"]["processed_verse_durations_seconds"], {"4": 13.2, "5": 14.7})
                     self.assertEqual(data["audio"]["edge_silence_removed_seconds"], {"4": 2.0, "5": 2.4})
                     self.assertEqual(data["audio"]["inter_verse_silence_seconds"], 0.24)
-                    self.assertIn("leading/trailing silence", data["audio"]["notes"])
+                    self.assertIn("Quran Foundation timestamps", data["audio"]["notes"])
                     self.assertEqual(data["audio"]["selected_reciter"], "Yasser Al-Dosari")
                     self.assertEqual(data["audio"]["audio_provider_attribution"], "Quran Foundation")
             self.assertEqual(data["source"]["surah_name_ar"], "الغاشية")
