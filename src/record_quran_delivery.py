@@ -9,7 +9,10 @@ from pathlib import Path
 EMPTY = {"schema_version": 1, "ayah_references": [], "deliveries": []}
 
 
-def record_delivery(history: dict, passage: dict, selected_verses: list[int]) -> dict:
+def record_delivery(
+    history: dict, passage: dict, selected_verses: list[int],
+    selected_reciter: str | None = None,
+) -> dict:
     if (
         history.get("schema_version") != 1
         or not isinstance(history.get("ayah_references"), list)
@@ -47,6 +50,7 @@ def record_delivery(history: dict, passage: dict, selected_verses: list[int]) ->
         "surah_number": passage.get("surah_number"),
         "selected_verses": selected_verses,
         "ayah_references": refs,
+        "selected_reciter": selected_reciter or "Maher Al-Muaiqly",
         "delivered_at_utc": datetime.now(timezone.utc).isoformat(),
     })
     return history
@@ -76,7 +80,10 @@ def main() -> None:
     if not str(audio_item.get("status", "")).startswith("audio_prepared"):
         raise SystemExit("Cannot record delivery without a prepared audio passage.")
     selected = audio_item.get("selected_verses")
-    record_delivery(history, matches[0], selected)
+    record_delivery(
+        history, matches[0], selected,
+        selected_reciter=audio_item.get("selected_reciter", "Maher Al-Muaiqly"),
+    )
     save_history(history, args.history)
     print(f"Recorded {len(selected)} actually delivered ayahs in persistent history.")
 
