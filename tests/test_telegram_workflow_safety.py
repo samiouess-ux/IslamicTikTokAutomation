@@ -18,7 +18,10 @@ class TelegramWorkflowSafetyContractTests(unittest.TestCase):
         reserve_block = self.text[reserve:send]
         self.assertIn("quran_delivery_attempt.py reserve", reserve_block)
         self.assertIn("git add data/quran_delivery_pending.json", reserve_block)
-        self.assertIn("git push origin HEAD:refs/heads/feature/telegram-review-notifications", reserve_block)
+        self.assertIn('git fetch origin "$GITHUB_REF_NAME"', reserve_block)
+        self.assertIn('git -c rebase.autoStash=true rebase "origin/$GITHUB_REF_NAME"', reserve_block)
+        self.assertIn('git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"', reserve_block)
+        self.assertNotIn("refs/heads/feature/telegram-review-notifications", reserve_block)
 
     def test_confirmed_delivery_finalizes_history_after_sender_success(self):
         send = self.text.index("- name: Send one review-only video to Telegram for manual approval")
@@ -27,6 +30,9 @@ class TelegramWorkflowSafetyContractTests(unittest.TestCase):
         self.assertLess(send, finalize)
         self.assertLess(finalize, sync)
         finalize_block = self.text[finalize:sync]
+        sync_block = self.text[sync:self.text.index("- name: Notify Telegram", sync)]
+        self.assertIn('git fetch origin "$GITHUB_REF_NAME"', sync_block)
+        self.assertIn('git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"', sync_block)
         self.assertIn("quran_delivery_attempt.py", finalize_block)
         self.assertIn("finalize", finalize_block)
         self.assertIn("git add -A data/quran_delivery_history.json data/quran_delivery_pending.json data/quran_social_history.json", finalize_block)
