@@ -1,5 +1,5 @@
 name: Yasser Al-Dosari audio listening check
-# Re-run the isolated listening check after enabling verse-segment timestamps.
+# Re-run the isolated listening check after correcting the nested timestamp field.
 
 on:
   push:
