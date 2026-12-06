@@ -55,10 +55,26 @@ def find_yasser_murattal_hafs(payload: dict) -> dict:
         if has_yasser_name and "murattal" in style and "hafs" in qirat:
             candidates.append(item)
     if len(candidates) != 1:
-        names = [str(item.get("name", "")) for item in candidates]
+        # Report only public catalog metadata for close name matches so the next
+        # run can reveal whether the mismatch is transliteration, style, or qirat.
+        near_matches = []
+        for item in reciters:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name") or "")
+            n = normalized(name)
+            if any(part in n for part in ("dosari", "dawsari", "dossari", "dosary")) or any(
+                part in n for part in ("yasser", "yasir", "yaser")
+            ):
+                near_matches.append({
+                    "name": name,
+                    "id": item.get("id"),
+                    "style": field_name(item.get("style")),
+                    "qirat": field_name(item.get("qirat")),
+                })
         raise RuntimeError(
-            "Could not resolve exactly one Yasser Al-Dosari Murattal/Hafs chapter reciter; "
-            f"matching candidates={names!r}. No guessed ID will be used."
+            "Could not resolve exactly one Yasser Al-Dosari Murattal/Hafs chapter reciter. "
+            f"Close public catalog matches={near_matches!r}. No guessed ID will be used."
         )
     selected = candidates[0]
     if not isinstance(selected.get("id"), int):
