@@ -1008,8 +1008,10 @@ def align_ayah_display_intervals(
     verse: dict,
     display_chunks: list[dict],
     audio_duration: float,
+    context_audio_path: Path | None = None,
+    context_offset: float = 0.0,
 ) -> dict[int, list[tuple[float, float]]] | None:
-    """Use Quran-specific CTC alignment; repeated words remain repeated audio events."""
+    """Use Quran-specific CTC alignment; optionally compare context-padded diagnostic audio."""
     global _QURAN_ALIGNER_MODEL
     try:
         from quran_word_align.align import Model, align_recording, letters, mushaf_words
@@ -1040,12 +1042,27 @@ def align_ayah_display_intervals(
             windows=[(ayah_number, 0.0, audio_duration)], margin=0.0,
         )
         aligned = result.get(ayah_number) or result.get(str(ayah_number))
-        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=model result=completed aligned_events={len(aligned or [])}")
-        intervals = calculate_display_intervals_from_alignment(
+        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=original result=completed aligned_events={len(aligned or [])}")
+        original_intervals = calculate_display_intervals_from_alignment(
             display_chunks, aligned or [], audio_duration,
         )
-        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=final result={'accepted' if intervals is not None else 'rejected'}")
-        return intervals
+        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=original_final result={'accepted' if original_intervals is not None else 'rejected'}")
+        if context_audio_path is not None and context_audio_path.is_file() and context_offset > 0:
+            context_result = align_recording(
+                surah_number, context_audio_path, words, _QURAN_ALIGNER_MODEL,
+                windows=[(ayah_number, context_offset, context_offset + audio_duration)],
+                margin=context_offset,
+            )
+            context_aligned = context_result.get(ayah_number) or context_result.get(str(ayah_number)) or []
+            shifted = [[event[0], float(event[1]) - context_offset * 1000,
+                        float(event[2]) - context_offset * 1000, event[3]] for event in context_aligned]
+            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=context result=completed offset={context_offset:.3f}s aligned_events={len(shifted)}")
+            context_intervals = calculate_display_intervals_from_alignment(
+                display_chunks, shifted, audio_duration,
+            )
+            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=context_final result={'accepted' if context_intervals is not None else 'rejected'}")
+            return context_intervals if context_intervals is not None else original_intervals
+        return original_intervals
     except Exception as exc:
         # Keep safe full-ayah fallback, but preserve the exact diagnostic reason in CI logs.
         print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=exception result=rejected error_type={type(exc).__name__} error={str(exc)[:500]}")
@@ -1338,9 +1355,13 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             display_intervals = {0: [(0.0, ayah_audio_duration)]}
             synchronization_method = "single_complete_ayah"
             if len(display_chunks) > 1:
+                context_path_value = item.get("alignment_context_audio_files", {}).get(str(int(verse["ayah"])))
+                context_offset = float(item.get("alignment_context_offsets_seconds", {}).get(str(int(verse["ayah"])), 0.0))
                 display_intervals = align_ayah_display_intervals(
                     audio, surah_number, int(verse["ayah"]), verse_payload,
                     display_chunks, ayah_audio_duration,
+                    Path(context_path_value) if context_path_value else None,
+                    context_offset,
                 )
                 if display_intervals is not None:
                     synchronization_method = "quran_word_alignment"
