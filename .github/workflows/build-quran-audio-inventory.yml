@@ -216,18 +216,7 @@ jobs:
         run: |
           if [ "$IS_DIAGNOSTIC" = "true" ]; then
             echo "DIAGNOSTIC MODE: fixed Surah Al-Hashr 59:2; render-only; no Telegram."
-            python - <<'PY'
-            import json
-            from pathlib import Path
-            Path("output/diagnostic_history.json").write_text(json.dumps({
-                "schema_version": 1,
-                "ayah_references": ["59:1"],
-                "deliveries": []
-            }), encoding="utf-8")
-            Path("output/diagnostic_deferred_ayahs.json").write_text(
-                json.dumps({"ayah_references": []}), encoding="utf-8"
-            )
-            PY
+            python -c 'import json; from pathlib import Path; Path("output/diagnostic_history.json").write_text(json.dumps({"schema_version": 1, "ayah_references": ["59:1"], "deliveries": []}), encoding="utf-8"); Path("output/diagnostic_deferred_ayahs.json").write_text(json.dumps({"ayah_references": []}), encoding="utf-8")'
             python src/build_quran_review_batch.py \
               --catalog output/quran_joined_candidate.json \
               --count 1 \
