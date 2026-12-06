@@ -1074,7 +1074,7 @@ def align_ayah_display_intervals(
                 chapter_result = align_recording(
                     surah_number, cropped_audio_path, words, _QURAN_ALIGNER_MODEL,
                     windows=[(ayah_number, local_ayah_start, local_ayah_end)],
-                    margin=0.0,
+                    margin=1.0,
                 )
                 chapter_aligned = chapter_result.get(ayah_number) or chapter_result.get(str(ayah_number)) or []
                 # Convert crop-local timestamps back to the original ayah clip's
@@ -1090,7 +1090,7 @@ def align_ayah_display_intervals(
                 ]
                 print(
                     f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
-                    f"stage=cropped_context result=completed crop_start={window_start:.3f}s "
+                    f"stage=cropped_context result=completed margin=1.000s crop_start={window_start:.3f}s "
                     f"crop_end={window_end:.3f}s local_ayah_start={local_ayah_start:.3f}s "
                     f"aligned_events={len(shifted)}"
                 )
