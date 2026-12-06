@@ -48,7 +48,7 @@ def find_yasser_murattal_hafs(payload: dict) -> dict:
         has_yasser_name = (
             ("yasser" in normalized_name or "yasir" in normalized_name
              or "yaser" in normalized_name)
-            and any(part in normalized_name for part in ("dosari", "dawsari", "dossari", "dosary"))
+            and any(part in normalized_name for part in ("dosari", "dawsari", "dossari", "dosary", "dussary", "dussari"))
         )
         style = normalized(field_name(item.get("style")))
         qirat = normalized(field_name(item.get("qirat")))
@@ -63,7 +63,7 @@ def find_yasser_murattal_hafs(payload: dict) -> dict:
                 continue
             name = str(item.get("name") or "")
             n = normalized(name)
-            if any(part in n for part in ("dosari", "dawsari", "dossari", "dosary")) or any(
+            if any(part in n for part in ("dosari", "dawsari", "dossari", "dosary", "dussary", "dussari")) or any(
                 part in n for part in ("yasser", "yasir", "yaser")
             ):
                 near_matches.append({
