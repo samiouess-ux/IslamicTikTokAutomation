@@ -71,6 +71,7 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
             "candidate_id": pending.get("candidate_id"),
             "surah_number": pending.get("surah_number"),
             "selected_verses": pending.get("selected_verses"),
+            "selected_reciter": pending.get("selected_reciter", "Maher Al-Muaiqly"),
             "ayah_references": refs,
             "telegram_message_id": message_id,
             "delivered_at_utc": pending.get("telegram_confirmed_at_utc"),
@@ -152,6 +153,7 @@ def reserve_attempt(
         "source_candidate_id": source_candidate_id,
         "surah_number": passage.get("surah_number"),
         "selected_verses": selected,
+        "selected_reciter": audio_item.get("selected_reciter", "Maher Al-Muaiqly"),
         "ayah_references": refs,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation.",
@@ -185,12 +187,17 @@ def finalize_attempt(
         raise ValueError("Could not identify exactly one source passage for the reserved audio.")
     if pending.get("selected_verses") != audio_item.get("selected_verses"):
         raise ValueError("Pending reservation ayahs no longer match the selected audio ayahs.")
+    if pending.get("selected_reciter", "Maher Al-Muaiqly") != audio_item.get("selected_reciter", "Maher Al-Muaiqly"):
+        raise ValueError("Pending reservation reciter no longer matches the selected audio.")
     if pending.get("ayah_references") != [
         str(v.get("reference", "")) for v in passages[0].get("verses", [])[:len(pending.get("selected_verses", []))]
     ]:
         raise ValueError("Pending reservation no longer matches the source candidate.")
     from record_quran_delivery import record_delivery, save_history
-    record_delivery(history, passages[0], pending["selected_verses"])
+    record_delivery(
+        history, passages[0], pending["selected_verses"],
+        selected_reciter=audio_item.get("selected_reciter", "Maher Al-Muaiqly"),
+    )
     save_history(history, history_path)
     pending_path.unlink()
     return history

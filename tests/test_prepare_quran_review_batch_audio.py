@@ -27,6 +27,94 @@ class FakeArchive:
 
 
 class QuranBatchAudioTests(unittest.TestCase):
+    def test_yasser_audio_is_extracted_as_individual_timestamped_ayah_files(self):
+        class JsonResponse:
+            def __init__(self, payload):
+                self.payload = payload
+                self.status_code = 200
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return self.payload
+
+        class AudioResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def raise_for_status(self):
+                return None
+            def iter_content(self, chunk_size):
+                yield b"x" * 2048
+
+        class FakeSession:
+            def __init__(self):
+                self.headers = {}
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def request(self, method, url, **kwargs):
+                if url.endswith("/oauth2/token"):
+                    return JsonResponse({"access_token": "test-token"})
+                if url.endswith("/resources/chapter_reciters"):
+                    return JsonResponse({"reciters": [{
+                        "id": 77, "name": "Yasser Al-Dosari",
+                        "style": {"name": "Murattal"}, "qirat": {"name": "Hafs"},
+                    }]})
+                if "/chapter_recitations/" in url:
+                    return JsonResponse({"audio_file": {
+                        "audio_url": "https://audio.example/chapter.mp3",
+                        "timestamps": [
+                            {"verse_key": "12:1", "timestamp_from": 0, "timestamp_to": 5000},
+                            {"verse_key": "12:2", "timestamp_from": 5000, "timestamp_to": 10000},
+                        ],
+                    }})
+                raise AssertionError(url)
+            def get(self, url, **kwargs):
+                self.audio_url = url
+                return AudioResponse()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def fake_ffmpeg(command, **kwargs):
+                Path(command[-1]).write_bytes(b"extracted-ayah-audio")
+                return None
+            with (
+                patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
+                patch.object(module.requests, "Session", return_value=FakeSession()),
+                patch.object(module.subprocess, "run", side_effect=fake_ffmpeg),
+                patch.object(module, "probe", return_value=5.0),
+            ):
+                durations, processed, files = module.prepare_yasser_verse_files(
+                    12, [1, 2], root / "candidate",
+                )
+            self.assertEqual(set(files), {"1", "2"})
+            self.assertEqual(durations, {1: 5.0, 2: 5.0})
+            self.assertEqual(processed, {"1": 5.0, "2": 5.0})
+            self.assertTrue(Path(files["1"]).is_file())
+            self.assertTrue(Path(files["2"]).is_file())
+            self.assertFalse((root / "candidate" / "temporary_yasser_chapter.mp3").exists())
+
+    def test_auto_reciter_alternates_from_last_confirmed_delivery_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            history = Path(tmp) / "history.json"
+            self.assertEqual(module.select_auto_reciter(history), "maher")
+            history.write_text(json.dumps({
+                "schema_version": 1, "ayah_references": [],
+                "deliveries": [{"selected_reciter": "Maher Al-Muaiqly"}],
+            }), encoding="utf-8")
+            self.assertEqual(module.select_auto_reciter(history), "yasser")
+            history.write_text(json.dumps({
+                "schema_version": 1, "ayah_references": [],
+                "deliveries": [{"selected_reciter": "Yasser Al-Dosari"}],
+            }), encoding="utf-8")
+            self.assertEqual(module.select_auto_reciter(history), "maher")
+
     def test_downloads_and_verifies_archive_when_server_rejects_range_requests(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

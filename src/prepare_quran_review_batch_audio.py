@@ -10,17 +10,24 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
 import tempfile
 import urllib.request
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
+from urllib.parse import urlparse
 from zipfile import BadZipFile, ZipFile
 import remotezip
+import requests
+from requests.auth import HTTPBasicAuth
 from remotezip import RemoteZip
 from quran_audio_parts import partition_contiguous_ayahs
+
+QF_AUTH_URL = "https://oauth2.quran.foundation"
+QF_API_BASE = "https://apis.quran.foundation/content/api/v4"
 
 DEFAULT_ARCHIVE = "https://download.qurancomplex.gov.sa/new-sounds/muaiqly-08/hafs/ayat-12-1-2020.zip"
 MIN_SECONDS = 0.0
@@ -189,7 +196,184 @@ def resolve_archive_member(archive_names: list[str], requested_member: str) -> s
         raise ValueError(f'Expected exactly one ZIP member named {requested_basename}; found {len(matches)}.')
     return matches[0]
 
-def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, target_count: int = 3) -> dict:
+def _qf_json(session: requests.Session, method: str, url: str, **kwargs) -> dict:
+    response = session.request(method, url, timeout=(15, 60), **kwargs)
+    if response.status_code == 401:
+        raise RuntimeError("Quran Foundation authentication failed (401).")
+    if response.status_code == 403:
+        raise RuntimeError("Quran Foundation denied content.audio.read (403).")
+    if response.status_code == 429:
+        raise RuntimeError("Quran Foundation rate limit reached (429).")
+    response.raise_for_status()
+    payload = response.json()
+    if not isinstance(payload, dict):
+        raise RuntimeError("Unexpected Quran Foundation JSON response.")
+    return payload
+
+
+def _norm_name(value: object) -> str:
+    return re.sub(r"[^a-z0-9]+", "", str(value).lower())
+
+
+def _qf_field_name(value: object) -> str:
+    if isinstance(value, dict):
+        return str(value.get("name") or value.get("translated_name") or "")
+    return str(value or "")
+
+
+def _resolve_yasser_reciter(payload: dict) -> dict:
+    items = payload.get("reciters")
+    if not isinstance(items, list):
+        raise RuntimeError("Quran Foundation chapter-reciter catalog is missing.")
+    matches = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        name = _norm_name(item.get("name", ""))
+        style = _norm_name(_qf_field_name(item.get("style")))
+        qirat = _norm_name(_qf_field_name(item.get("qirat")))
+        has_name = any(x in name for x in ("yasser", "yasir", "yaser")) and any(
+            x in name for x in ("dosari", "dawsari", "dossari", "dosary", "dussary", "dussari")
+        )
+        if has_name and "murattal" in style and "hafs" in qirat:
+            matches.append(item)
+    if len(matches) != 1 or not isinstance(matches[0].get("id"), int):
+        raise RuntimeError(
+            f"Expected exactly one Yasser Al-Dosari Murattal/Hafs entry; found {len(matches)}."
+        )
+    return matches[0]
+
+
+def prepare_yasser_verse_files(
+    surah: int, verse_numbers: list[int], candidate_dir: Path,
+) -> tuple[dict[int, float], dict[str, float], dict[str, str]]:
+    """Download one temporary chapter and extract exact timestamped whole-ayah files."""
+    client_id = os.environ.get("QF_CLIENT_ID", "").strip()
+    client_secret = os.environ.get("QF_CLIENT_SECRET", "").strip()
+    if not client_id or not client_secret:
+        raise RuntimeError("Missing QF_CLIENT_ID or QF_CLIENT_SECRET GitHub Actions secrets.")
+
+    chapter_path = candidate_dir / "temporary_yasser_chapter.mp3"
+    output_dir = candidate_dir / "yasser_ayahs"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    intervals: dict[int, tuple[float, float]] = {}
+    try:
+        with requests.Session() as session:
+            session.headers.update({"User-Agent": "IslamicTikTokAutomation/1.0"})
+            token_data = _qf_json(
+                session, "POST", f"{QF_AUTH_URL}/oauth2/token",
+                auth=HTTPBasicAuth(client_id, client_secret),
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                data={"grant_type": "client_credentials", "scope": "content.audio.read"},
+            )
+            token = token_data.get("access_token")
+            if not isinstance(token, str) or not token:
+                raise RuntimeError("Quran Foundation OAuth access token is missing.")
+            headers = {
+                "x-auth-token": token, "x-client-id": client_id,
+                "Accept": "application/json",
+            }
+            catalog = _qf_json(
+                session, "GET", f"{QF_API_BASE}/resources/chapter_reciters",
+                params={"language": "en"}, headers=headers,
+            )
+            reciter = _resolve_yasser_reciter(catalog)
+            chapter = _qf_json(
+                session, "GET",
+                f"{QF_API_BASE}/chapter_recitations/{reciter['id']}/{surah}",
+                params={"segments": "true"}, headers=headers,
+            )
+            audio_file = chapter.get("audio_file")
+            if not isinstance(audio_file, dict):
+                raise RuntimeError("Quran Foundation response has no chapter audio_file.")
+            audio_url = audio_file.get("audio_url")
+            timestamps = audio_file.get("timestamps")
+            if not isinstance(audio_url, str) or urlparse(audio_url).scheme != "https":
+                raise RuntimeError("Quran Foundation chapter audio URL is not valid HTTPS.")
+            if not isinstance(timestamps, list):
+                raise RuntimeError("Quran Foundation verse timestamps are missing.")
+            previous_end = -1
+            for number in verse_numbers:
+                key = f"{surah}:{number}"
+                matches = [
+                    item for item in timestamps
+                    if isinstance(item, dict) and item.get("verse_key") == key
+                ]
+                if len(matches) != 1:
+                    raise RuntimeError(f"Expected one Yasser timestamp interval for {key}; found {len(matches)}.")
+                start_ms, end_ms = matches[0].get("timestamp_from"), matches[0].get("timestamp_to")
+                if (
+                    not isinstance(start_ms, int) or not isinstance(end_ms, int)
+                    or start_ms < 0 or end_ms <= start_ms or start_ms < previous_end
+                ):
+                    raise RuntimeError(f"Invalid or out-of-order Yasser timestamps for {key}.")
+                intervals[number] = (start_ms / 1000.0, end_ms / 1000.0)
+                previous_end = end_ms
+
+            total = 0
+            with session.get(audio_url, stream=True, timeout=(20, 120)) as response_audio:
+                response_audio.raise_for_status()
+                with chapter_path.open("wb") as target:
+                    for chunk in response_audio.iter_content(1024 * 1024):
+                        if not chunk:
+                            continue
+                        total += len(chunk)
+                        if total > 250 * 1024 * 1024:
+                            raise RuntimeError("Yasser full chapter exceeds the 250 MiB safety limit.")
+                        target.write(chunk)
+        if not chapter_path.is_file() or chapter_path.stat().st_size < 1024:
+            raise RuntimeError("Downloaded Yasser chapter audio is empty or incomplete.")
+
+        durations: dict[int, float] = {}
+        processed_durations: dict[str, float] = {}
+        audio_files: dict[str, str] = {}
+        for number in verse_numbers:
+            start, end = intervals[number]
+            destination = output_dir / f"{surah:03d}_{number:03d}.mp3"
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-i", str(chapter_path),
+                "-af", f"atrim=start={start:.3f}:end={end:.3f},asetpts=PTS-STARTPTS",
+                "-map", "0:a:0", "-c:a", "libmp3lame", "-q:a", "2",
+                str(destination),
+            ], check=True)
+            actual_duration = probe(destination)
+            expected_duration = end - start
+            # Quran Foundation timestamps describe verse boundaries, not a
+            # promise that the MP3's decoded duration equals that interval exactly.
+            # Keep the actual extracted duration for scene/audio synchronization,
+            # while rejecting empty, implausibly short, or overlong extractions.
+            if (
+                actual_duration < 0.5
+                or actual_duration < expected_duration * 0.70
+                or actual_duration > expected_duration + 1.0
+            ):
+                raise RuntimeError(
+                    f"Yasser ayah {surah}:{number} extraction duration is implausible "
+                    f"({actual_duration:.3f}s for a {expected_duration:.3f}s timestamp interval)."
+                )
+            durations[number] = round(actual_duration, 3)
+            processed_durations[str(number)] = round(actual_duration, 3)
+            audio_files[str(number)] = str(destination)
+        return durations, processed_durations, audio_files
+    finally:
+        chapter_path.unlink(missing_ok=True)
+
+
+def select_auto_reciter(history_path: Path) -> str:
+    """Alternate only from the last Telegram-confirmed delivery, never from a run number."""
+    if not history_path.exists():
+        return "maher"
+    history = json.loads(history_path.read_text(encoding="utf-8"))
+    deliveries = history.get("deliveries", [])
+    if not isinstance(deliveries, list) or not deliveries:
+        return "maher"
+    last = deliveries[-1]
+    previous = str(last.get("selected_reciter", "Maher Al-Muaiqly")).strip().lower()
+    return "maher" if "yasser" in previous or "yasir" in previous else "yasser"
+
+
+def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, target_count: int = 3, reciter: str = "maher", history_path: Path | None = None) -> dict:
     batch = json.loads(batch_path.read_text(encoding="utf-8"))
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
     if not isinstance(target_count, int) or target_count < 1:
@@ -204,10 +388,20 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
     if not isinstance(members, dict):
         raise ValueError("Audio inventory has no verse mapping.")
     output_dir.mkdir(parents=True, exist_ok=True)
+    if reciter not in {"maher", "yasser", "auto"}:
+        raise ValueError("reciter must be one of: auto, maher, yasser.")
+    if reciter == "auto":
+        reciter = select_auto_reciter(history_path or Path("data/quran_delivery_history.json"))
+    if reciter == "yasser" and not (
+        os.environ.get("QF_CLIENT_ID", "").strip()
+        and os.environ.get("QF_CLIENT_SECRET", "").strip()
+    ):
+        raise RuntimeError("Yasser rotation selected, but QF_CLIENT_ID/QF_CLIENT_SECRET are unavailable.")
     results = []
     prepared_candidates = 0
-    with open_audio_archive(inventory) as archive:
-        archive_names = archive.namelist()
+    archive_context = open_audio_archive(inventory) if reciter == "maher" else nullcontext(None)
+    with archive_context as archive:
+        archive_names = archive.namelist() if archive is not None else []
         resolved_members = {}
         for candidate in batch.get("passages", []):
             if prepared_candidates >= target_count:
@@ -220,28 +414,34 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             processed_durations = {}
             removed_edge_silence = {}
             processed_audio_files = {}
-            blocked_reason = None
 
-            # Fetch and inspect every requested whole ayah. Partition only after
-            # all measured processed durations are known. Never split an ayah.
-            for verse in candidate["verses"]:
-                number = int(verse["ayah"])
-                key = f"{surah}:{number}"
-                member = members.get(key)
-                if not member:
-                    raise ValueError(f"Official audio mapping missing for {key}")
-                member = resolve_archive_member(archive_names, member)
-                resolved_members[key] = member
-                target = candidate_dir / f"{surah:03d}_{number:03d}.mp3"
-                with archive.open(member) as source, target.open("wb") as dest:
-                    shutil.copyfileobj(source, dest)
-                source_duration = probe(target)
-                processed_target = candidate_dir / "processed" / f"{surah:03d}_{number:03d}.mp3"
-                processed_duration = trim_edge_silence(target, processed_target, source_duration)
-                durations[number] = round(source_duration, 3)
-                processed_durations[number] = round(processed_duration, 3)
-                removed_edge_silence[str(number)] = round(source_duration - processed_duration, 3)
-                processed_audio_files[str(number)] = str(processed_target)
+            # Prepare complete per-ayah files first; the renderer consumes these
+            # exact files so scene boundaries remain synchronized to each ayah.
+            if reciter == "yasser":
+                durations, yasser_processed, processed_audio_files = prepare_yasser_verse_files(
+                    surah, requested_verses, candidate_dir,
+                )
+                processed_durations = {int(key): value for key, value in yasser_processed.items()}
+                removed_edge_silence = {str(number): 0.0 for number in requested_verses}
+            else:
+                for verse in candidate["verses"]:
+                    number = int(verse["ayah"])
+                    key = f"{surah}:{number}"
+                    member = members.get(key)
+                    if not member:
+                        raise ValueError(f"Official audio mapping missing for {key}")
+                    member = resolve_archive_member(archive_names, member)
+                    resolved_members[key] = member
+                    target = candidate_dir / f"{surah:03d}_{number:03d}.mp3"
+                    with archive.open(member) as source, target.open("wb") as dest:
+                        shutil.copyfileobj(source, dest)
+                    source_duration = probe(target)
+                    processed_target = candidate_dir / "processed" / f"{surah:03d}_{number:03d}.mp3"
+                    processed_duration = trim_edge_silence(target, processed_target, source_duration)
+                    durations[number] = round(source_duration, 3)
+                    processed_durations[number] = round(processed_duration, 3)
+                    removed_edge_silence[str(number)] = round(source_duration - processed_duration, 3)
+                    processed_audio_files[str(number)] = str(processed_target)
 
             parts, remaining = partition_contiguous_ayahs(
                 candidate["verses"], processed_durations, MAX_SECONDS,
@@ -314,7 +514,11 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 "processed_audio_files": {str(n): processed_audio_files[str(n)] for n in selected},
                 "duration_seconds": round(actual, 3),
                 "audio_file": str(combined),
-                "archive_members": [resolved_members[f"{surah}:{n}"] for n in selected],
+                "selected_reciter": "Yasser Al-Dosari" if reciter == "yasser" else "Maher Al-Muaiqly",
+                "recitation": "Hafs",
+                "audio_provider_attribution": "Quran Foundation" if reciter == "yasser" else "King Fahd Complex",
+                "audio_source": "Quran Foundation timestamped chapter recitation" if reciter == "yasser" else "official Muaiqly-08 verse archive",
+                "archive_members": [resolved_members[f"{surah}:{n}"] for n in selected] if reciter == "maher" else [],
                 "audio_approved": False,
                 "rendering_allowed": False,
                 "telegram_delivery": False,
@@ -333,7 +537,15 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
         "maximum_seconds": MAX_SECONDS,
         "hard_maximum_seconds": EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
         "maximum_complete_ayah_part_seconds": EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
-        "audio_processing": "complete_ordered_contiguous_whole_ayah_parts_prefer_45_seconds_pack_until_60_second_hard_cap_edge_only_silence_detection_and_mp3_stream_copy",
+        "selected_reciter": "Yasser Al-Dosari" if reciter == "yasser" else "Maher Al-Muaiqly",
+        "reciter_key": reciter,
+        "recitation": "Hafs",
+        "audio_provider_attribution": "Quran Foundation" if reciter == "yasser" else "King Fahd Complex",
+        "audio_processing": (
+            "Quran Foundation timestamped per-ayah extraction; whole ayahs retained in Quran order"
+            if reciter == "yasser" else
+            "complete_ordered_contiguous_whole_ayah_parts_prefer_45_seconds_pack_until_60_second_hard_cap_edge_only_silence_detection_and_mp3_stream_copy"
+        ),
         "continuation_policy": "Unselected ayahs remain explicitly listed and are not marked used. The next batch starts again at the first ayah absent from confirmed delivery history; only confirmed delivery advances the sequence.",
         "edge_silence_policy": "silencedetect at -50dB for 0.25s; retain 0.12s guard at each detected file edge; never remove internal silence or trim recitation",
         "items": results,
@@ -352,8 +564,13 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("output/quran_batch_audio"))
     parser.add_argument("--report", type=Path, default=Path("output/quran_batch_audio_report.json"))
     parser.add_argument("--target-count", type=int, default=3)
+    parser.add_argument("--reciter", choices=("auto", "maher", "yasser"), default="maher")
+    parser.add_argument("--history", type=Path, default=Path("data/quran_delivery_history.json"))
     args = parser.parse_args()
-    report = prepare_batch(args.batch, args.inventory, args.output_dir, args.target_count)
+    report = prepare_batch(
+        args.batch, args.inventory, args.output_dir, args.target_count,
+        reciter=args.reciter, history_path=args.history,
+    )
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
