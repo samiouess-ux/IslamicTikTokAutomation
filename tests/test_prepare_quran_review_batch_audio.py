@@ -31,6 +31,7 @@ class QuranBatchAudioTests(unittest.TestCase):
         class JsonResponse:
             def __init__(self, payload):
                 self.payload = payload
+                self.status_code = 200
             def __enter__(self):
                 return self
             def __exit__(self, *args):
