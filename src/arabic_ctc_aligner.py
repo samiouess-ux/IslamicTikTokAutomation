@@ -234,4 +234,10 @@ def align_audio(audio_path: Path, arabic_text: str, cache_dir: Path | None = Non
         f"words={len(words)} duration={len(audio) / 16000:.3f}s "
         f"mean_word_confidence={sum(e[3] for e in events) / len(events):.4f}"
     )
+    for word, event in zip(words, events):
+        print(
+            f"[ARABIC_CTC_WORD] index={int(event[0])} token={word!r} "
+            f"start_ms={event[1]:.1f} end_ms={event[2]:.1f} "
+            f"confidence={event[3]:.4f}"
+        )
     return events
