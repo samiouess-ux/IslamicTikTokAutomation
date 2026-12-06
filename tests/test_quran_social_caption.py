@@ -32,6 +32,18 @@ class QuranSocialCaptionTests(unittest.TestCase):
         self.assertEqual(len(second_tags), 5)
         self.assertNotEqual(first_tags, second_tags)
 
+    def test_yasser_caption_includes_exact_reciter_and_source_credit(self):
+        manifest = self.manifest("For indeed, with hardship will be ease.")
+        manifest["audio"] = {
+            "selected_reciter": "Yasser Al-Dosari",
+            "audio_provider_attribution": "Quran Foundation",
+        }
+        result = build_social_caption(manifest, "video-yasser")
+        self.assertIn("التلاوة: Yasser Al-Dosari", result["arabic_caption"])
+        self.assertIn("Recitation: Yasser Al-Dosari", result["english_caption"])
+        self.assertEqual(result["selected_reciter"], "Yasser Al-Dosari")
+        self.assertEqual(len(result["hashtags_ar"]) + len(result["hashtags_en"]), 5)
+
     def test_unknown_topic_uses_honest_general_description(self):
         result = build_social_caption(self.manifest("A verse with uncommon wording."), "video-c")
         self.assertEqual(result["theme"], "general")
