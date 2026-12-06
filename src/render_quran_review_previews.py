@@ -1051,6 +1051,9 @@ def align_ayah_display_intervals(
                 # isolated verse clip. Only target-ayah events are retained below.
                 context_tokens = []
                 preceding_word_count = 0
+                target_word_count = len(canonical)
+                next_ayah_number = ayah_number + 1
+                next_ayah_words = words.get((surah_number, next_ayah_number)) or []
                 for context_ayah in range(1, ayah_number + 1):
                     context_words = words.get((surah_number, context_ayah)) or []
                     if not context_words:
@@ -1059,10 +1062,15 @@ def align_ayah_display_intervals(
                     if context_ayah < ayah_number:
                         preceding_word_count += len(tokens)
                     context_tokens.extend(tokens)
+                # Include the next ayah as an end-boundary anchor. This is diagnostic:
+                # it lets the CTC path locate both edges of the target ayah instead
+                # of stretching its final words into the following recitation.
+                if next_ayah_words:
+                    context_tokens.extend(token for _, token in next_ayah_words)
                 context_text = " ".join(context_tokens)
                 context_end = min(
                     audio_duration_seconds(context_audio_path),
-                    context_offset + audio_duration + 2.0,
+                    context_offset + audio_duration + (12.0 if next_ayah_words else 2.0),
                 )
                 if context_end <= context_offset + audio_duration * 0.95:
                     raise RuntimeError("Chapter context ends before the target ayah is fully represented.")
@@ -1077,8 +1085,8 @@ def align_ayah_display_intervals(
                         check=True, capture_output=True,
                     )
                     chapter_events = align_audio(context_crop, context_text)
-                target_word_count = len(canonical)
                 target_events = []
+                next_ayah_first_event = None
                 for event in chapter_events:
                     global_word = int(event[0])
                     if preceding_word_count < global_word <= preceding_word_count + target_word_count:
@@ -1088,11 +1096,19 @@ def align_ayah_display_intervals(
                             float(event[2]) - context_offset * 1000.0,
                             float(event[3]),
                         ])
+                    elif next_ayah_words and global_word == preceding_word_count + target_word_count + 1:
+                        next_ayah_first_event = event
+                next_anchor_log = (
+                    f" next_ayah={next_ayah_number} next_start_ms={float(next_ayah_first_event[1]):.1f}"
+                    f" next_confidence={float(next_ayah_first_event[3]):.3f}"
+                    if next_ayah_first_event else " next_ayah_anchor=missing"
+                )
                 print(
                     f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
                     f"stage=arabic_ctc_chapter_context result=completed "
-                    f"context_ayahs=1-{ayah_number} preceding_words={preceding_word_count} "
-                    f"target_events={len(target_events)} context_end={context_end:.3f}s"
+                    f"context_ayahs=1-{ayah_number + (1 if next_ayah_words else 0)} "
+                    f"preceding_words={preceding_word_count} target_events={len(target_events)} "
+                    f"context_end={context_end:.3f}s{next_anchor_log}"
                 )
                 ctc_intervals = calculate_display_intervals_from_alignment(
                     display_chunks, target_events, audio_duration,
