@@ -1049,9 +1049,44 @@ def align_ayah_display_intervals(
         )
         print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=original_final result={'accepted' if original_intervals is not None else 'rejected'}")
         if context_audio_path is not None and context_audio_path.is_file() and context_offset >= 0:
-            # Crop the verified chapter recording around the official ayah interval.
-            # The aligner then sees only this bounded audio, so its voice_end() cannot
-            # drift to the end of the full chapter when estimating the final word.
+            # First align the original chapter recording, constrained to the exact
+            # Quran Foundation ayah window. The aligner still receives the preceding
+            # and following canonical words as context, but may not pull this ayah's
+            # words into a neighboring verse's audio.
+            chapter_result = align_recording(
+                surah_number, context_audio_path, words, _QURAN_ALIGNER_MODEL,
+                windows=[(ayah_number, context_offset, context_offset + audio_duration)],
+                margin=0.0,
+            )
+            chapter_aligned = chapter_result.get(ayah_number) or chapter_result.get(str(ayah_number)) or []
+            shifted = [
+                [
+                    event[0],
+                    float(event[1]) - context_offset * 1000,
+                    float(event[2]) - context_offset * 1000,
+                    event[3],
+                ]
+                for event in chapter_aligned
+            ]
+            print(
+                f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                f"stage=official_chapter_window result=completed margin=0.000s "
+                f"window_start={context_offset:.3f}s window_end={context_offset + audio_duration:.3f}s "
+                f"aligned_events={len(shifted)}"
+            )
+            chapter_intervals = calculate_display_intervals_from_alignment(
+                display_chunks, shifted, audio_duration,
+            )
+            print(
+                f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                f"stage=official_chapter_window_final result={'accepted' if chapter_intervals is not None else 'rejected'}"
+            )
+            if chapter_intervals is not None:
+                return chapter_intervals
+
+            # Secondary diagnostic only: bounded PCM crop with a one-second margin.
+            # Its timestamps are shifted back by the known provider offset; validation
+            # remains strict and this path can never override a rejected alignment.
             context_padding = 2.0
             window_start = max(0.0, context_offset - context_padding)
             window_end = context_offset + audio_duration + context_padding
@@ -1071,34 +1106,35 @@ def align_ayah_display_intervals(
                 )
                 local_ayah_start = context_offset - window_start
                 local_ayah_end = local_ayah_start + audio_duration
-                chapter_result = align_recording(
+                crop_result = align_recording(
                     surah_number, cropped_audio_path, words, _QURAN_ALIGNER_MODEL,
                     windows=[(ayah_number, local_ayah_start, local_ayah_end)],
                     margin=1.0,
                 )
-                chapter_aligned = chapter_result.get(ayah_number) or chapter_result.get(str(ayah_number)) or []
-                # Convert crop-local timestamps back to the original ayah clip's
-                # timeline. No model-generated offset is trusted or inferred.
-                shifted = [
+                crop_aligned = crop_result.get(ayah_number) or crop_result.get(str(ayah_number)) or []
+                shifted_crop = [
                     [
                         event[0],
                         float(event[1]) + (window_start - context_offset) * 1000,
                         float(event[2]) + (window_start - context_offset) * 1000,
                         event[3],
                     ]
-                    for event in chapter_aligned
+                    for event in crop_aligned
                 ]
                 print(
                     f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
                     f"stage=cropped_context result=completed margin=1.000s crop_start={window_start:.3f}s "
                     f"crop_end={window_end:.3f}s local_ayah_start={local_ayah_start:.3f}s "
-                    f"aligned_events={len(shifted)}"
+                    f"aligned_events={len(shifted_crop)}"
                 )
-            chapter_intervals = calculate_display_intervals_from_alignment(
-                display_chunks, shifted, audio_duration,
+            crop_intervals = calculate_display_intervals_from_alignment(
+                display_chunks, shifted_crop, audio_duration,
             )
-            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=full_chapter_final result={'accepted' if chapter_intervals is not None else 'rejected'}")
-            return chapter_intervals if chapter_intervals is not None else original_intervals
+            print(
+                f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                f"stage=cropped_context_final result={'accepted' if crop_intervals is not None else 'rejected'}"
+            )
+            return crop_intervals if crop_intervals is not None else original_intervals
         return original_intervals
     except Exception as exc:
         # Keep safe full-ayah fallback, but preserve the exact diagnostic reason in CI logs.
