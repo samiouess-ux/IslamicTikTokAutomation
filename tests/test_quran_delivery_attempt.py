@@ -148,10 +148,16 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
 
     def test_confirmed_finalize_records_history_and_clears_pending(self):
         self.reserve()
+        audio = json.loads(self.audio.read_text(encoding="utf-8"))
+        audio["items"][0]["selected_reciter"] = "Yasser Al-Dosari"
+        self.audio.write_text(json.dumps(audio), encoding="utf-8")
+        pending = self.reserve()
+        self.assertEqual(pending["selected_reciter"], "Yasser Al-Dosari")
         result = finalize_attempt(
             self.pending, self.history, self.batch, self.audio, self.candidate_id
         )
         self.assertEqual(result["ayah_references"], ["11:1", "11:2"])
+        self.assertEqual(result["deliveries"][0]["selected_reciter"], "Yasser Al-Dosari")
         self.assertFalse(self.pending.exists())
 
     def test_finalize_wrong_candidate_keeps_pending(self):
