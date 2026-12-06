@@ -540,7 +540,9 @@ def main() -> None:
         "hashtags_fr": hashtag_sets["fr"],
         "hashtags_tr": hashtag_sets["tr"],
         "hashtags_id": hashtag_sets["id"],
-        "reciter_public_attribution": False,
+        "reciter_public_attribution": bool(audio.get("public_reciter_attribution", False)),
+        "reciter": audio.get("selected_reciter", ""),
+        "audio_source_attribution": audio.get("audio_provider_attribution", ""),
         "publishing": "disabled"
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Rendered review video: {output} ({duration:.2f}s)")
