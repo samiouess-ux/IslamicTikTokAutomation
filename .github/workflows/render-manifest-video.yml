@@ -98,8 +98,11 @@ jobs:
           RECENT_IDS: ${{ inputs.recent_manifest_ids }}
           ROTATION_KEY: ${{ inputs.rotation_key }}
           EXPLICIT_MANIFEST: ${{ inputs.manifest }}
+          RECITER: ${{ inputs.reciter }}
         run: |
-          if [ "$USE_ROTATION" = "true" ]; then
+          if [ "$RECITER" = "yasser" ]; then
+            selected='content/first_video.json'
+          elif [ "$USE_ROTATION" = "true" ]; then
             rotation_key="${ROTATION_KEY:-run-${GITHUB_RUN_ID}}"
             args=(--content-type "$CONTENT_TYPE" --rotation-key "$rotation_key")
             while IFS= read -r item; do
