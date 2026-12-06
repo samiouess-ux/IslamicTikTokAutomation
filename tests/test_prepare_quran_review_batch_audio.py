@@ -99,9 +99,10 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertTrue(Path(files["1"]).is_file())
             self.assertTrue(Path(files["2"]).is_file())
             self.assertEqual(set(alignment_files), {"1", "2"})
-            self.assertEqual(alignment_offsets["2"], 0.5)
+            self.assertEqual(alignment_offsets["2"], 5.0)
+            self.assertEqual(alignment_files["1"], alignment_files["2"])
             self.assertTrue(Path(alignment_files["2"]).is_file())
-            self.assertFalse((root / "candidate" / "temporary_yasser_chapter.mp3").exists())
+            self.assertTrue((root / "candidate" / "temporary_yasser_chapter.mp3").exists())
 
     def test_auto_reciter_alternates_from_last_confirmed_delivery_only(self):
         with tempfile.TemporaryDirectory() as tmp:
