@@ -137,7 +137,8 @@ def main() -> None:
             if not isinstance(audio_file, dict):
                 raise RuntimeError("Chapter-recitation response has no audio_file object.")
             audio_url = audio_file.get("audio_url")
-            timestamps = chapter_data.get("timestamps")
+            # Quran Foundation nests verse timestamps inside audio_file.
+            timestamps = audio_file.get("timestamps")
             if not isinstance(audio_url, str) or urlparse(audio_url).scheme != "https":
                 raise RuntimeError("Chapter audio URL is missing or is not HTTPS.")
             if not isinstance(timestamps, list):
