@@ -27,6 +27,21 @@ class FakeArchive:
 
 
 class QuranBatchAudioTests(unittest.TestCase):
+    def test_auto_reciter_alternates_from_last_confirmed_delivery_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            history = Path(tmp) / "history.json"
+            self.assertEqual(module.select_auto_reciter(history), "maher")
+            history.write_text(json.dumps({
+                "schema_version": 1, "ayah_references": [],
+                "deliveries": [{"selected_reciter": "Maher Al-Muaiqly"}],
+            }), encoding="utf-8")
+            self.assertEqual(module.select_auto_reciter(history), "yasser")
+            history.write_text(json.dumps({
+                "schema_version": 1, "ayah_references": [],
+                "deliveries": [{"selected_reciter": "Yasser Al-Dosari"}],
+            }), encoding="utf-8")
+            self.assertEqual(module.select_auto_reciter(history), "maher")
+
     def test_downloads_and_verifies_archive_when_server_rejects_range_requests(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
