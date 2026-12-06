@@ -551,7 +551,9 @@
     "54:3",
     "54:4",
     "54:5",
-    "4:1"
+    "4:1",
+    "16:1",
+    "16:2"
   ],
   "deliveries": [
     {
@@ -2773,6 +2775,20 @@
         "4:1"
       ],
       "delivered_at_utc": "2026-12-06T11:14:34.138571+00:00"
+    },
+    {
+      "candidate_id": "quran_s016_001_128_part_001",
+      "surah_number": 16,
+      "selected_verses": [
+        1,
+        2
+      ],
+      "ayah_references": [
+        "16:1",
+        "16:2"
+      ],
+      "delivered_at_utc": "2026-12-06T17:13:14Z",
+      "reconciliation_note": "User confirmed receiving this video in the original Telegram chat at approximately 18:13 Africa/Tunis after workflow run 764 reported an ambiguous Telegram TLS/ResponseNotReady failure. Telegram message ID was not available in the workflow log; delivery was reconciled from the user's confirmation."
     }
   ]
 }
