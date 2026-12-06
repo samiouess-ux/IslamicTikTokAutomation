@@ -905,14 +905,22 @@ def calculate_display_intervals_from_alignment(
     Returns None unless every canonical word is represented, timestamps are valid,
     and every display chunk is heard. No proportional or silence-based timing fallback.
     """
-    if not display_chunks or not aligned_words or not math.isfinite(audio_duration) or audio_duration <= 0:
+    def reject(reason: str):
+        print(f"[QURAN_ALIGNMENT] stage=validation result=rejected reason={reason}")
         return None
+
+    if not display_chunks:
+        return reject("no_display_chunks")
+    if not aligned_words:
+        return reject("no_aligned_word_events")
+    if not math.isfinite(audio_duration) or audio_duration <= 0:
+        return reject("invalid_audio_duration")
     ranges = []
     cursor = 1
     for chunk in display_chunks:
         count = int(chunk.get("word_count", 0))
         if count < 1:
-            return None
+            return reject("display_chunk_has_no_quran_words")
         ranges.append((cursor, cursor + count))
         cursor += count
     expected_words = set(range(1, cursor))
@@ -923,7 +931,7 @@ def calculate_display_intervals_from_alignment(
     duration_ms = audio_duration * 1000
     for item in aligned_words:
         if not isinstance(item, (list, tuple)) or len(item) < 4:
-            return None
+            return reject("malformed_aligned_word_event")
         try:
             word, start_ms, end_ms, confidence = int(item[0]), float(item[1]), float(item[2]), float(item[3])
         except (TypeError, ValueError):
@@ -932,16 +940,17 @@ def calculate_display_intervals_from_alignment(
                 or not math.isfinite(confidence) or confidence < minimum_confidence
                 or start_ms < 0 or end_ms <= start_ms or end_ms > duration_ms + 250
                 or start_ms < previous_start):
-            return None
+            return reject(f"invalid_word_event word={word} confidence={confidence:.3f} start_ms={start_ms:.1f} end_ms={end_ms:.1f}")
         previous_start = start_ms
         seen_words.add(word)
         word_sequence.append(word)
         chunk_index = next((i for i, (first, after) in enumerate(ranges) if first <= word < after), None)
         if chunk_index is None:
-            return None
+            return reject("aligned_word_not_mapped_to_display_chunk")
         events.append((chunk_index, start_ms / 1000.0))
     if seen_words != expected_words or not events or events[0][0] != 0:
-        return None
+        missing = sorted(expected_words - seen_words)
+        return reject(f"incomplete_word_coverage missing={missing[:12]} event_count={len(events)}")
 
     # Validate the heard canonical-word sequence, not just set coverage.
     # A repetition may jump back to an earlier word, but it must then replay
@@ -959,32 +968,32 @@ def calculate_display_intervals_from_alignment(
                 replay_next = None
                 replay_resume = None
             else:
-                return None
+                return reject(f"unexpected_repetition_sequence word={word} expected_next={expected_next} replay_next={replay_next} replay_resume={replay_resume}")
         elif word == expected_next:
             expected_next += 1
         elif word < expected_next:
             replay_next = word + 1
             replay_resume = expected_next
         else:
-            return None
+            return reject(f"canonical_word_order_jump word={word} expected_next={expected_next}")
     if expected_next != cursor or replay_next is not None:
-        return None
+        return reject(f"canonical_sequence_incomplete expected_next={expected_next} expected_end={cursor} replay_next={replay_next}")
 
     runs = []
     for chunk_index, timestamp in events:
         if runs and runs[-1][0] == chunk_index:
             continue
         if runs and timestamp <= runs[-1][1]:
-            return None
+            return reject("non_increasing_display_chunk_timestamps")
         runs.append((chunk_index, timestamp))
     if len({index for index, _ in runs}) != len(display_chunks):
-        return None
+        return reject(f"not_all_display_chunks_heard heard={len({index for index, _ in runs})} expected={len(display_chunks)}")
     intervals: dict[int, list[tuple[float, float]]] = {i: [] for i in range(len(display_chunks))}
     for i, (chunk_index, start_time) in enumerate(runs):
         end_time = runs[i + 1][1] if i + 1 < len(runs) else audio_duration
         start_time = 0.0 if i == 0 else start_time
         if end_time - start_time < 0.08:
-            return None
+            return reject(f"display_interval_too_short chunk={chunk_index} duration={end_time-start_time:.3f}")
         intervals[chunk_index].append((start_time, end_time))
     return intervals
 
@@ -1007,11 +1016,13 @@ def align_ayah_display_intervals(
         words = mushaf_words("hafs")
         canonical = words.get((surah_number, ayah_number))
         if not canonical:
+            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=canonical result=rejected reason=canonical_ayah_missing")
             return None
         source_tokens = [letters(token) for token in verse["arabic"].split()]
         source_tokens = [token for token in source_tokens if token]
         canonical_tokens = [letters(token) for _, token in canonical]
         if source_tokens != canonical_tokens:
+            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=canonical result=rejected reason=source_text_mismatch source_words={len(source_tokens)} canonical_words={len(canonical_tokens)}")
             return None
         cursor = 1
         for chunk in display_chunks:
@@ -1019,20 +1030,25 @@ def align_ayah_display_intervals(
             chunk["word_count"] = count
             cursor += count
         if cursor - 1 != len(canonical):
+            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=chunk_map result=rejected reason=chunk_word_count_mismatch chunk_words={cursor-1} canonical_words={len(canonical)}")
             return None
         if _QURAN_ALIGNER_MODEL is None:
             _QURAN_ALIGNER_MODEL = Model()
+        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=model result=started duration={audio_duration:.3f}s chunks={len(display_chunks)} canonical_words={len(canonical)}")
         result = align_recording(
             surah_number, audio_path, words, _QURAN_ALIGNER_MODEL,
             windows=[(ayah_number, 0.0, audio_duration)], margin=0.0,
         )
         aligned = result.get(ayah_number) or result.get(str(ayah_number))
-        return calculate_display_intervals_from_alignment(
+        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=model result=completed aligned_events={len(aligned or [])}")
+        intervals = calculate_display_intervals_from_alignment(
             display_chunks, aligned or [], audio_duration,
         )
-    except Exception:
-        # Alignment is optional for safe rendering. Failure keeps the complete
-        # canonical ayah on screen rather than guessing phrase timestamps.
+        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=final result={'accepted' if intervals is not None else 'rejected'}")
+        return intervals
+    except Exception as exc:
+        # Keep safe full-ayah fallback, but preserve the exact diagnostic reason in CI logs.
+        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=exception result=rejected error_type={type(exc).__name__} error={str(exc)[:500]}")
         return None
 
 
