@@ -246,8 +246,8 @@ def _resolve_yasser_reciter(payload: dict) -> dict:
 
 def prepare_yasser_verse_files(
     surah: int, verse_numbers: list[int], candidate_dir: Path,
-) -> tuple[dict[int, float], dict[str, float], dict[str, str]]:
-    """Download one temporary chapter and extract exact timestamped whole-ayah files."""
+) -> tuple[dict[int, float], dict[str, float], dict[str, str], dict[str, str], dict[str, float]]:
+    """Download exact ayahs plus context-padded alignment-only copies for diagnostics."""
     client_id = os.environ.get("QF_CLIENT_ID", "").strip()
     client_secret = os.environ.get("QF_CLIENT_SECRET", "").strip()
     if not client_id or not client_secret:
@@ -256,6 +256,8 @@ def prepare_yasser_verse_files(
     chapter_path = candidate_dir / "temporary_yasser_chapter.mp3"
     output_dir = candidate_dir / "yasser_ayahs"
     output_dir.mkdir(parents=True, exist_ok=True)
+    alignment_dir = candidate_dir / "yasser_alignment_context"
+    alignment_dir.mkdir(parents=True, exist_ok=True)
     intervals: dict[int, tuple[float, float]] = {}
     try:
         with requests.Session() as session:
@@ -327,6 +329,9 @@ def prepare_yasser_verse_files(
         durations: dict[int, float] = {}
         processed_durations: dict[str, float] = {}
         audio_files: dict[str, str] = {}
+        alignment_audio_files: dict[str, str] = {}
+        alignment_offsets: dict[str, float] = {}
+        chapter_duration = probe(chapter_path)["duration_seconds"]
         for number in verse_numbers:
             start, end = intervals[number]
             destination = output_dir / f"{surah:03d}_{number:03d}.mp3"
@@ -337,7 +342,21 @@ def prepare_yasser_verse_files(
                 "-map", "0:a:0", "-c:a", "libmp3lame", "-q:a", "2",
                 str(destination),
             ], check=True)
-            actual_duration = probe(destination)
+            actual_duration = probe(destination)["duration_seconds"]
+            # Keep 0.5s of neighboring recitation for the aligner's context words.
+            context_start = max(0.0, start - 0.5)
+            context_end = min(chapter_duration, end + 0.5)
+            context_offset = start - context_start
+            context_destination = alignment_dir / f"{surah:03d}_{number:03d}_context.mp3"
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-i", str(chapter_path),
+                "-af", f"atrim=start={context_start:.3f}:end={context_end:.3f},asetpts=PTS-STARTPTS",
+                "-map", "0:a:0", "-c:a", "libmp3lame", "-q:a", "2",
+                str(context_destination),
+            ], check=True)
+            alignment_audio_files[str(number)] = str(context_destination)
+            alignment_offsets[str(number)] = round(context_offset, 3)
             expected_duration = end - start
             # Quran Foundation timestamps describe verse boundaries, not a
             # promise that the MP3's decoded duration equals that interval exactly.
@@ -355,7 +374,7 @@ def prepare_yasser_verse_files(
             durations[number] = round(actual_duration, 3)
             processed_durations[str(number)] = round(actual_duration, 3)
             audio_files[str(number)] = str(destination)
-        return durations, processed_durations, audio_files
+        return durations, processed_durations, audio_files, alignment_audio_files, alignment_offsets
     finally:
         chapter_path.unlink(missing_ok=True)
 
@@ -414,11 +433,13 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             processed_durations = {}
             removed_edge_silence = {}
             processed_audio_files = {}
+            alignment_audio_files = {}
+            alignment_offsets = {}
 
             # Prepare complete per-ayah files first; the renderer consumes these
             # exact files so scene boundaries remain synchronized to each ayah.
             if reciter == "yasser":
-                durations, yasser_processed, processed_audio_files = prepare_yasser_verse_files(
+                durations, yasser_processed, processed_audio_files, alignment_audio_files, alignment_offsets = prepare_yasser_verse_files(
                     surah, requested_verses, candidate_dir,
                 )
                 processed_durations = {int(key): value for key, value in yasser_processed.items()}
@@ -512,6 +533,8 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 "edge_silence_removed_seconds": {str(n): removed_edge_silence[str(n)] for n in selected},
                 "inter_verse_silence_seconds": 0.0,
                 "processed_audio_files": {str(n): processed_audio_files[str(n)] for n in selected},
+                "alignment_context_audio_files": {str(n): alignment_audio_files[str(n)] for n in selected if str(n) in alignment_audio_files},
+                "alignment_context_offsets_seconds": {str(n): alignment_offsets[str(n)] for n in selected if str(n) in alignment_offsets},
                 "duration_seconds": round(actual, 3),
                 "audio_file": str(combined),
                 "selected_reciter": "Yasser Al-Dosari" if reciter == "yasser" else "Maher Al-Muaiqly",
