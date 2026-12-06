@@ -147,7 +147,6 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
             self.reserve()
 
     def test_confirmed_finalize_records_history_and_clears_pending(self):
-        self.reserve()
         audio = json.loads(self.audio.read_text(encoding="utf-8"))
         audio["items"][0]["selected_reciter"] = "Yasser Al-Dosari"
         self.audio.write_text(json.dumps(audio), encoding="utf-8")
