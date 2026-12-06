@@ -212,8 +212,31 @@ jobs:
       - name: Build weekday-aware Quran review candidate
         env:
           IS_FRIDAY: ${{ steps.tunisian_day.outputs.is_friday }}
+          IS_DIAGNOSTIC: ${{ github.ref_name == 'diagnostics/ayah-alignment-failure-reasons-v2' }}
         run: |
-          if [ "$IS_FRIDAY" = "true" ]; then
+          if [ "$IS_DIAGNOSTIC" = "true" ]; then
+            echo "DIAGNOSTIC MODE: fixed Surah Al-Hashr 59:2; render-only; no Telegram."
+            python - <<'PY'
+            import json
+            from pathlib import Path
+            Path("output/diagnostic_history.json").write_text(json.dumps({
+                "schema_version": 1,
+                "ayah_references": ["59:1"],
+                "deliveries": []
+            }), encoding="utf-8")
+            Path("output/diagnostic_deferred_ayahs.json").write_text(
+                json.dumps({"ayah_references": []}), encoding="utf-8"
+            )
+            PY
+            python src/build_quran_review_batch.py \
+              --catalog output/quran_joined_candidate.json \
+              --count 1 \
+              --only-surah 59 \
+              --history output/diagnostic_history.json \
+              --deferred-ayahs output/diagnostic_deferred_ayahs.json \
+              --seed "diagnostic-surah-59-ayah-2" \
+              --output output/quran_review_batch.json
+          elif [ "$IS_FRIDAY" = "true" ]; then
             echo "Friday mode: Surah Al-Kahf only; continue from the first unused ayah."
             python src/build_quran_review_batch.py \
               --catalog output/quran_joined_candidate.json \
@@ -240,7 +263,12 @@ jobs:
           import os
           from pathlib import Path
           batch = json.loads(Path("output/quran_review_batch.json").read_text(encoding="utf-8"))
-          if os.environ.get("IS_FRIDAY") == "true":
+          if os.environ.get("IS_DIAGNOSTIC") == "true":
+              if batch["candidate_count"] != 1 or batch["distinct_surah_count"] != 1:
+                  raise SystemExit("Diagnostic mode must prepare exactly one passage.")
+              if batch["passages"][0]["surah_number"] != 59 or batch["passages"][0]["verse_numbers"][0] != 2:
+                  raise SystemExit("Diagnostic mode must start at Surah Al-Hashr 59:2.")
+          elif os.environ.get("IS_FRIDAY") == "true":
               if batch["candidate_count"] != 1 or batch["distinct_surah_count"] != 1:
                   raise SystemExit("Friday must prepare exactly one Surah Al-Kahf candidate per scheduled slot.")
               if batch["passages"][0]["surah_number"] != 18:
@@ -269,15 +297,18 @@ jobs:
         env:
           QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+          IS_DIAGNOSTIC: ${{ github.ref_name == 'diagnostics/ayah-alignment-failure-reasons-v2' }}
+          DIAGNOSTIC_RECITER: maher
         run: |
+          if [ "$IS_DIAGNOSTIC" = "true" ]; then HISTORY_PATH=output/diagnostic_history.json; RECITER="$DIAGNOSTIC_RECITER"; else HISTORY_PATH=data/quran_delivery_history.json; RECITER=auto; fi
           python src/prepare_quran_review_batch_audio.py \
             --batch output/quran_review_batch.json \
             --inventory output/official_verse_audio_inventory.json \
             --output-dir output/quran_batch_audio \
             --report output/quran_batch_audio_report.json \
             --target-count 1 \
-            --reciter auto \
-            --history data/quran_delivery_history.json
+            --reciter "$RECITER" \
+            --history "$HISTORY_PATH"
           python - <<'PY'
           import json
           from pathlib import Path
