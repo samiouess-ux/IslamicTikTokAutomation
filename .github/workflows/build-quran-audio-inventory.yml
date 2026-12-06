@@ -87,7 +87,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core fonts-hosny-amiri
-          python -m pip install --disable-pip-version-check remotezip pillow "git+https://github.com/voltarostudio/quran-word-align@bfd2291eaaa58a3295276ed27c13b161ff1227f4"
+          python -m pip install --disable-pip-version-check remotezip pillow requests "git+https://github.com/voltarostudio/quran-word-align@bfd2291eaaa58a3295276ed27c13b161ff1227f4"
       - name: Test official archive retry and filename mapping safeguards
         run: python -m unittest discover -s tests -p 'test_build_official_audio_inventory.py' -v
       - name: Validate four newly integrated background sources and rotation eligibility
@@ -265,14 +265,19 @@ jobs:
               raise SystemExit("Candidate batch unexpectedly includes a render-approved passage.")
           print(f"Prepared {batch['candidate_count']} candidate(s); Friday mode={os.environ.get('IS_FRIDAY')}.")
           PY
-      - name: Prepare one distinct-surah video for this scheduled slot
+      - name: Prepare one distinct-surah video with alternating Maher and Yasser recitation
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
         run: |
           python src/prepare_quran_review_batch_audio.py \
             --batch output/quran_review_batch.json \
             --inventory output/official_verse_audio_inventory.json \
             --output-dir output/quran_batch_audio \
             --report output/quran_batch_audio_report.json \
-            --target-count 1
+            --target-count 1 \
+            --reciter auto \
+            --history data/quran_delivery_history.json
           python - <<'PY'
           import json
           from pathlib import Path
@@ -283,7 +288,7 @@ jobs:
               raise SystemExit("Audio candidates must come from distinct surahs.")
           if report["rendering_allowed"] or report["telegram_delivery"] or report["auto_publish"]:
               raise SystemExit("Audio preparation must remain review-only.")
-          print(f"Prepared {report['audio_prepared_count']} distinct-surah audio candidates.")
+          print(f"Prepared {report['audio_prepared_count']} distinct-surah audio candidates with {report['selected_reciter']} ({report['audio_provider_attribution']}).")
           PY
       - name: Generate draft manifests automatically for every prepared distinct surah
         run: |
@@ -424,9 +429,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/quran_delivery_pending.json
           git commit -m "Reserve Quran Telegram delivery attempt"
-          git fetch origin feature/telegram-review-notifications
-          git -c rebase.autoStash=true rebase origin/feature/telegram-review-notifications
-          git push origin HEAD:refs/heads/feature/telegram-review-notifications
+          git fetch origin "$GITHUB_REF_NAME"
+          git -c rebase.autoStash=true rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
 
       - name: Send one review-only video to Telegram for manual approval
         id: telegram_send
@@ -541,9 +546,9 @@ jobs:
       - name: Sync confirmed Quran delivery history to active branch
         if: steps.telegram_send.outcome == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true))
         run: |
-          git fetch origin feature/telegram-review-notifications
-          git -c rebase.autoStash=true rebase origin/feature/telegram-review-notifications
-          git push origin HEAD:refs/heads/feature/telegram-review-notifications
+          git fetch origin "$GITHUB_REF_NAME"
+          git -c rebase.autoStash=true rebase "origin/$GITHUB_REF_NAME"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
 
       - name: Notify Telegram if video preparation or delivery fails
         if: failure() && steps.telegram_send.outcome != 'success' && ((github.event_name == 'workflow_dispatch' && ((inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true) || inputs.test_only_telegram == true)) || github.event_name == 'schedule')
