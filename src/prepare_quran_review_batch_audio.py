@@ -244,6 +244,53 @@ def _resolve_yasser_reciter(payload: dict) -> dict:
     return matches[0]
 
 
+def resolve_yasser_ayah_59_2_ctc_boundaries(
+    chapter_path: Path, official_start: float, official_end: float,
+) -> tuple[float, float]:
+    """Resolve 59:2 boundaries from the full Yasser chapter with both neighbor ayahs."""
+    from arabic_ctc_aligner import align_audio
+    from quran_word_align.align import mushaf_words
+
+    words = mushaf_words("hafs")
+    preceding = words.get((59, 1)) or []
+    target = words.get((59, 2)) or []
+    following = words.get((59, 3)) or []
+    if not preceding or len(target) != 40 or not following:
+        raise RuntimeError("Canonical Hafs context for Surah 59:1-3 is incomplete.")
+    transcript = " ".join(
+        token for verse_words in (preceding, target, following)
+        for _, token in verse_words
+    )
+    events = align_audio(chapter_path, transcript)
+    first_target_index = len(preceding) + 1
+    first_following_index = len(preceding) + len(target) + 1
+    first_target = next((e for e in events if int(e[0]) == first_target_index), None)
+    first_following = next((e for e in events if int(e[0]) == first_following_index), None)
+    last_target = next((e for e in events if int(e[0]) == first_following_index - 1), None)
+    if not first_target or not first_following or not last_target:
+        raise RuntimeError("CTC did not identify both 59:2 boundary words.")
+    start = float(first_target[1]) / 1000.0
+    end = float(first_following[1]) / 1000.0
+    if float(first_target[3]) < 0.60 or float(first_following[3]) < 0.60:
+        raise RuntimeError(
+            "CTC boundary confidence is below 0.60: "
+            f"start={float(first_target[3]):.3f} end={float(first_following[3]):.3f}"
+        )
+    if float(last_target[2]) >= float(first_following[1]):
+        raise RuntimeError("The final word of 59:2 overlaps the first word of 59:3.")
+    duration = end - start
+    if start < 0 or duration < 20.0 or duration > 60.0 or end <= start:
+        raise RuntimeError(f"CTC-derived 59:2 interval is implausible: {start:.3f}-{end:.3f}s.")
+    print(
+        "[YASSER_BOUNDARY] surah=59 ayah=2 method=arabic_ctc_with_neighbor_ayahs "
+        f"official_start={official_start:.3f}s official_end={official_end:.3f}s "
+        f"resolved_start={start:.3f}s resolved_end={end:.3f}s duration={duration:.3f}s "
+        f"start_confidence={float(first_target[3]):.3f} "
+        f"end_confidence={float(first_following[3]):.3f}"
+    )
+    return start, end
+
+
 def prepare_yasser_verse_files(
     surah: int, verse_numbers: list[int], candidate_dir: Path,
 ) -> tuple[dict[int, float], dict[str, float], dict[str, str], dict[str, str], dict[str, float]]:
@@ -334,6 +381,13 @@ def prepare_yasser_verse_files(
         chapter_duration = probe(chapter_path)
         for number in verse_numbers:
             start, end = intervals[number]
+            if surah == 59 and number == 2:
+                # Diagnostic-only correction: provider timestamps for this Yasser
+                # recording start inside the opening words. Resolve both edges from
+                # the full chapter using canonical Hafs text for ayahs 1-3.
+                start, end = resolve_yasser_ayah_59_2_ctc_boundaries(
+                    chapter_path, start, end,
+                )
             destination = output_dir / f"{surah:03d}_{number:03d}.mp3"
             subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
