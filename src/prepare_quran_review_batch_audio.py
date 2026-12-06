@@ -247,7 +247,7 @@ def _resolve_yasser_reciter(payload: dict) -> dict:
 def prepare_yasser_verse_files(
     surah: int, verse_numbers: list[int], candidate_dir: Path,
 ) -> tuple[dict[int, float], dict[str, float], dict[str, str], dict[str, str], dict[str, float]]:
-    """Download exact ayahs plus context-padded alignment-only copies for diagnostics."""
+    """Download exact ayahs and retain the chapter recording for contextual alignment."""
     client_id = os.environ.get("QF_CLIENT_ID", "").strip()
     client_secret = os.environ.get("QF_CLIENT_SECRET", "").strip()
     if not client_id or not client_secret:
@@ -343,20 +343,10 @@ def prepare_yasser_verse_files(
                 str(destination),
             ], check=True)
             actual_duration = probe(destination)
-            # Keep 0.5s of neighboring recitation for the aligner's context words.
-            context_start = max(0.0, start - 0.5)
-            context_end = min(chapter_duration, end + 0.5)
-            context_offset = start - context_start
-            context_destination = alignment_dir / f"{surah:03d}_{number:03d}_context.mp3"
-            subprocess.run([
-                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-                "-i", str(chapter_path),
-                "-af", f"atrim=start={context_start:.3f}:end={context_end:.3f},asetpts=PTS-STARTPTS",
-                "-map", "0:a:0", "-c:a", "libmp3lame", "-q:a", "2",
-                str(context_destination),
-            ], check=True)
-            alignment_audio_files[str(number)] = str(context_destination)
-            alignment_offsets[str(number)] = round(context_offset, 3)
+            # Retain the original full chapter for contextual alignment.
+            # Video audio remains the exact ayah extract.
+            alignment_audio_files[str(number)] = str(chapter_path)
+            alignment_offsets[str(number)] = round(start, 3)
             expected_duration = end - start
             # Quran Foundation timestamps describe verse boundaries, not a
             # promise that the MP3's decoded duration equals that interval exactly.
@@ -376,7 +366,8 @@ def prepare_yasser_verse_files(
             audio_files[str(number)] = str(destination)
         return durations, processed_durations, audio_files, alignment_audio_files, alignment_offsets
     finally:
-        chapter_path.unlink(missing_ok=True)
+        # Keep the chapter file: the diagnostic manifest references it.
+        pass
 
 
 def select_auto_reciter(history_path: Path) -> str:
