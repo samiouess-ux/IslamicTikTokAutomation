@@ -603,3 +603,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+# Diagnostic rerun marker: preserve the production preparation path unchanged.
