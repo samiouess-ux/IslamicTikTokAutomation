@@ -21,9 +21,10 @@ class DeliveryHistoryTests(unittest.TestCase):
 
     def test_records_only_selected_prefix_not_entire_candidate(self):
         history = {"schema_version": 1, "ayah_references": [], "deliveries": []}
-        result = record_delivery(history, self.candidate(), [1, 2])
+        result = record_delivery(history, self.candidate(), [1, 2], selected_reciter="Yasser Al-Dosari")
         self.assertEqual(result["ayah_references"], ["11:1", "11:2"])
         self.assertEqual(result["deliveries"][0]["selected_verses"], [1, 2])
+        self.assertEqual(result["deliveries"][0]["selected_reciter"], "Yasser Al-Dosari")
         self.assertEqual(len(result["deliveries"]), 1)
 
     def test_rejects_non_prefix_or_non_contiguous_selection(self):
