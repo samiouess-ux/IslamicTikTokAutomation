@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Prepare a user-reviewed Yasser Al-Dosari Hafs passage for an isolated video review.
-
-Currently restricted to Ash-Sharh 94:5-6, the exact passage the user listened to.
-Downloads the Quran Foundation chapter temporarily, extracts timestamped verses,
+"""Prepare any manifest passage using Yasser Al-Dosari Hafs audio from Quran Foundation.
+Downloads one chapter temporarily, extracts manifest verses by timestamp,
 deletes the full chapter, and writes a derived review manifest.
 """
 from __future__ import annotations
@@ -20,7 +18,6 @@ from requests.auth import HTTPBasicAuth
 
 AUTH_URL = "https://oauth2.quran.foundation"
 API_BASE = "https://apis.quran.foundation/content/api/v4"
-ALLOWED_PASSAGE = (94, (5, 6))
 
 
 def norm(value: object) -> str:
@@ -80,11 +77,17 @@ def main() -> None:
     source = data.get("source", {})
     verses = data.get("verses", [])
     chapter = source.get("surah_number")
-    numbers = tuple(v.get("number") for v in verses if isinstance(v, dict))
-    if (chapter, numbers) != ALLOWED_PASSAGE:
-        raise SystemExit("Yasser video review is limited to the exact user-reviewed passage Ash-Sharh 94:5-6.")
-    if source.get("verses") != list(ALLOWED_PASSAGE[1]):
-        raise SystemExit("Manifest verse range does not match the reviewed Yasser passage.")
+    if not isinstance(chapter, int) or not 1 <= chapter <= 114:
+        raise SystemExit("Manifest must specify a valid Quran surah_number.")
+    if not isinstance(verses, list) or not verses or any(not isinstance(v, dict) for v in verses):
+        raise SystemExit("Manifest must contain a non-empty verses list.")
+    numbers = [v.get("number") for v in verses]
+    if any(not isinstance(n, int) or n < 1 for n in numbers) or len(set(numbers)) != len(numbers):
+        raise SystemExit("Manifest verse numbers must be unique positive integers.")
+    if numbers != sorted(numbers):
+        raise SystemExit("Manifest verse numbers must be in Quran order.")
+    if source.get("verses") != numbers:
+        raise SystemExit("Manifest source.verses must exactly match the rendered verse list.")
     if data.get("publishing", {}).get("auto_publish", False):
         raise SystemExit("Auto-publishing must remain disabled.")
 
@@ -96,7 +99,10 @@ def main() -> None:
     work = Path("build/yasser_production_review")
     work.mkdir(parents=True, exist_ok=True)
     chapter_path = work / "temporary_full_chapter.mp3"
-    output_audio = Path("build/audio/yasser_al_dosari_ash_sharh_94_5_6.mp3")
+    first_verse, last_verse = numbers[0], numbers[-1]
+    output_audio = Path(
+        f"build/audio/yasser_al_dosari_surah_{chapter}_verses_{first_verse}_{last_verse}.mp3"
+    )
     output_audio.parent.mkdir(parents=True, exist_ok=True)
     try:
         with requests.Session() as session:
@@ -128,7 +134,7 @@ def main() -> None:
             if not isinstance(timestamps, list):
                 raise RuntimeError("Quran Foundation verse timestamps are missing.")
             intervals = []
-            for verse in ALLOWED_PASSAGE[1]:
+            for verse in numbers:
                 key = f"{chapter}:{verse}"
                 matches = [x for x in timestamps if isinstance(x, dict) and x.get("verse_key") == key]
                 if len(matches) != 1:
@@ -158,7 +164,7 @@ def main() -> None:
             label = f"v{index}"
             labels.append(f"[{label}]")
             filters.append(f"[0:a]atrim=start={start:.3f}:end={end:.3f},asetpts=PTS-STARTPTS[{label}]")
-            durations[str(ALLOWED_PASSAGE[1][index])] = round(end - start, 6)
+            durations[str(numbers[index])] = round(end - start, 6)
         filters.append("".join(labels) + f"concat=n={len(labels)}:v=0:a=1[out]")
         subprocess.run([
             "ffmpeg", "-hide_banner", "-y", "-i", str(chapter_path),
@@ -175,18 +181,20 @@ def main() -> None:
         "production_audio_file": str(output_audio),
         "processed_verse_durations_seconds": durations,
         "inter_verse_silence_seconds": 0.02,
-        "exact_recording_user_reviewed": True,
-        "approved_for_first_test_video": True,
-        "preview_only": False,
+        "exact_recording_user_reviewed": False,
+        "approved_for_first_test_video": False,
+        "preview_only": True,
         "rights_verified": True,
         "public_reciter_attribution": True,
         "audio_provider_attribution": "Quran Foundation",
         "license_research_candidates": [{
             "reciter": "Yasser Al-Dosari",
             "source": "Quran Foundation Content API",
-            "status": "approved_social_media_with_attribution",
-            "exact_recording_user_reviewed": True,
-            "permission_summary": "Social-media video use subject to Quran Foundation attribution and reciter credit; temporary source audio is deleted after processing."
+            "source_url": "https://api-docs.quran.foundation/docs/tutorials/faq/",
+            "terms_url": "https://api-docs.quran.com/legal/developer-terms/",
+            "status": "approved_quran_foundation_developer_terms_social_video",
+            "exact_recording_user_reviewed": False,
+            "permission_summary": "Quran Foundation's published Developer Terms FAQ permits using Quran Foundation Content in social-media videos when Quran Foundation is credited in the video, caption, description, or accessible credits; the reciter must also be credited. This manifest remains preview_only and is not production-approved. Raw audio is not redistributed or rehosted; the temporary full-chapter download is deleted after processing, and the review artifact is retained for 7 days."
         }]
     })
     caption = data.setdefault("caption", {})
@@ -195,16 +203,20 @@ def main() -> None:
     credit_en = "Recitation: Yasser Al-Dosari | Audio: Quran Foundation"
     verse_lines_ar = [f"{v['number']}. {v['arabic']}" for v in verses]
     verse_lines_en = [f"{v['number']}. {v['english']}" for v in verses]
+    surah_ar = source.get("surah_name_ar") or "القرآن الكريم"
+    surah_en = source.get("surah_name_en") or f"Surah {chapter}"
+    verse_label_ar = f"الآيات {first_verse}–{last_verse}" if len(numbers) > 1 else f"الآية {first_verse}"
+    verse_label_en = f"Verses {first_verse}–{last_verse}" if len(numbers) > 1 else f"Verse {first_verse}"
     caption["arabic"] = (
-        f"سورة {source.get('surah_name_ar', 'الشرح')} | الآيتان 5–6\n"
+        f"سورة {surah_ar} | {verse_label_ar}\n"
         + "\n".join(verse_lines_ar) + "\n" + credit_ar
     )
     caption["english"] = (
-        f"Surah Ash-Sharh | Verses 5–6\n"
+        f"{surah_en} | {verse_label_en}\n"
         + "\n".join(verse_lines_en) + "\n" + credit_en
     )
-    caption["hashtags_ar"] = ["#سورة_الشرح", "#مع_العسر_يسرا", "#القرآن_الكريم"]
-    caption["hashtags_en"] = ["#AshSharh", "#Quran"]
+    caption["hashtags_ar"] = ["#القرآن_الكريم", "#تلاوة_خاشعة", "#آيات_قرآنية"]
+    caption["hashtags_en"] = ["#Quran", "#QuranRecitation"]
     caption["hashtags_fr"] = []
     caption["hashtags_tr"] = []
     caption["hashtags_id"] = []

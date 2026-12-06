@@ -30,11 +30,11 @@ on:
         default: true
         type: boolean
       reciter:
-        description: Reciter for the explicit first-video review only
+        description: Choose a reciter or automatically alternate between Maher and Yasser
         required: false
-        default: maher
+        default: auto
         type: choice
-        options: [maher, yasser]
+        options: [auto, maher, yasser]
       rotation_key:
         description: Stable key for deterministic manifest selection
         required: false
@@ -72,6 +72,24 @@ jobs:
       - name: Check out project
         uses: actions/checkout@v4
 
+      - name: Select reciter
+        id: reciter
+        shell: bash
+        env:
+          REQUESTED_RECITER: ${{ inputs.reciter }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          selected="$REQUESTED_RECITER"
+          if [ "$selected" = "auto" ] || [ -z "$selected" ]; then
+            if (( RUN_NUMBER % 2 == 1 )); then selected="yasser"; else selected="maher"; fi
+          fi
+          case "$selected" in
+            maher|yasser) ;;
+            *) echo "Unsupported reciter: $selected"; exit 1 ;;
+          esac
+          echo "value=$selected" >> "$GITHUB_OUTPUT"
+          echo "Selected reciter: $selected (workflow run $RUN_NUMBER)"
+
       - name: Install FFmpeg and fonts
         run: |
           sudo apt-get update
@@ -98,11 +116,9 @@ jobs:
           RECENT_IDS: ${{ inputs.recent_manifest_ids }}
           ROTATION_KEY: ${{ inputs.rotation_key }}
           EXPLICIT_MANIFEST: ${{ inputs.manifest }}
-          RECITER: ${{ inputs.reciter }}
+          RECITER: ${{ steps.reciter.outputs.value }}
         run: |
-          if [ "$RECITER" = "yasser" ]; then
-            selected='content/first_video.json'
-          elif [ "$USE_ROTATION" = "true" ]; then
+          if [ "$USE_ROTATION" = "true" ]; then
             rotation_key="${ROTATION_KEY:-run-${GITHUB_RUN_ID}}"
             args=(--content-type "$CONTENT_TYPE" --rotation-key "$rotation_key")
             while IFS= read -r item; do
@@ -236,7 +252,7 @@ jobs:
           PY
 
       - name: Prepare exact approved Ash-Sharh 94:5-6 audio
-        if: steps.selection.outputs.manifest == 'content/first_video.json' && inputs.reciter == 'maher'
+        if: steps.selection.outputs.manifest == 'content/first_video.json' && steps.reciter.outputs.value == 'maher'
         shell: bash
         run: |
           python - <<'PY'
@@ -284,14 +300,15 @@ jobs:
           print('Verified source verse durations:', json.dumps(durations,sort_keys=True))
           print('Prepared approved continuous recitation; long leading/trailing silences trimmed with 100ms safety padding, no added inter-verse silence.')
           PY
-      - name: Prepare user-reviewed Yasser Al-Dosari Hafs audio for isolated video review
-        if: steps.selection.outputs.manifest == 'content/first_video.json' && inputs.reciter == 'yasser'
+      - name: Prepare Yasser Al-Dosari Hafs audio for selected Quran passage
+        if: steps.reciter.outputs.value == 'yasser' && inputs.content_type == 'quran'
         env:
           QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+          SELECTED_MANIFEST: ${{ steps.selection.outputs.manifest }}
         run: |
           pip install requests
-          python src/prepare_yasser_manifest_audio.py --manifest content/first_video.json --output-manifest build/yasser_video_manifest.json
+          python src/prepare_yasser_manifest_audio.py --manifest "$SELECTED_MANIFEST" --output-manifest build/yasser_video_manifest.json
       - name: Render video and caption for review
         shell: bash
         env:
@@ -302,8 +319,8 @@ jobs:
         run: |
           manifest='${{ steps.selection.outputs.manifest }}'
           if [ "$manifest" = 'content/second_video_ash_sharh_94_1_8_draft.json' ]; then manifest='build/manifest_for_render.json'; fi
-          if [ "$manifest" = 'content/first_video.json' ] && [ "${{ inputs.reciter }}" = 'maher' ]; then manifest='build/first_video_manifest.json'; fi
-          if [ "$manifest" = 'content/first_video.json' ] && [ "${{ inputs.reciter }}" = 'yasser' ]; then manifest='build/yasser_video_manifest.json'; fi
+          if [ "$manifest" = 'content/first_video.json' ] && [ "${{ steps.reciter.outputs.value }}" = 'maher' ]; then manifest='build/first_video_manifest.json'; fi
+          if [ "${{ steps.reciter.outputs.value }}" = 'yasser' ] && [ "${{ inputs.content_type }}" = 'quran' ]; then manifest='build/yasser_video_manifest.json'; fi
           if [ "$manifest" = 'content/candidate_surah_al_ikhlas_112_1_4.json' ]; then echo 'Audio-probe-only run; video render intentionally skipped until audio and visual approvals.'; exit 0; fi
           args=(--manifest "$manifest" --output output/review.mp4)
           if [ "$USE_PHOTO_BACKGROUNDS" = "true" ]; then args+=(--use-photo-backgrounds); fi
