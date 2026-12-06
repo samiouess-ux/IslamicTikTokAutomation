@@ -193,8 +193,21 @@ def main() -> None:
     caption["mention_reciter"] = True
     credit_ar = "التلاوة: ياسر الدوسري | مصدر الصوت: Quran Foundation"
     credit_en = "Recitation: Yasser Al-Dosari | Audio: Quran Foundation"
-    caption["arabic"] = (caption.get("arabic", "").rstrip() + "\n" + credit_ar).strip()
-    caption["english"] = (caption.get("english", "").rstrip() + "\n" + credit_en).strip()
+    verse_lines_ar = [f"{v['number']}. {v['arabic']}" for v in verses]
+    verse_lines_en = [f"{v['number']}. {v['english']}" for v in verses]
+    caption["arabic"] = (
+        f"سورة {source.get('surah_name_ar', 'الشرح')} | الآيتان 5–6\n"
+        + "\n".join(verse_lines_ar) + "\n" + credit_ar
+    )
+    caption["english"] = (
+        f"Surah Ash-Sharh | Verses 5–6\n"
+        + "\n".join(verse_lines_en) + "\n" + credit_en
+    )
+    caption["hashtags_ar"] = ["#سورة_الشرح", "#مع_العسر_يسرا", "#القرآن_الكريم"]
+    caption["hashtags_en"] = ["#AshSharh", "#Quran"]
+    caption["hashtags_fr"] = []
+    caption["hashtags_tr"] = []
+    caption["hashtags_id"] = []
 
     output_manifest = Path(args.output_manifest)
     output_manifest.parent.mkdir(parents=True, exist_ok=True)
@@ -203,6 +216,7 @@ def main() -> None:
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
         "-of", "default=nw=1:nk=1", str(output_audio)
     ], text=True).strip()
+    print(f"Yasser per-verse source timing (seconds): {json.dumps(durations, sort_keys=True)}")
     print(f"Prepared Yasser Al-Dosari Hafs review audio: {duration}s")
     print(f"Derived manifest: {output_manifest}")
     print("Full chapter source deleted; production remains isolated pending user video review.")
