@@ -81,7 +81,7 @@ class QuranBatchAudioTests(unittest.TestCase):
             def fake_ffmpeg(command, **kwargs):
                 Path(command[-1]).write_bytes(b"extracted-ayah-audio")
                 return None
-            with patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}), \\
+            with patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}), \
                  patch.object(module.requests, "Session", return_value=FakeSession()), \\
                  patch.object(module.subprocess, "run", side_effect=fake_ffmpeg), \\
                  patch.object(module, "probe", return_value=5.0):
