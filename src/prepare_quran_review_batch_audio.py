@@ -562,6 +562,11 @@ def prepare_yasser_verse_files(
         pass
 
 
+def yasser_prefix_is_deliverable(processed_ayah_numbers: dict | list | tuple) -> bool:
+    """Never create a Yasser video from a lone ayah; require at least two whole ayahs."""
+    return len(processed_ayah_numbers) >= 2
+
+
 def select_auto_reciter(history_path: Path) -> str:
     """Alternate only from the last Telegram-confirmed delivery, never from a run number."""
     if not history_path.exists():
@@ -647,6 +652,30 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                     processed_durations[number] = round(processed_duration, 3)
                     removed_edge_silence[str(number)] = round(source_duration - processed_duration, 3)
                     processed_audio_files[str(number)] = str(processed_target)
+
+            # A failed Yasser CTC boundary may leave only the first ayah in the
+            # verified prefix. Never turn that partial prefix into a one-ayah video:
+            # defer the whole candidate and retry it intact on the next batch.
+            if reciter == "yasser" and not yasser_prefix_is_deliverable(processed_durations):
+                results.append({
+                    "candidate_id": candidate["candidate_id"],
+                    "source_candidate_id": candidate["candidate_id"],
+                    "surah_number": surah,
+                    "status": "deferred_yasser_requires_multiple_complete_ayahs",
+                    "requested_verses": requested_verses,
+                    "selected_verses": [],
+                    "remaining_verses": requested_verses,
+                    "blocked_ayah": requested_verses[0] if requested_verses else None,
+                    "blocked_ayah_duration_seconds": processed_durations.get(requested_verses[0]) if requested_verses else None,
+                    "passage_complete": False,
+                    "duration_seconds": 0,
+                    "audio_file": None,
+                    "audio_approved": False,
+                    "rendering_allowed": False,
+                    "telegram_delivery": False,
+                    "auto_publish": False,
+                })
+                continue
 
             # Yasser preparation returns only the contiguous prefix that
             # passed its timestamp pre-screen and actual decoded-duration cap.
