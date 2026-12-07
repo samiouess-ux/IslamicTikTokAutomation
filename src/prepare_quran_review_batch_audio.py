@@ -35,6 +35,11 @@ MAX_SECONDS = 45.0  # Preferred target; do not stop if more contiguous ayahs fit
 EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS = 60.0  # Hard ceiling for every complete-ayah part, single- or multi-ayah.
 
 
+class YasserTimestampValidationError(RuntimeError):
+    """Provider chapter timestamps cannot safely describe this surah's audio."""
+
+
+
 def probe(path: Path) -> float:
     raw = subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -424,13 +429,13 @@ def prepare_yasser_verse_files(
             )
             audio_file = chapter.get("audio_file")
             if not isinstance(audio_file, dict):
-                raise RuntimeError("Quran Foundation response has no chapter audio_file.")
+                raise YasserTimestampValidationError("Quran Foundation response has no chapter audio_file.")
             audio_url = audio_file.get("audio_url")
             timestamps = audio_file.get("timestamps")
             if not isinstance(audio_url, str) or urlparse(audio_url).scheme != "https":
-                raise RuntimeError("Quran Foundation chapter audio URL is not valid HTTPS.")
+                raise YasserTimestampValidationError("Quran Foundation chapter audio URL is not valid HTTPS.")
             if not isinstance(timestamps, list):
-                raise RuntimeError("Quran Foundation verse timestamps are missing.")
+                raise YasserTimestampValidationError("Quran Foundation verse timestamps are missing.")
             previous_end = -1
             for number in verse_numbers:
                 key = f"{surah}:{number}"
@@ -439,13 +444,13 @@ def prepare_yasser_verse_files(
                     if isinstance(item, dict) and item.get("verse_key") == key
                 ]
                 if len(matches) != 1:
-                    raise RuntimeError(f"Expected one Yasser timestamp interval for {key}; found {len(matches)}.")
+                    raise YasserTimestampValidationError(f"Expected one Yasser timestamp interval for {key}; found {len(matches)}.")
                 start_ms, end_ms = matches[0].get("timestamp_from"), matches[0].get("timestamp_to")
                 if (
                     not isinstance(start_ms, int) or not isinstance(end_ms, int)
                     or start_ms < 0 or end_ms <= start_ms or start_ms < previous_end
                 ):
-                    raise RuntimeError(f"Invalid or out-of-order Yasser timestamps for {key}.")
+                    raise YasserTimestampValidationError(f"Invalid or out-of-order Yasser timestamps for {key}.")
                 intervals[number] = (start_ms / 1000.0, end_ms / 1000.0)
                 previous_end = end_ms
 
@@ -477,7 +482,7 @@ def prepare_yasser_verse_files(
                 or interval_duration < 0.5
                 or interval_duration > 90.0
             ):
-                raise RuntimeError(
+                raise YasserTimestampValidationError(
                     f"Yasser official ayah interval is outside the downloaded chapter "
                     f"or implausible for {surah}:{number}: "
                     f"{interval_start:.3f}-{interval_end:.3f}s "
@@ -639,10 +644,39 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             # Prepare complete per-ayah files first; the renderer consumes these
             # exact files so scene boundaries remain synchronized to each ayah.
             if reciter == "yasser":
-                durations, yasser_processed, processed_audio_files, alignment_audio_files, alignment_offsets = prepare_yasser_verse_files(
-                    surah, requested_verses, candidate_dir,
-                    max_combined_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
-                )
+                try:
+                    durations, yasser_processed, processed_audio_files, alignment_audio_files, alignment_offsets = prepare_yasser_verse_files(
+                        surah, requested_verses, candidate_dir,
+                        max_combined_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
+                    )
+                except YasserTimestampValidationError as error:
+                    # Bad provider timing for one surah must not abort the whole
+                    # Yasser batch. Defer every ayah in this candidate intact and
+                    # continue with the next distinct-surah candidate.
+                    print(
+                        f"[YASSER_CANDIDATE] deferred_invalid_provider_timestamps "
+                        f"surah={surah} candidate={candidate['candidate_id']} "
+                        f"reason={str(error)[:300]}"
+                    )
+                    results.append({
+                        "candidate_id": candidate["candidate_id"],
+                        "source_candidate_id": candidate["candidate_id"],
+                        "surah_number": surah,
+                        "status": "deferred_yasser_invalid_provider_timestamps",
+                        "requested_verses": requested_verses,
+                        "selected_verses": [],
+                        "remaining_verses": requested_verses,
+                        "blocked_ayah": requested_verses[0] if requested_verses else None,
+                        "passage_complete": False,
+                        "duration_seconds": 0,
+                        "audio_file": None,
+                        "audio_approved": False,
+                        "rendering_allowed": False,
+                        "telegram_delivery": False,
+                        "auto_publish": False,
+                        "defer_reason": str(error)[:500],
+                    })
+                    continue
                 processed_durations = {int(key): value for key, value in yasser_processed.items()}
                 removed_edge_silence = {str(number): 0.0 for number in processed_durations}
             else:
