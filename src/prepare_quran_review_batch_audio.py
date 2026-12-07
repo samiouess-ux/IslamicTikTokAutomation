@@ -370,8 +370,20 @@ def resolve_yasser_ayah_ctc_boundaries(
 
 def prepare_yasser_verse_files(
     surah: int, verse_numbers: list[int], candidate_dir: Path,
+    max_combined_seconds: float | None = None,
+    overflow_estimate_tolerance_seconds: float = 1.5,
 ) -> tuple[dict[int, float], dict[str, float], dict[str, str], dict[str, str], dict[str, float]]:
-    """Download exact ayahs and retain the chapter recording for contextual alignment."""
+    """Prepare a contiguous Yasser prefix, aligning only ayahs that may fit intact.
+
+    Quran Foundation timestamps are used only as a cheap pre-screen. CTC still
+    determines every extracted boundary, and decoded MP3 durations enforce the
+    hard combined-video cap. Maher's preparation and the shared ayah partitioner
+    are deliberately unchanged.
+    """
+    if max_combined_seconds is not None and max_combined_seconds <= 0:
+        raise ValueError("max_combined_seconds must be positive.")
+    if overflow_estimate_tolerance_seconds < 0:
+        raise ValueError("overflow_estimate_tolerance_seconds cannot be negative.")
     client_id = os.environ.get("QF_CLIENT_ID", "").strip()
     client_secret = os.environ.get("QF_CLIENT_SECRET", "").strip()
     if not client_id or not client_secret:
@@ -456,8 +468,24 @@ def prepare_yasser_verse_files(
         alignment_audio_files: dict[str, str] = {}
         alignment_offsets: dict[str, float] = {}
         chapter_duration = probe(chapter_path)
+        cumulative_actual_duration = 0.0
         for number in verse_numbers:
             start, end = intervals[number]
+            estimated_duration = end - start
+            if max_combined_seconds is not None:
+                remaining_budget = max_combined_seconds - cumulative_actual_duration
+                # Avoid an expensive CTC pass when the official interval is
+                # clearly too long to fit. A small tolerance avoids deferring
+                # borderline ayahs on timestamp rounding alone. This estimate
+                # never becomes an audio cut boundary.
+                if estimated_duration > remaining_budget + overflow_estimate_tolerance_seconds:
+                    print(
+                        f"[YASSER_PARTITION] defer_before_ctc surah={surah} ayah={number} "
+                        f"actual_prefix={cumulative_actual_duration:.3f}s "
+                        f"estimated_next={estimated_duration:.3f}s "
+                        f"hard_cap={max_combined_seconds:.3f}s"
+                    )
+                    break
             # Provider timestamps select a bounded search window only.
             # Every Yasser ayah boundary is recovered from its complete canonical
             # Hafs word sequence, with neighboring words guarding both edges.
@@ -491,9 +519,25 @@ def prepare_yasser_verse_files(
                     f"Yasser ayah {surah}:{number} extraction duration is implausible "
                     f"({actual_duration:.3f}s for a {expected_duration:.3f}s timestamp interval)."
                 )
+            if (
+                max_combined_seconds is not None
+                and cumulative_actual_duration + actual_duration > max_combined_seconds
+            ):
+                # CTC was needed to resolve this borderline ayah, but the
+                # complete decoded ayah does not fit. Defer it whole and stop;
+                # never align later ayahs or skip ahead.
+                destination.unlink(missing_ok=True)
+                print(
+                    f"[YASSER_PARTITION] defer_after_ctc surah={surah} ayah={number} "
+                    f"actual_prefix={cumulative_actual_duration:.3f}s "
+                    f"actual_next={actual_duration:.3f}s "
+                    f"hard_cap={max_combined_seconds:.3f}s"
+                )
+                break
             durations[number] = round(actual_duration, 3)
             processed_durations[str(number)] = round(actual_duration, 3)
             audio_files[str(number)] = str(destination)
+            cumulative_actual_duration += actual_duration
         return durations, processed_durations, audio_files, alignment_audio_files, alignment_offsets
     finally:
         # Keep the chapter file: the diagnostic manifest references it.
@@ -562,9 +606,10 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             if reciter == "yasser":
                 durations, yasser_processed, processed_audio_files, alignment_audio_files, alignment_offsets = prepare_yasser_verse_files(
                     surah, requested_verses, candidate_dir,
+                    max_combined_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
                 )
                 processed_durations = {int(key): value for key, value in yasser_processed.items()}
-                removed_edge_silence = {str(number): 0.0 for number in requested_verses}
+                removed_edge_silence = {str(number): 0.0 for number in processed_durations}
             else:
                 for verse in candidate["verses"]:
                     number = int(verse["ayah"])
@@ -585,10 +630,20 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                     removed_edge_silence[str(number)] = round(source_duration - processed_duration, 3)
                     processed_audio_files[str(number)] = str(processed_target)
 
+            # Yasser preparation returns only the contiguous prefix that
+            # passed its timestamp pre-screen and actual decoded-duration cap.
+            # Feed that prefix to the existing shared partitioner; Maher's
+            # complete candidate list and all shared partition rules stay intact.
+            partition_candidates = (
+                candidate["verses"][:len(processed_durations)]
+                if reciter == "yasser" else candidate["verses"]
+            )
             parts, remaining = partition_contiguous_ayahs(
-                candidate["verses"], processed_durations, MAX_SECONDS,
+                partition_candidates, processed_durations, MAX_SECONDS,
                 exceptional_single_ayah_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
             )
+            if reciter == "yasser":
+                remaining = candidate["verses"][len(processed_durations):]
             if not parts:
                 results.append({
                     "candidate_id": candidate["candidate_id"],
