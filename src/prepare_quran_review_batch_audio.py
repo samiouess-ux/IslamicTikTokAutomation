@@ -263,10 +263,11 @@ def resolve_yasser_ayah_ctc_boundaries(
     if not target:
         raise RuntimeError(f"Canonical Hafs text is missing for {surah}:{ayah}.")
 
-    # Three complete neighboring words on either side provide acoustic context
-    # without passing an entire chapter to ONNX. The target ayah stays whole.
-    preceding_context = preceding[-3:]
-    following_context = following[:3]
+    # Six complete neighboring words on either side provide stronger
+    # acoustic context for fast recitation and ayah-edge words, without passing
+    # an entire chapter to ONNX. The target ayah stays whole.
+    preceding_context = preceding[-6:]
+    following_context = following[:6]
     transcript_entries = preceding_context + target + following_context
     transcript = " ".join(token for _, token in transcript_entries)
     first_target_index = len(preceding_context) + 1
