@@ -494,18 +494,19 @@ def prepare_yasser_verse_files(
                 start, end = resolve_yasser_ayah_ctc_boundaries(
                     chapter_path, surah, number, start, end,
                 )
-            except RuntimeError as error:
-                # If at least one complete ayah is already prepared, an
-                # uncertain next-ayah boundary cannot safely establish that
-                # the complete ayah fits in the remaining hard-cap budget.
-                # Keep the verified contiguous prefix and defer this ayah
-                # plus the remaining suffix intact, regardless of whether
-                # the prefix is below or above the preferred 45-second target.
+            except Exception as error:
+                # CTC can fail closed with ValueError (for example, an
+                # unsupported transcript character), RuntimeError, or an
+                # inference/runtime exception. Once a complete contiguous
+                # prefix exists, any unresolved next boundary must defer this
+                # ayah and the remaining suffix intact rather than fail the
+                # whole batch or guess its duration.
                 if max_combined_seconds is not None and cumulative_actual_duration > 0.0:
                     print(
                         f"[YASSER_PARTITION] defer_unresolved_boundary surah={surah} ayah={number} "
                         f"actual_prefix={cumulative_actual_duration:.3f}s "
-                        f"hard_cap={max_combined_seconds:.3f}s reason={error}"
+                        f"hard_cap={max_combined_seconds:.3f}s "
+                        f"error_type={type(error).__name__} reason={error}"
                     )
                     break
                 raise
