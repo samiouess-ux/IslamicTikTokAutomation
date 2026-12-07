@@ -298,14 +298,17 @@ def resolve_yasser_ayah_59_2_ctc_boundaries(
         raise RuntimeError("CTC did not identify both 59:2 boundary words.")
 
     start = crop_start + float(first_target[1]) / 1000.0
-    end = crop_start + float(first_following[1]) / 1000.0
-    last_target_end = crop_start + float(last_target[2]) / 1000.0
-    if float(first_target[3]) < 0.60 or float(first_following[3]) < 0.60:
+    # End at the final word of 59:2, not at the start of 59:3. The next
+    # ayah is only a guard against overlap; its confidence must not decide
+    # whether the target ayah's own end boundary is trustworthy.
+    end = crop_start + float(last_target[2]) / 1000.0
+    following_start = crop_start + float(first_following[1]) / 1000.0
+    if float(first_target[3]) < 0.60 or float(last_target[3]) < 0.60:
         raise RuntimeError(
-            "CTC boundary confidence is below 0.60: "
-            f"start={float(first_target[3]):.3f} end={float(first_following[3]):.3f}"
+            "CTC target-boundary confidence is below 0.60: "
+            f"start={float(first_target[3]):.3f} end={float(last_target[3]):.3f}"
         )
-    if last_target_end >= end:
+    if end >= following_start:
         raise RuntimeError("The final word of 59:2 overlaps the first word of 59:3.")
     duration = end - start
     if start < 0 or duration < 20.0 or duration > 60.0 or end <= start:
@@ -316,7 +319,7 @@ def resolve_yasser_ayah_59_2_ctc_boundaries(
         f"official_start={official_start:.3f}s official_end={official_end:.3f}s "
         f"resolved_start={start:.3f}s resolved_end={end:.3f}s duration={duration:.3f}s "
         f"start_confidence={float(first_target[3]):.3f} "
-        f"end_confidence={float(first_following[3]):.3f}"
+        f"end_confidence={float(last_target[3]):.3f}"
     )
     return start, end
 
