@@ -275,8 +275,17 @@ def resolve_yasser_ayah_ctc_boundaries(
     last_preceding_index = len(preceding_context) if preceding_context else None
 
     chapter_duration = probe(chapter_path)
-    crop_start = max(0.0, official_start - 15.0)
-    crop_end = min(chapter_duration, official_end + 15.0)
+    official_duration = official_end - official_start
+    if official_duration <= 0 or official_duration > 90.0:
+        raise RuntimeError(
+            f"Yasser provider interval is outside the 90-second alignment window "
+            f"for {surah}:{ayah}: {official_duration:.3f}s."
+        )
+    # Keep the model input bounded to 90 seconds even for long ayahs. The
+    # 60-second video policy is applied later by the whole-ayah selector.
+    context_margin = min(15.0, max(0.5, (90.0 - official_duration) / 2.0))
+    crop_start = max(0.0, official_start - context_margin)
+    crop_end = min(chapter_duration, official_end + context_margin)
     if crop_end <= crop_start or crop_end - crop_start > 90.0:
         raise RuntimeError(
             f"Invalid Yasser CTC context crop for {surah}:{ayah}: "
@@ -343,7 +352,7 @@ def resolve_yasser_ayah_ctc_boundaries(
         previous_word_end = word_end
 
     duration = end - start
-    if start < 0 or duration < 0.5 or duration > 60.0 or end <= start:
+    if start < 0 or duration < 0.5 or duration > 90.0 or end <= start:
         raise RuntimeError(
             f"CTC-derived complete-ayah interval is implausible for {surah}:{ayah}: "
             f"{start:.3f}-{end:.3f}s."
