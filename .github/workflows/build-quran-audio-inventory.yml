@@ -442,7 +442,7 @@ jobs:
           retention-days: 7
 
       - name: Reserve Telegram delivery attempt before sending
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true)
+        if: github.ref_name != 'diagnostics/yasser-onnx-arabic-aligner' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true))
         run: |
           python src/quran_delivery_attempt.py reserve \
             --pending data/quran_delivery_pending.json \
@@ -569,7 +569,7 @@ jobs:
           git diff --cached --quiet || git commit -m "Record Telegram-confirmed Quran review delivery and clear reservation"
 
       - name: Sync confirmed Quran delivery history to active branch
-        if: steps.telegram_send.outcome == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true))
+        if: github.ref_name != 'diagnostics/yasser-onnx-arabic-aligner' && steps.telegram_send.outcome == 'success' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true))
         run: |
           git fetch origin "$GITHUB_REF_NAME"
           git -c rebase.autoStash=true rebase "origin/$GITHUB_REF_NAME"
