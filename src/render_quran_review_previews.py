@@ -9,8 +9,10 @@ import argparse
 import io
 import json
 import math
+import os
 import re
 import subprocess
+import tempfile
 import unicodedata
 import zipfile
 from datetime import datetime, timezone
@@ -905,14 +907,22 @@ def calculate_display_intervals_from_alignment(
     Returns None unless every canonical word is represented, timestamps are valid,
     and every display chunk is heard. No proportional or silence-based timing fallback.
     """
-    if not display_chunks or not aligned_words or not math.isfinite(audio_duration) or audio_duration <= 0:
+    def reject(reason: str):
+        print(f"[QURAN_ALIGNMENT] stage=validation result=rejected reason={reason}")
         return None
+
+    if not display_chunks:
+        return reject("no_display_chunks")
+    if not aligned_words:
+        return reject("no_aligned_word_events")
+    if not math.isfinite(audio_duration) or audio_duration <= 0:
+        return reject("invalid_audio_duration")
     ranges = []
     cursor = 1
     for chunk in display_chunks:
         count = int(chunk.get("word_count", 0))
         if count < 1:
-            return None
+            return reject("display_chunk_has_no_quran_words")
         ranges.append((cursor, cursor + count))
         cursor += count
     expected_words = set(range(1, cursor))
@@ -923,7 +933,7 @@ def calculate_display_intervals_from_alignment(
     duration_ms = audio_duration * 1000
     for item in aligned_words:
         if not isinstance(item, (list, tuple)) or len(item) < 4:
-            return None
+            return reject("malformed_aligned_word_event")
         try:
             word, start_ms, end_ms, confidence = int(item[0]), float(item[1]), float(item[2]), float(item[3])
         except (TypeError, ValueError):
@@ -932,16 +942,17 @@ def calculate_display_intervals_from_alignment(
                 or not math.isfinite(confidence) or confidence < minimum_confidence
                 or start_ms < 0 or end_ms <= start_ms or end_ms > duration_ms + 250
                 or start_ms < previous_start):
-            return None
+            return reject(f"invalid_word_event word={word} confidence={confidence:.3f} start_ms={start_ms:.1f} end_ms={end_ms:.1f}")
         previous_start = start_ms
         seen_words.add(word)
         word_sequence.append(word)
         chunk_index = next((i for i, (first, after) in enumerate(ranges) if first <= word < after), None)
         if chunk_index is None:
-            return None
+            return reject("aligned_word_not_mapped_to_display_chunk")
         events.append((chunk_index, start_ms / 1000.0))
     if seen_words != expected_words or not events or events[0][0] != 0:
-        return None
+        missing = sorted(expected_words - seen_words)
+        return reject(f"incomplete_word_coverage missing={missing[:12]} event_count={len(events)}")
 
     # Validate the heard canonical-word sequence, not just set coverage.
     # A repetition may jump back to an earlier word, but it must then replay
@@ -959,32 +970,32 @@ def calculate_display_intervals_from_alignment(
                 replay_next = None
                 replay_resume = None
             else:
-                return None
+                return reject(f"unexpected_repetition_sequence word={word} expected_next={expected_next} replay_next={replay_next} replay_resume={replay_resume}")
         elif word == expected_next:
             expected_next += 1
         elif word < expected_next:
             replay_next = word + 1
             replay_resume = expected_next
         else:
-            return None
+            return reject(f"canonical_word_order_jump word={word} expected_next={expected_next}")
     if expected_next != cursor or replay_next is not None:
-        return None
+        return reject(f"canonical_sequence_incomplete expected_next={expected_next} expected_end={cursor} replay_next={replay_next}")
 
     runs = []
     for chunk_index, timestamp in events:
         if runs and runs[-1][0] == chunk_index:
             continue
         if runs and timestamp <= runs[-1][1]:
-            return None
+            return reject("non_increasing_display_chunk_timestamps")
         runs.append((chunk_index, timestamp))
     if len({index for index, _ in runs}) != len(display_chunks):
-        return None
+        return reject(f"not_all_display_chunks_heard heard={len({index for index, _ in runs})} expected={len(display_chunks)}")
     intervals: dict[int, list[tuple[float, float]]] = {i: [] for i in range(len(display_chunks))}
     for i, (chunk_index, start_time) in enumerate(runs):
         end_time = runs[i + 1][1] if i + 1 < len(runs) else audio_duration
         start_time = 0.0 if i == 0 else start_time
         if end_time - start_time < 0.08:
-            return None
+            return reject(f"display_interval_too_short chunk={chunk_index} duration={end_time-start_time:.3f}")
         intervals[chunk_index].append((start_time, end_time))
     return intervals
 
@@ -999,19 +1010,23 @@ def align_ayah_display_intervals(
     verse: dict,
     display_chunks: list[dict],
     audio_duration: float,
+    context_audio_path: Path | None = None,
+    context_offset: float = 0.0,
 ) -> dict[int, list[tuple[float, float]]] | None:
-    """Use Quran-specific CTC alignment; repeated words remain repeated audio events."""
+    """Align Yasser against full-chapter audio with neighboring-ayah context."""
     global _QURAN_ALIGNER_MODEL
     try:
         from quran_word_align.align import Model, align_recording, letters, mushaf_words
         words = mushaf_words("hafs")
         canonical = words.get((surah_number, ayah_number))
         if not canonical:
+            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=canonical result=rejected reason=canonical_ayah_missing")
             return None
         source_tokens = [letters(token) for token in verse["arabic"].split()]
         source_tokens = [token for token in source_tokens if token]
         canonical_tokens = [letters(token) for _, token in canonical]
         if source_tokens != canonical_tokens:
+            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=canonical result=rejected reason=source_text_mismatch source_words={len(source_tokens)} canonical_words={len(canonical_tokens)}")
             return None
         cursor = 1
         for chunk in display_chunks:
@@ -1019,20 +1034,200 @@ def align_ayah_display_intervals(
             chunk["word_count"] = count
             cursor += count
         if cursor - 1 != len(canonical):
+            print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=chunk_map result=rejected reason=chunk_word_count_mismatch chunk_words={cursor-1} canonical_words={len(canonical)}")
             return None
+        # Separate Arabic CTC backend used only when Yasser is the selected reciter.
+        # Maher continues through the existing Quran-specific aligner unchanged.
+        if os.environ.get("ENABLE_ARABIC_CTC_ALIGNER") == "1":
+            try:
+                from arabic_ctc_aligner import align_audio
+                if context_audio_path is None or not context_audio_path.is_file() or context_offset < 0:
+                    raise RuntimeError("Contextual Arabic CTC alignment requires the original chapter audio and a valid ayah offset.")
+                # Keep inference bounded: use only nearby spoken words as anchors,
+                # never the whole chapter prefix. Yasser's own chapter recording
+                # determines every word timestamp; Maher's timings are not reused.
+                target_word_count = len(canonical)
+                next_ayah_number = ayah_number + 1
+                next_ayah_words = words.get((surah_number, next_ayah_number)) or []
+                previous_ayah_words = words.get((surah_number, ayah_number - 1)) or []
+                preceding_context = previous_ayah_words[-3:]
+                following_context = next_ayah_words[:3]
+                preceding_word_count = len(preceding_context)
+                context_tokens = (
+                    [token for _, token in preceding_context]
+                    + [token for _, token in canonical]
+                    + [token for _, token in following_context]
+                )
+                context_text = " ".join(context_tokens)
+                chapter_duration = audio_duration_seconds(context_audio_path)
+                crop_start = max(0.0, context_offset - 15.0)
+                context_end = min(
+                    chapter_duration,
+                    context_offset + audio_duration + (12.0 if following_context else 2.0),
+                )
+                if context_end <= context_offset + audio_duration * 0.95:
+                    raise RuntimeError("Short chapter context ends before the target ayah is fully represented.")
+                if context_end - crop_start > 90.0:
+                    crop_start = max(0.0, context_end - 90.0)
+                if context_offset < crop_start or context_end <= crop_start:
+                    raise RuntimeError("Target ayah falls outside the bounded chapter context.")
+                with tempfile.TemporaryDirectory(prefix="quran-ctc-short-context-") as temp_dir:
+                    context_crop = Path(temp_dir) / "chapter_context.wav"
+                    subprocess.run(
+                        [
+                            "ffmpeg", "-y", "-v", "error", "-i", str(context_audio_path),
+                            "-af", f"atrim=start={crop_start:.3f}:end={context_end:.3f},asetpts=PTS-STARTPTS",
+                            "-vn", "-ac", "1", "-ar", "16000",
+                            "-c:a", "pcm_s16le", str(context_crop),
+                        ],
+                        check=True, capture_output=True,
+                    )
+                    chapter_events = align_audio(context_crop, context_text)
+                target_events = []
+                next_ayah_first_event = None
+                ayah_offset_in_crop_ms = (context_offset - crop_start) * 1000.0
+                for event in chapter_events:
+                    local_word = int(event[0])
+                    if preceding_word_count < local_word <= preceding_word_count + target_word_count:
+                        target_events.append([
+                            local_word - preceding_word_count,
+                            float(event[1]) - ayah_offset_in_crop_ms,
+                            float(event[2]) - ayah_offset_in_crop_ms,
+                            float(event[3]),
+                        ])
+                    elif following_context and local_word == preceding_word_count + target_word_count + 1:
+                        next_ayah_first_event = event
+                next_anchor_log = (
+                    f" next_ayah={next_ayah_number} next_start_ms={float(next_ayah_first_event[1]):.1f}"
+                    f" next_confidence={float(next_ayah_first_event[3]):.3f}"
+                    if next_ayah_first_event else " next_ayah_anchor=missing"
+                )
+                print(
+                    f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                    f"stage=arabic_ctc_short_context result=completed "
+                    f"context_words_before={preceding_word_count} context_words_after={len(following_context)} crop_start={crop_start:.3f}s "
+                    f"preceding_words={preceding_word_count} target_events={len(target_events)} "
+                    f"context_end={context_end:.3f}s{next_anchor_log}"
+                )
+                ctc_intervals = calculate_display_intervals_from_alignment(
+                    display_chunks, target_events, audio_duration,
+                )
+                print(
+                    f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                    f"stage=arabic_ctc_short_context_final result={'accepted' if ctc_intervals is not None else 'rejected'}"
+                )
+                if ctc_intervals is not None:
+                    return ctc_intervals
+            except Exception as ctc_error:
+                print(
+                    f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                    f"stage=arabic_ctc_short_context result=rejected error_type={type(ctc_error).__name__} "
+                    f"error={str(ctc_error)[:400]}"
+                )
         if _QURAN_ALIGNER_MODEL is None:
             _QURAN_ALIGNER_MODEL = Model()
+        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=model result=started duration={audio_duration:.3f}s chunks={len(display_chunks)} canonical_words={len(canonical)}")
         result = align_recording(
             surah_number, audio_path, words, _QURAN_ALIGNER_MODEL,
             windows=[(ayah_number, 0.0, audio_duration)], margin=0.0,
         )
         aligned = result.get(ayah_number) or result.get(str(ayah_number))
-        return calculate_display_intervals_from_alignment(
+        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=original result=completed aligned_events={len(aligned or [])}")
+        original_intervals = calculate_display_intervals_from_alignment(
             display_chunks, aligned or [], audio_duration,
         )
-    except Exception:
-        # Alignment is optional for safe rendering. Failure keeps the complete
-        # canonical ayah on screen rather than guessing phrase timestamps.
+        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=original_final result={'accepted' if original_intervals is not None else 'rejected'}")
+        if context_audio_path is not None and context_audio_path.is_file() and context_offset >= 0:
+            # First align the original chapter recording, constrained to the exact
+            # Quran Foundation ayah window. The aligner still receives the preceding
+            # and following canonical words as context, but may not pull this ayah's
+            # words into a neighboring verse's audio.
+            chapter_result = align_recording(
+                surah_number, context_audio_path, words, _QURAN_ALIGNER_MODEL,
+                windows=[(ayah_number, context_offset, context_offset + audio_duration)],
+                margin=0.0,
+            )
+            chapter_aligned = chapter_result.get(ayah_number) or chapter_result.get(str(ayah_number)) or []
+            shifted = [
+                [
+                    event[0],
+                    float(event[1]) - context_offset * 1000,
+                    float(event[2]) - context_offset * 1000,
+                    event[3],
+                ]
+                for event in chapter_aligned
+            ]
+            print(
+                f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                f"stage=official_chapter_window result=completed margin=0.000s "
+                f"window_start={context_offset:.3f}s window_end={context_offset + audio_duration:.3f}s "
+                f"aligned_events={len(shifted)}"
+            )
+            chapter_intervals = calculate_display_intervals_from_alignment(
+                display_chunks, shifted, audio_duration,
+            )
+            print(
+                f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                f"stage=official_chapter_window_final result={'accepted' if chapter_intervals is not None else 'rejected'}"
+            )
+            if chapter_intervals is not None:
+                return chapter_intervals
+
+            # Secondary diagnostic only: bounded PCM crop with a one-second margin.
+            # Its timestamps are shifted back by the known provider offset; validation
+            # remains strict and this path can never override a rejected alignment.
+            context_padding = 2.0
+            window_start = max(0.0, context_offset - context_padding)
+            window_end = context_offset + audio_duration + context_padding
+            with tempfile.TemporaryDirectory(prefix="quran-ayah-align-") as temp_dir:
+                cropped_audio_path = Path(temp_dir) / "ayah_context.wav"
+                subprocess.run(
+                    [
+                        "ffmpeg", "-y", "-v", "error",
+                        "-ss", f"{window_start:.3f}",
+                        "-i", str(context_audio_path),
+                        "-t", f"{window_end - window_start:.3f}",
+                        "-vn", "-ac", "1", "-ar", "16000",
+                        "-c:a", "pcm_s16le", str(cropped_audio_path),
+                    ],
+                    check=True,
+                    capture_output=True,
+                )
+                local_ayah_start = context_offset - window_start
+                local_ayah_end = local_ayah_start + audio_duration
+                crop_result = align_recording(
+                    surah_number, cropped_audio_path, words, _QURAN_ALIGNER_MODEL,
+                    windows=[(ayah_number, local_ayah_start, local_ayah_end)],
+                    margin=1.0,
+                )
+                crop_aligned = crop_result.get(ayah_number) or crop_result.get(str(ayah_number)) or []
+                shifted_crop = [
+                    [
+                        event[0],
+                        float(event[1]) + (window_start - context_offset) * 1000,
+                        float(event[2]) + (window_start - context_offset) * 1000,
+                        event[3],
+                    ]
+                    for event in crop_aligned
+                ]
+                print(
+                    f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                    f"stage=cropped_context result=completed margin=1.000s crop_start={window_start:.3f}s "
+                    f"crop_end={window_end:.3f}s local_ayah_start={local_ayah_start:.3f}s "
+                    f"aligned_events={len(shifted_crop)}"
+                )
+            crop_intervals = calculate_display_intervals_from_alignment(
+                display_chunks, shifted_crop, audio_duration,
+            )
+            print(
+                f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} "
+                f"stage=cropped_context_final result={'accepted' if crop_intervals is not None else 'rejected'}"
+            )
+            return crop_intervals if crop_intervals is not None else original_intervals
+        return original_intervals
+    except Exception as exc:
+        # Keep safe full-ayah fallback, but preserve the exact diagnostic reason in CI logs.
+        print(f"[QURAN_ALIGNMENT] surah={surah_number} ayah={ayah_number} stage=exception result=rejected error_type={type(exc).__name__} error={str(exc)[:500]}")
         return None
 
 
@@ -1322,9 +1517,13 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             display_intervals = {0: [(0.0, ayah_audio_duration)]}
             synchronization_method = "single_complete_ayah"
             if len(display_chunks) > 1:
+                context_path_value = item.get("alignment_context_audio_files", {}).get(str(int(verse["ayah"])))
+                context_offset = float(item.get("alignment_context_offsets_seconds", {}).get(str(int(verse["ayah"])), 0.0))
                 display_intervals = align_ayah_display_intervals(
                     audio, surah_number, int(verse["ayah"]), verse_payload,
                     display_chunks, ayah_audio_duration,
+                    Path(context_path_value) if context_path_value else None,
+                    context_offset,
                 )
                 if display_intervals is not None:
                     synchronization_method = "quran_word_alignment"
