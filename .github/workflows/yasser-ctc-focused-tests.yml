@@ -1,4 +1,4 @@
-name: Yasser CTC focused unit tests
+name: Yasser alignment focused unit tests
 
 on:
   push:
@@ -7,6 +7,8 @@ on:
     paths:
       - "src/arabic_ctc_aligner.py"
       - "tests/test_arabic_ctc_aligner.py"
+      - "src/prepare_quran_review_batch_audio.py"
+      - "tests/test_prepare_quran_review_batch_audio.py"
       - ".github/workflows/yasser-ctc-focused-tests.yml"
   workflow_dispatch:
 
@@ -25,6 +27,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install focused test dependency
-        run: python -m pip install --disable-pip-version-check numpy
+        run: python -m pip install --disable-pip-version-check numpy remotezip requests
       - name: Run Arabic CTC unit tests only
         run: python -m unittest -v tests/test_arabic_ctc_aligner.py
