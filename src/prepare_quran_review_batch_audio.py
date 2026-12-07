@@ -244,39 +244,49 @@ def _resolve_yasser_reciter(payload: dict) -> dict:
     return matches[0]
 
 
-def resolve_yasser_ayah_59_2_ctc_boundaries(
-    chapter_path: Path, official_start: float, official_end: float,
+def resolve_yasser_ayah_ctc_boundaries(
+    chapter_path: Path, surah: int, ayah: int,
+    official_start: float, official_end: float,
 ) -> tuple[float, float]:
-    """Resolve 59:2 using a short crop around its official timestamps, not the full surah."""
+    """Resolve one complete Yasser ayah from chapter audio, with neighbor-word guards.
+
+    Provider timestamps are only a search window. The extracted audio boundaries
+    come from the first and last canonical Hafs words of the target ayah.
+    """
     from arabic_ctc_aligner import align_audio
     from quran_word_align.align import mushaf_words
 
-    words = mushaf_words("hafs")
-    preceding = words.get((59, 1)) or []
-    target = words.get((59, 2)) or []
-    following = words.get((59, 3)) or []
-    if not preceding or len(target) != 40 or not following:
-        raise RuntimeError("Canonical Hafs context for Surah 59:1-3 is incomplete.")
+    canonical = mushaf_words("hafs")
+    target = canonical.get((surah, ayah)) or []
+    preceding = canonical.get((surah, ayah - 1)) or []
+    following = canonical.get((surah, ayah + 1)) or []
+    if not target:
+        raise RuntimeError(f"Canonical Hafs text is missing for {surah}:{ayah}.")
 
-    # Keep the complete preceding and target ayahs plus the first word of the
-    # following ayah as alignment anchors. This avoids feeding a full chapter
-    # into ONNX while preserving the same neighboring-ayah boundary logic.
-    transcript_words = [token for _, token in preceding + target]
-    transcript_words.append(following[0][1])
-    transcript = " ".join(transcript_words)
+    # Three complete neighboring words on either side provide acoustic context
+    # without passing an entire chapter to ONNX. The target ayah stays whole.
+    preceding_context = preceding[-3:]
+    following_context = following[:3]
+    transcript_entries = preceding_context + target + following_context
+    transcript = " ".join(token for _, token in transcript_entries)
+    first_target_index = len(preceding_context) + 1
+    last_target_index = len(preceding_context) + len(target)
+    first_following_index = last_target_index + 1 if following_context else None
+    last_preceding_index = len(preceding_context) if preceding_context else None
 
     chapter_duration = probe(chapter_path)
     crop_start = max(0.0, official_start - 15.0)
     crop_end = min(chapter_duration, official_end + 15.0)
     if crop_end <= crop_start or crop_end - crop_start > 90.0:
         raise RuntimeError(
-            f"Invalid Yasser CTC context crop: {crop_start:.3f}-{crop_end:.3f}s."
+            f"Invalid Yasser CTC context crop for {surah}:{ayah}: "
+            f"{crop_start:.3f}-{crop_end:.3f}s."
         )
 
-    # align_audio receives only this short 16 kHz mono WAV. Its returned event
-    # times are crop-relative, so restore the chapter offset before extraction.
-    with tempfile.TemporaryDirectory(prefix="yasser-59-2-ctc-") as temp_dir:
-        context_path = Path(temp_dir) / "surah_059_ayah_002_context.wav"
+    # Only this bounded mono 16 kHz crop reaches ONNX. Restore chapter offsets
+    # before using any detected word boundary for extraction.
+    with tempfile.TemporaryDirectory(prefix=f"yasser-{surah}-{ayah}-ctc-") as temp_dir:
+        context_path = Path(temp_dir) / f"surah_{surah:03d}_ayah_{ayah:03d}_context.wav"
         subprocess.run([
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
             "-i", str(chapter_path),
@@ -289,40 +299,65 @@ def resolve_yasser_ayah_59_2_ctc_boundaries(
         ], check=True)
         events = align_audio(context_path, transcript)
 
-    first_target_index = len(preceding) + 1
-    first_following_index = len(preceding) + len(target) + 1
-    first_target = next((e for e in events if int(e[0]) == first_target_index), None)
-    first_following = next((e for e in events if int(e[0]) == first_following_index), None)
-    last_target = next((e for e in events if int(e[0]) == first_following_index - 1), None)
-    if not first_target or not first_following or not last_target:
-        raise RuntimeError("CTC did not identify both 59:2 boundary words.")
+    by_index = {int(event[0]): event for event in events}
+    expected_target_indices = set(range(first_target_index, last_target_index + 1))
+    if not expected_target_indices.issubset(by_index):
+        missing = sorted(expected_target_indices - set(by_index))
+        raise RuntimeError(
+            f"CTC did not align every word of {surah}:{ayah}; missing={missing[:8]}."
+        )
+    first_target = by_index[first_target_index]
+    last_target = by_index[last_target_index]
+    first_following = by_index.get(first_following_index) if first_following_index else None
+    last_preceding = by_index.get(last_preceding_index) if last_preceding_index else None
 
     start = crop_start + float(first_target[1]) / 1000.0
-    # End at the final word of 59:2, not at the start of 59:3. The next
-    # ayah is only a guard against overlap; its confidence must not decide
-    # whether the target ayah's own end boundary is trustworthy.
     end = crop_start + float(last_target[2]) / 1000.0
-    following_start = crop_start + float(first_following[1]) / 1000.0
-    if float(first_target[3]) < 0.60 or float(last_target[3]) < 0.60:
+    previous_end = (
+        crop_start + float(last_preceding[2]) / 1000.0
+        if last_preceding is not None else None
+    )
+    following_start = (
+        crop_start + float(first_following[1]) / 1000.0
+        if first_following is not None else None
+    )
+
+    start_confidence = float(first_target[3])
+    end_confidence = float(last_target[3])
+    if start_confidence < 0.60 or end_confidence < 0.60:
         raise RuntimeError(
-            "CTC target-boundary confidence is below 0.60: "
-            f"start={float(first_target[3]):.3f} end={float(last_target[3]):.3f}"
+            f"CTC target-boundary confidence for {surah}:{ayah} is below 0.60: "
+            f"start={start_confidence:.3f} end={end_confidence:.3f}."
         )
-    if end >= following_start:
-        raise RuntimeError("The final word of 59:2 overlaps the first word of 59:3.")
+    if previous_end is not None and previous_end > start:
+        raise RuntimeError(f"CTC start of {surah}:{ayah} overlaps the preceding ayah.")
+    if following_start is not None and end >= following_start:
+        raise RuntimeError(f"CTC end of {surah}:{ayah} overlaps the following ayah.")
+
+    target_events = [by_index[index] for index in sorted(expected_target_indices)]
+    previous_word_end = -1.0
+    for event in target_events:
+        word_start, word_end = float(event[1]), float(event[2])
+        if word_start < previous_word_end or word_end <= word_start:
+            raise RuntimeError(f"CTC word order/timing is invalid inside {surah}:{ayah}.")
+        previous_word_end = word_end
+
     duration = end - start
-    if start < 0 or duration < 20.0 or duration > 60.0 or end <= start:
-        raise RuntimeError(f"CTC-derived 59:2 interval is implausible: {start:.3f}-{end:.3f}s.")
+    if start < 0 or duration < 0.5 or duration > 60.0 or end <= start:
+        raise RuntimeError(
+            f"CTC-derived complete-ayah interval is implausible for {surah}:{ayah}: "
+            f"{start:.3f}-{end:.3f}s."
+        )
     print(
-        "[YASSER_BOUNDARY] surah=59 ayah=2 method=short_crop_ctc_with_neighbor_ayahs "
+        f"[YASSER_BOUNDARY] surah={surah} ayah={ayah} "
+        "method=short_crop_ctc_with_neighbor_words "
         f"crop_start={crop_start:.3f}s crop_end={crop_end:.3f}s "
         f"official_start={official_start:.3f}s official_end={official_end:.3f}s "
         f"resolved_start={start:.3f}s resolved_end={end:.3f}s duration={duration:.3f}s "
-        f"start_confidence={float(first_target[3]):.3f} "
-        f"end_confidence={float(last_target[3]):.3f}"
+        f"target_words={len(target)} start_confidence={start_confidence:.3f} "
+        f"end_confidence={end_confidence:.3f}"
     )
     return start, end
-
 
 def prepare_yasser_verse_files(
     surah: int, verse_numbers: list[int], candidate_dir: Path,
@@ -414,13 +449,12 @@ def prepare_yasser_verse_files(
         chapter_duration = probe(chapter_path)
         for number in verse_numbers:
             start, end = intervals[number]
-            if surah == 59 and number == 2:
-                # Diagnostic-only correction: provider timestamps for this Yasser
-                # recording start inside the opening words. Resolve both edges from
-                # a short chapter crop using canonical Hafs context for ayahs 1-3.
-                start, end = resolve_yasser_ayah_59_2_ctc_boundaries(
-                    chapter_path, start, end,
-                )
+            # Provider timestamps select a bounded search window only.
+            # Every Yasser ayah boundary is recovered from its complete canonical
+            # Hafs word sequence, with neighboring words guarding both edges.
+            start, end = resolve_yasser_ayah_ctc_boundaries(
+                chapter_path, surah, number, start, end,
+            )
             destination = output_dir / f"{surah:03d}_{number:03d}.mp3"
             subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
