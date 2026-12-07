@@ -89,6 +89,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.object(module.requests, "Session", return_value=FakeSession()),
                 patch.object(module.subprocess, "run", side_effect=fake_ffmpeg),
                 patch.object(module, "probe", return_value=5.0),
+                patch.object(module, "resolve_yasser_ayah_ctc_boundaries", side_effect=[(0.0, 5.0), (5.0, 10.0)]),
             ):
                 durations, processed, files, alignment_files, alignment_offsets = module.prepare_yasser_verse_files(
                     12, [1, 2], root / "candidate",
