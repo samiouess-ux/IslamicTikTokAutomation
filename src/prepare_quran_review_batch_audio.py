@@ -469,6 +469,20 @@ def prepare_yasser_verse_files(
         alignment_audio_files: dict[str, str] = {}
         alignment_offsets: dict[str, float] = {}
         chapter_duration = probe(chapter_path)
+        for number, (interval_start, interval_end) in intervals.items():
+            interval_duration = interval_end - interval_start
+            if (
+                interval_start < 0
+                or interval_end > chapter_duration + 0.25
+                or interval_duration < 0.5
+                or interval_duration > 90.0
+            ):
+                raise RuntimeError(
+                    f"Yasser official ayah interval is outside the downloaded chapter "
+                    f"or implausible for {surah}:{number}: "
+                    f"{interval_start:.3f}-{interval_end:.3f}s "
+                    f"(chapter={chapter_duration:.3f}s)."
+                )
         cumulative_actual_duration = 0.0
         for number in verse_numbers:
             start, end = intervals[number]
@@ -487,29 +501,27 @@ def prepare_yasser_verse_files(
                         f"hard_cap={max_combined_seconds:.3f}s"
                     )
                     break
-            # Provider timestamps select a bounded search window only.
-            # Every Yasser ayah boundary is recovered from its complete canonical
-            # Hafs word sequence, with neighboring words guarding both edges.
+            # Prefer Yasser's own word-level CTC boundaries. If CTC cannot
+            # resolve this ayah, fall back only to the Quran Foundation's
+            # official per-ayah interval after validating it against the
+            # downloaded chapter and the decoded extraction duration below.
+            # The renderer independently falls back to showing the whole ayah
+            # when word-level display timing cannot be verified.
             try:
                 start, end = resolve_yasser_ayah_ctc_boundaries(
                     chapter_path, surah, number, start, end,
                 )
+                boundary_method = "ctc"
             except Exception as error:
-                # CTC can fail closed with ValueError (for example, an
-                # unsupported transcript character), RuntimeError, or an
-                # inference/runtime exception. Once a complete contiguous
-                # prefix exists, any unresolved next boundary must defer this
-                # ayah and the remaining suffix intact rather than fail the
-                # whole batch or guess its duration.
-                if max_combined_seconds is not None and cumulative_actual_duration > 0.0:
-                    print(
-                        f"[YASSER_PARTITION] defer_unresolved_boundary surah={surah} ayah={number} "
-                        f"actual_prefix={cumulative_actual_duration:.3f}s "
-                        f"hard_cap={max_combined_seconds:.3f}s "
-                        f"error_type={type(error).__name__} reason={error}"
-                    )
-                    break
-                raise
+                start, end = intervals[number]
+                boundary_method = "official_provider_ayah_interval"
+                print(
+                    f"[YASSER_BOUNDARY] surah={surah} ayah={number} "
+                    f"method={boundary_method} "
+                    f"start={start:.3f}s end={end:.3f}s "
+                    f"ctc_error_type={type(error).__name__} "
+                    f"ctc_error={str(error)[:300]}"
+                )
             destination = output_dir / f"{surah:03d}_{number:03d}.mp3"
             subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
