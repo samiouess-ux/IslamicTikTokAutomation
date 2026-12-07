@@ -489,9 +489,24 @@ def prepare_yasser_verse_files(
             # Provider timestamps select a bounded search window only.
             # Every Yasser ayah boundary is recovered from its complete canonical
             # Hafs word sequence, with neighboring words guarding both edges.
-            start, end = resolve_yasser_ayah_ctc_boundaries(
-                chapter_path, surah, number, start, end,
-            )
+            try:
+                start, end = resolve_yasser_ayah_ctc_boundaries(
+                    chapter_path, surah, number, start, end,
+                )
+            except RuntimeError as error:
+                # Once the already-prepared prefix is beyond the preferred
+                # 45-second target, an uncertain next-ayah boundary cannot
+                # safely be used to prove that the complete ayah fits under
+                # the 60-second hard cap. Defer that ayah and the remaining
+                # suffix intact rather than failing the entire candidate.
+                if max_combined_seconds is not None and cumulative_actual_duration > 45.0:
+                    print(
+                        f"[YASSER_PARTITION] defer_unresolved_boundary surah={surah} ayah={number} "
+                        f"actual_prefix={cumulative_actual_duration:.3f}s "
+                        f"hard_cap={max_combined_seconds:.3f}s reason={error}"
+                    )
+                    break
+                raise
             destination = output_dir / f"{surah:03d}_{number:03d}.mp3"
             subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
