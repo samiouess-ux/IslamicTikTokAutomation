@@ -572,7 +572,14 @@
     "82:7",
     "82:8",
     "82:9",
-    "107:1"
+    "107:1",
+    "36:1",
+    "36:2",
+    "36:3",
+    "36:4",
+    "36:5",
+    "36:6",
+    "36:7"
   ],
   "deliveries": [
     {
@@ -2894,6 +2901,31 @@
       ],
       "selected_reciter": "Yasser Al-Dosari",
       "delivered_at_utc": "2026-12-07T09:48:51.737068+00:00"
+    },
+    {
+      "candidate_id": "quran_s036_001_083_part_001",
+      "surah_number": 36,
+      "selected_verses": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "ayah_references": [
+        "36:1",
+        "36:2",
+        "36:3",
+        "36:4",
+        "36:5",
+        "36:6",
+        "36:7"
+      ],
+      "selected_reciter": "Maher Al-Muaiqly",
+      "delivered_at_utc": "2026-12-07T11:13:13.407457+00:00",
+      "reconciliation_note": "User confirmed receiving this Maher video in the original Telegram chat at approximately 12:13 Africa/Tunis on 2026-12-07. Telegram message ID was not available; delivery was reconciled from the user's confirmation."
     }
   ]
 }
