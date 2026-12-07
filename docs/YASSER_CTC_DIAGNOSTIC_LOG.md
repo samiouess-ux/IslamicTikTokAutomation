@@ -4,10 +4,12 @@
 
 - Repository: `samiouess-ux/IslamicTikTokAutomation`
 - Active branch: `diagnostics/yasser-onnx-arabic-aligner`
-- Current branch head before this documentation update: `e1777eda4dd08682b1e17aa0b3dfaea6c8e9fe89`
+- Follow-up diagnostic fix commit: `84db233f41e72579572d780fa15ad8cd0c92fb08`
+- Diagnostic Telegram-guard completion commit: `e9f8bd5f6aa8ec99c9a2f18d078c0b02600f2a69`
+- Isolated regression workflow commits: `ca2bacea25b0ae73a3e0736a850c1a863812f06e`, `d9f05ea8fc9f9733cf3b2beceda29ede876e676b`
 - Test implementation commit: `dcbd762cb203690c41c7c92f858a9e051df33495`
 - Isolated test workflow commit: `e1777eda4dd08682b1e17aa0b3dfaea6c8e9fe89`
-- Test run: [GitHub Actions run 47773706113](https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/47773706113) — completed successfully; all four tests passed:
+- CTC test run: [GitHub Actions run 47773706113](https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/47773706113) — completed successfully; all four tests passed:
   - `test_viterbi_maps_two_words_and_separator`
   - `test_repeated_character_requires_blank_transition`
   - `test_quranic_small_waw_and_alif_wasla_are_normalized_for_model_only`
@@ -19,6 +21,6 @@
 - Review-only end-to-end run #828 (`47766703450`) completed and the user reviewed the preview. That run demonstrated the verified 59:2 prefix and safely deferred 59:3 when its boundary confidence was below threshold; it does not prove every ayah has been end-to-end validated.
 - No manual per-surah test campaign is required to claim the implementation is generic. The focused tests cover the CTC algorithm and normalization; strict runtime checks and the complete-ayah fallback remain the safety net for unseen Quran text/audio cases.
 - No production branch, `main`, Maher path, shared partition function, Cron, Telegram bot/secrets/delivery, or TikTok publishing was changed or invoked during this review.
-- Edge-case fix on this diagnostic branch: any CTC boundary exception (including ValueError from an unsupported model transcript token) now defers the unresolved ayah and suffix when a verified contiguous prefix already exists; with no verified prefix, the error still fails closed. A focused regression test covers the ValueError-after-prefix case.
-- Workflow safety fix: Telegram reservation, send, delivery-history, sync, and failure-notification steps now explicitly exclude this diagnostic branch, including manual workflow_dispatch. Push-triggered diagnostic runs remain render/artifact-only.
+- Edge-case fix on this diagnostic branch: any CTC boundary exception (including ValueError from an unsupported model transcript token) now defers the unresolved ayah and suffix when a verified contiguous prefix already exists; with no verified prefix, the error still fails closed. The focused regression passed in [GitHub Actions run 47780250440](https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/47780250440): `test_defers_next_ayah_when_ctc_raises_value_error_after_verified_prefix` (1/1), alongside the four CTC tests (4/4).
+- Workflow safety fix: Telegram reservation, send, delivery-history, sync, and failure-notification steps now explicitly exclude this diagnostic branch, including manual workflow_dispatch. The current workflow file was rechecked: all six Telegram-related conditions include the diagnostic-branch exclusion. Push-triggered diagnostic runs remain render/artifact-only.
 - These changes are isolated to the diagnostic branch. A push will trigger its configured diagnostic validation/render workflow; no manual Telegram dispatch is required.
