@@ -7,7 +7,7 @@ concurrency:
 
 on:
   push:
-    branches: [feature/telegram-review-notifications, feature/cron-yasser-auto-rotation]
+    branches: [feature/telegram-review-notifications, feature/cron-yasser-auto-rotation, feature/yasser-ctc-integration]
     paths:
       - "src/build_official_audio_inventory.py"
       - "tests/test_build_official_audio_inventory.py"
@@ -28,6 +28,8 @@ on:
       - "tests/test_quran_visual_history.py"
       - "tests/test_quran_social_caption.py"
       - "src/render_quran_review_previews.py"
+      - "src/arabic_ctc_aligner.py"
+      - "tests/test_arabic_ctc_aligner.py"
       - "references/approved_quran_design.png"
       - "data/background_photos_manifest.json"
       - "assets/background_photos/**"
@@ -199,6 +201,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_build_quran_*catalog.py' -v
           python -m unittest discover -s tests -p 'test_build_quran_review_batch.py' -v
           python -m unittest discover -s tests -p 'test_build_quran_tunisian_day_status.py' -v
+          python -m unittest discover -s tests -p 'test_arabic_ctc_aligner.py' -v
           python -m unittest discover -s tests -p 'test_prepare_quran_review_batch_audio.py' -v
           python -m unittest discover -s tests -p 'test_build_quran_draft_manifests.py' -v
           python -m unittest discover -s tests -p 'test_render_quran_review_previews.py' -v
@@ -315,6 +318,14 @@ jobs:
           PY
       - name: Render distinct-surah 9:16 review-only video previews
         run: |
+          selected_reciter="$(python -c 'import json; print(json.load(open("output/quran_batch_audio_report.json", encoding="utf-8")).get("selected_reciter", ""))')"
+          if printf '%s' "$selected_reciter" | grep -Eiq 'yasser|yasir|yaser'; then
+            export ENABLE_ARABIC_CTC_ALIGNER=1
+            echo "Yasser selected: use his own recitation for word-level CTC alignment."
+          else
+            export ENABLE_ARABIC_CTC_ALIGNER=0
+            echo "Maher selected: keep the existing Quran-specific alignment path unchanged."
+          fi
           python src/render_quran_review_previews.py \
             --batch output/quran_review_batch.json \
             --audio-report output/quran_batch_audio_report.json \
