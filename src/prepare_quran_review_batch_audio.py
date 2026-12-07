@@ -494,12 +494,13 @@ def prepare_yasser_verse_files(
                     chapter_path, surah, number, start, end,
                 )
             except RuntimeError as error:
-                # Once the already-prepared prefix is beyond the preferred
-                # 45-second target, an uncertain next-ayah boundary cannot
-                # safely be used to prove that the complete ayah fits under
-                # the 60-second hard cap. Defer that ayah and the remaining
-                # suffix intact rather than failing the entire candidate.
-                if max_combined_seconds is not None and cumulative_actual_duration > 45.0:
+                # If at least one complete ayah is already prepared, an
+                # uncertain next-ayah boundary cannot safely establish that
+                # the complete ayah fits in the remaining hard-cap budget.
+                # Keep the verified contiguous prefix and defer this ayah
+                # plus the remaining suffix intact, regardless of whether
+                # the prefix is below or above the preferred 45-second target.
+                if max_combined_seconds is not None and cumulative_actual_duration > 0.0:
                     print(
                         f"[YASSER_PARTITION] defer_unresolved_boundary surah={surah} ayah={number} "
                         f"actual_prefix={cumulative_actual_duration:.3f}s "
