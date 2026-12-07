@@ -244,10 +244,147 @@ def _resolve_yasser_reciter(payload: dict) -> dict:
     return matches[0]
 
 
+def resolve_yasser_ayah_ctc_boundaries(
+    chapter_path: Path, surah: int, ayah: int,
+    official_start: float, official_end: float,
+) -> tuple[float, float]:
+    """Resolve one complete Yasser ayah from chapter audio, with neighbor-word guards.
+
+    Provider timestamps are only a search window. The extracted audio boundaries
+    come from the first and last canonical Hafs words of the target ayah.
+    """
+    from arabic_ctc_aligner import align_audio
+    from quran_word_align.align import mushaf_words
+
+    canonical = mushaf_words("hafs")
+    target = canonical.get((surah, ayah)) or []
+    preceding = canonical.get((surah, ayah - 1)) or []
+    following = canonical.get((surah, ayah + 1)) or []
+    if not target:
+        raise RuntimeError(f"Canonical Hafs text is missing for {surah}:{ayah}.")
+
+    # Six complete neighboring words on either side provide stronger
+    # acoustic context for fast recitation and ayah-edge words, without passing
+    # an entire chapter to ONNX. The target ayah stays whole.
+    preceding_context = preceding[-6:]
+    following_context = following[:6]
+    transcript_entries = preceding_context + target + following_context
+    transcript = " ".join(token for _, token in transcript_entries)
+    first_target_index = len(preceding_context) + 1
+    last_target_index = len(preceding_context) + len(target)
+    first_following_index = last_target_index + 1 if following_context else None
+    last_preceding_index = len(preceding_context) if preceding_context else None
+
+    chapter_duration = probe(chapter_path)
+    official_duration = official_end - official_start
+    if official_duration <= 0 or official_duration > 90.0:
+        raise RuntimeError(
+            f"Yasser provider interval is outside the 90-second alignment window "
+            f"for {surah}:{ayah}: {official_duration:.3f}s."
+        )
+    # Keep the model input bounded to 90 seconds even for long ayahs. The
+    # 60-second video policy is applied later by the whole-ayah selector.
+    context_margin = min(15.0, max(0.5, (90.0 - official_duration) / 2.0))
+    crop_start = max(0.0, official_start - context_margin)
+    crop_end = min(chapter_duration, official_end + context_margin)
+    if crop_end <= crop_start or crop_end - crop_start > 90.0:
+        raise RuntimeError(
+            f"Invalid Yasser CTC context crop for {surah}:{ayah}: "
+            f"{crop_start:.3f}-{crop_end:.3f}s."
+        )
+
+    # Only this bounded mono 16 kHz crop reaches ONNX. Restore chapter offsets
+    # before using any detected word boundary for extraction.
+    with tempfile.TemporaryDirectory(prefix=f"yasser-{surah}-{ayah}-ctc-") as temp_dir:
+        context_path = Path(temp_dir) / f"surah_{surah:03d}_ayah_{ayah:03d}_context.wav"
+        subprocess.run([
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-i", str(chapter_path),
+            "-af", (
+                f"atrim=start={crop_start:.3f}:end={crop_end:.3f},"
+                "asetpts=PTS-STARTPTS"
+            ),
+            "-map", "0:a:0", "-ac", "1", "-ar", "16000",
+            "-c:a", "pcm_s16le", str(context_path),
+        ], check=True)
+        events = align_audio(context_path, transcript)
+
+    by_index = {int(event[0]): event for event in events}
+    expected_target_indices = set(range(first_target_index, last_target_index + 1))
+    if not expected_target_indices.issubset(by_index):
+        missing = sorted(expected_target_indices - set(by_index))
+        raise RuntimeError(
+            f"CTC did not align every word of {surah}:{ayah}; missing={missing[:8]}."
+        )
+    first_target = by_index[first_target_index]
+    last_target = by_index[last_target_index]
+    first_following = by_index.get(first_following_index) if first_following_index else None
+    last_preceding = by_index.get(last_preceding_index) if last_preceding_index else None
+
+    start = crop_start + float(first_target[1]) / 1000.0
+    end = crop_start + float(last_target[2]) / 1000.0
+    previous_end = (
+        crop_start + float(last_preceding[2]) / 1000.0
+        if last_preceding is not None else None
+    )
+    following_start = (
+        crop_start + float(first_following[1]) / 1000.0
+        if first_following is not None else None
+    )
+
+    start_confidence = float(first_target[3])
+    end_confidence = float(last_target[3])
+    if start_confidence < 0.60 or end_confidence < 0.60:
+        raise RuntimeError(
+            f"CTC target-boundary confidence for {surah}:{ayah} is below 0.60: "
+            f"start={start_confidence:.3f} end={end_confidence:.3f}."
+        )
+    if previous_end is not None and previous_end > start:
+        raise RuntimeError(f"CTC start of {surah}:{ayah} overlaps the preceding ayah.")
+    if following_start is not None and end >= following_start:
+        raise RuntimeError(f"CTC end of {surah}:{ayah} overlaps the following ayah.")
+
+    target_events = [by_index[index] for index in sorted(expected_target_indices)]
+    previous_word_end = -1.0
+    for event in target_events:
+        word_start, word_end = float(event[1]), float(event[2])
+        if word_start < previous_word_end or word_end <= word_start:
+            raise RuntimeError(f"CTC word order/timing is invalid inside {surah}:{ayah}.")
+        previous_word_end = word_end
+
+    duration = end - start
+    if start < 0 or duration < 0.5 or duration > 90.0 or end <= start:
+        raise RuntimeError(
+            f"CTC-derived complete-ayah interval is implausible for {surah}:{ayah}: "
+            f"{start:.3f}-{end:.3f}s."
+        )
+    print(
+        f"[YASSER_BOUNDARY] surah={surah} ayah={ayah} "
+        "method=short_crop_ctc_with_neighbor_words "
+        f"crop_start={crop_start:.3f}s crop_end={crop_end:.3f}s "
+        f"official_start={official_start:.3f}s official_end={official_end:.3f}s "
+        f"resolved_start={start:.3f}s resolved_end={end:.3f}s duration={duration:.3f}s "
+        f"target_words={len(target)} start_confidence={start_confidence:.3f} "
+        f"end_confidence={end_confidence:.3f}"
+    )
+    return start, end
+
 def prepare_yasser_verse_files(
     surah: int, verse_numbers: list[int], candidate_dir: Path,
-) -> tuple[dict[int, float], dict[str, float], dict[str, str]]:
-    """Download one temporary chapter and extract exact timestamped whole-ayah files."""
+    max_combined_seconds: float | None = None,
+    overflow_estimate_tolerance_seconds: float = 1.5,
+) -> tuple[dict[int, float], dict[str, float], dict[str, str], dict[str, str], dict[str, float]]:
+    """Prepare a contiguous Yasser prefix, aligning only ayahs that may fit intact.
+
+    Quran Foundation timestamps are used only as a cheap pre-screen. CTC still
+    determines every extracted boundary, and decoded MP3 durations enforce the
+    hard combined-video cap. Maher's preparation and the shared ayah partitioner
+    are deliberately unchanged.
+    """
+    if max_combined_seconds is not None and max_combined_seconds <= 0:
+        raise ValueError("max_combined_seconds must be positive.")
+    if overflow_estimate_tolerance_seconds < 0:
+        raise ValueError("overflow_estimate_tolerance_seconds cannot be negative.")
     client_id = os.environ.get("QF_CLIENT_ID", "").strip()
     client_secret = os.environ.get("QF_CLIENT_SECRET", "").strip()
     if not client_id or not client_secret:
@@ -256,6 +393,8 @@ def prepare_yasser_verse_files(
     chapter_path = candidate_dir / "temporary_yasser_chapter.mp3"
     output_dir = candidate_dir / "yasser_ayahs"
     output_dir.mkdir(parents=True, exist_ok=True)
+    alignment_dir = candidate_dir / "yasser_alignment_context"
+    alignment_dir.mkdir(parents=True, exist_ok=True)
     intervals: dict[int, tuple[float, float]] = {}
     try:
         with requests.Session() as session:
@@ -327,8 +466,50 @@ def prepare_yasser_verse_files(
         durations: dict[int, float] = {}
         processed_durations: dict[str, float] = {}
         audio_files: dict[str, str] = {}
+        alignment_audio_files: dict[str, str] = {}
+        alignment_offsets: dict[str, float] = {}
+        chapter_duration = probe(chapter_path)
+        cumulative_actual_duration = 0.0
         for number in verse_numbers:
             start, end = intervals[number]
+            estimated_duration = end - start
+            if max_combined_seconds is not None:
+                remaining_budget = max_combined_seconds - cumulative_actual_duration
+                # Avoid an expensive CTC pass when the official interval is
+                # clearly too long to fit. A small tolerance avoids deferring
+                # borderline ayahs on timestamp rounding alone. This estimate
+                # never becomes an audio cut boundary.
+                if estimated_duration > remaining_budget + overflow_estimate_tolerance_seconds:
+                    print(
+                        f"[YASSER_PARTITION] defer_before_ctc surah={surah} ayah={number} "
+                        f"actual_prefix={cumulative_actual_duration:.3f}s "
+                        f"estimated_next={estimated_duration:.3f}s "
+                        f"hard_cap={max_combined_seconds:.3f}s"
+                    )
+                    break
+            # Provider timestamps select a bounded search window only.
+            # Every Yasser ayah boundary is recovered from its complete canonical
+            # Hafs word sequence, with neighboring words guarding both edges.
+            try:
+                start, end = resolve_yasser_ayah_ctc_boundaries(
+                    chapter_path, surah, number, start, end,
+                )
+            except Exception as error:
+                # CTC can fail closed with ValueError (for example, an
+                # unsupported transcript character), RuntimeError, or an
+                # inference/runtime exception. Once a complete contiguous
+                # prefix exists, any unresolved next boundary must defer this
+                # ayah and the remaining suffix intact rather than fail the
+                # whole batch or guess its duration.
+                if max_combined_seconds is not None and cumulative_actual_duration > 0.0:
+                    print(
+                        f"[YASSER_PARTITION] defer_unresolved_boundary surah={surah} ayah={number} "
+                        f"actual_prefix={cumulative_actual_duration:.3f}s "
+                        f"hard_cap={max_combined_seconds:.3f}s "
+                        f"error_type={type(error).__name__} reason={error}"
+                    )
+                    break
+                raise
             destination = output_dir / f"{surah:03d}_{number:03d}.mp3"
             subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
@@ -338,6 +519,10 @@ def prepare_yasser_verse_files(
                 str(destination),
             ], check=True)
             actual_duration = probe(destination)
+            # Retain the original full chapter for contextual alignment.
+            # Video audio remains the exact ayah extract.
+            alignment_audio_files[str(number)] = str(chapter_path)
+            alignment_offsets[str(number)] = round(start, 3)
             expected_duration = end - start
             # Quran Foundation timestamps describe verse boundaries, not a
             # promise that the MP3's decoded duration equals that interval exactly.
@@ -352,12 +537,29 @@ def prepare_yasser_verse_files(
                     f"Yasser ayah {surah}:{number} extraction duration is implausible "
                     f"({actual_duration:.3f}s for a {expected_duration:.3f}s timestamp interval)."
                 )
+            if (
+                max_combined_seconds is not None
+                and cumulative_actual_duration + actual_duration > max_combined_seconds
+            ):
+                # CTC was needed to resolve this borderline ayah, but the
+                # complete decoded ayah does not fit. Defer it whole and stop;
+                # never align later ayahs or skip ahead.
+                destination.unlink(missing_ok=True)
+                print(
+                    f"[YASSER_PARTITION] defer_after_ctc surah={surah} ayah={number} "
+                    f"actual_prefix={cumulative_actual_duration:.3f}s "
+                    f"actual_next={actual_duration:.3f}s "
+                    f"hard_cap={max_combined_seconds:.3f}s"
+                )
+                break
             durations[number] = round(actual_duration, 3)
             processed_durations[str(number)] = round(actual_duration, 3)
             audio_files[str(number)] = str(destination)
-        return durations, processed_durations, audio_files
+            cumulative_actual_duration += actual_duration
+        return durations, processed_durations, audio_files, alignment_audio_files, alignment_offsets
     finally:
-        chapter_path.unlink(missing_ok=True)
+        # Keep the chapter file: the render manifest references it.
+        pass
 
 
 def select_auto_reciter(history_path: Path) -> str:
@@ -414,15 +616,18 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             processed_durations = {}
             removed_edge_silence = {}
             processed_audio_files = {}
+            alignment_audio_files = {}
+            alignment_offsets = {}
 
             # Prepare complete per-ayah files first; the renderer consumes these
             # exact files so scene boundaries remain synchronized to each ayah.
             if reciter == "yasser":
-                durations, yasser_processed, processed_audio_files = prepare_yasser_verse_files(
+                durations, yasser_processed, processed_audio_files, alignment_audio_files, alignment_offsets = prepare_yasser_verse_files(
                     surah, requested_verses, candidate_dir,
+                    max_combined_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
                 )
                 processed_durations = {int(key): value for key, value in yasser_processed.items()}
-                removed_edge_silence = {str(number): 0.0 for number in requested_verses}
+                removed_edge_silence = {str(number): 0.0 for number in processed_durations}
             else:
                 for verse in candidate["verses"]:
                     number = int(verse["ayah"])
@@ -443,10 +648,20 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                     removed_edge_silence[str(number)] = round(source_duration - processed_duration, 3)
                     processed_audio_files[str(number)] = str(processed_target)
 
+            # Yasser preparation returns only the contiguous prefix that
+            # passed its timestamp pre-screen and actual decoded-duration cap.
+            # Feed that prefix to the existing shared partitioner; Maher's
+            # complete candidate list and all shared partition rules stay intact.
+            partition_candidates = (
+                candidate["verses"][:len(processed_durations)]
+                if reciter == "yasser" else candidate["verses"]
+            )
             parts, remaining = partition_contiguous_ayahs(
-                candidate["verses"], processed_durations, MAX_SECONDS,
+                partition_candidates, processed_durations, MAX_SECONDS,
                 exceptional_single_ayah_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
             )
+            if reciter == "yasser":
+                remaining = candidate["verses"][len(processed_durations):]
             if not parts:
                 results.append({
                     "candidate_id": candidate["candidate_id"],
@@ -512,6 +727,8 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 "edge_silence_removed_seconds": {str(n): removed_edge_silence[str(n)] for n in selected},
                 "inter_verse_silence_seconds": 0.0,
                 "processed_audio_files": {str(n): processed_audio_files[str(n)] for n in selected},
+                "alignment_context_audio_files": {str(n): alignment_audio_files[str(n)] for n in selected if str(n) in alignment_audio_files},
+                "alignment_context_offsets_seconds": {str(n): alignment_offsets[str(n)] for n in selected if str(n) in alignment_offsets},
                 "duration_seconds": round(actual, 3),
                 "audio_file": str(combined),
                 "selected_reciter": "Yasser Al-Dosari" if reciter == "yasser" else "Maher Al-Muaiqly",
@@ -580,3 +797,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+# Diagnostic rerun marker: preserve the production preparation path unchanged.
