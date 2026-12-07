@@ -28,5 +28,21 @@ jobs:
           python-version: "3.12"
       - name: Install focused test dependency
         run: python -m pip install --disable-pip-version-check numpy remotezip requests
-      - name: Run Arabic CTC unit tests only
+      - name: Run Arabic CTC unit tests
         run: python -m unittest -v tests/test_arabic_ctc_aligner.py
+      - name: Verify Yasser defers an unresolved next ayah after a valid prefix
+        run: |
+          python - <<'PY'
+          import sys
+          import unittest
+          sys.path.insert(0, "tests")
+          from test_prepare_quran_review_batch_audio import QuranBatchAudioTests
+
+          suite = unittest.TestSuite([
+              QuranBatchAudioTests(
+                  "test_defers_next_ayah_when_ctc_raises_value_error_after_verified_prefix"
+              )
+          ])
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          raise SystemExit(not result.wasSuccessful())
+          PY
