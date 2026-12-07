@@ -179,6 +179,48 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertTrue(Path(files["1"]).is_file())
             self.assertTrue(Path(files["2"]).is_file())
 
+    def test_invalid_yasser_provider_timestamps_defer_candidate_and_continue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = {
+                "batch_status": "review_candidates_only",
+                "rendering_allowed": False,
+                "auto_publish": False,
+                "passages": [
+                    {"candidate_id": "bad-timestamps", "surah_number": 60, "verses": [{"ayah": 13}, {"ayah": 14}]},
+                    {"candidate_id": "valid-next", "surah_number": 61, "verses": [{"ayah": 1}, {"ayah": 2}]},
+                ],
+            }
+            inventory = {"mapped_verse_count": 6236, "verses": {}}
+            batch_path, inventory_path = root / "batch.json", root / "inventory.json"
+            batch_path.write_text(json.dumps(batch), encoding="utf-8")
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            good_audio = root / "valid.mp3"
+            good_audio.write_bytes(b"complete-audio")
+            def fake_run(command, **kwargs):
+                Path(command[-1]).write_bytes(b"combined")
+                return None
+            with (
+                patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
+                patch.object(module, "prepare_yasser_verse_files", side_effect=[
+                    module.YasserTimestampValidationError("ayah interval exceeds chapter duration"),
+                    ({1: 5.0, 2: 5.0}, {"1": 5.0, "2": 5.0},
+                     {"1": str(good_audio), "2": str(good_audio)}, {}, {}),
+                ]),
+                patch.object(module, "probe", return_value=10.0),
+                patch.object(module.subprocess, "run", side_effect=fake_run),
+            ):
+                report = module.prepare_batch(
+                    batch_path, inventory_path, root / "out", target_count=1, reciter="yasser"
+                )
+            self.assertEqual(report["audio_prepared_count"], 1)
+            self.assertEqual(report["items"][0]["status"], "deferred_yasser_invalid_provider_timestamps")
+            self.assertEqual(report["items"][0]["selected_verses"], [])
+            self.assertEqual(report["items"][0]["remaining_verses"], [13, 14])
+            self.assertEqual(report["items"][1]["source_candidate_id"], "valid-next")
+            self.assertEqual(report["items"][1]["selected_verses"], [1, 2])
+            self.assertFalse(report["items"][0]["telegram_delivery"])
+
     def test_yasser_delivery_requires_at_least_two_complete_ayahs(self):
         self.assertFalse(module.yasser_prefix_is_deliverable({1: 5.0}))
         self.assertFalse(module.yasser_prefix_is_deliverable([]))
