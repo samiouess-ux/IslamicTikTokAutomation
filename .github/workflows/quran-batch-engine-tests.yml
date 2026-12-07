@@ -1,6 +1,12 @@
 name: Quran batch engine tests
 
 on:
+  pull_request:
+    branches: [feature/telegram-review-notifications]
+    paths:
+      - "src/prepare_quran_review_batch_audio.py"
+      - "tests/test_prepare_quran_review_batch_audio.py"
+      - ".github/workflows/quran-batch-engine-tests.yml"
   push:
     branches: [feature/telegram-review-notifications]
     paths:
@@ -46,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feature/telegram-review-notifications
+          ref: ${{ github.event.pull_request.head.sha || 'feature/telegram-review-notifications' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
