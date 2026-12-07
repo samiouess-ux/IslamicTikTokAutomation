@@ -1,13 +1,22 @@
 # Yasser CTC diagnostic log
 
-## 2026-12-07 — Quran-wide orthography regression coverage
+## 2026-12-07 — Quran-wide alignment review and regression coverage
 
 - Repository: `samiouess-ux/IslamicTikTokAutomation`
 - Active branch: `diagnostics/yasser-onnx-arabic-aligner`
-- Test-only commit: `dcbd762cb203690c41c7c92f858a9e051df33495`
-- Changed file: `tests/test_arabic_ctc_aligner.py`
-- Added a focused regression test proving Quranic small waw (`ۥ`) and alif wasla (`ٱ`) are normalized to the acoustic model's ordinary waw/alif tokens by `_clean_words()`. This affects model input only; the canonical Uthmani display text is not rewritten.
-- Existing CTC integration was inspected in `src/render_quran_review_previews.py`: Yasser CTC alignment is called for multi-chunk ayahs when `ENABLE_ARABIC_CTC_ALIGNER=1`; accepted word events feed the existing progressive display interval renderer. If alignment is invalid, the complete ayah fallback remains.
-- The previous review-only run #828 (`47766703450`) completed successfully and its preview was reviewed by the user. This new unit test has **not** been executed yet. No new full inventory/render workflow was started because it would repeat expensive work without adding a new end-to-end validation target.
-- No production branch, `main`, Maher path, shared `partition_contiguous_ayahs()`, Cron, Telegram bot/secrets/delivery, or TikTok publishing was changed or invoked.
-- Next: run the focused CTC unit test in the isolated diagnostic environment, then rely on the existing generic CTC path and strict fail-closed fallback rather than manually testing every surah.
+- Current branch head before this documentation update: `e1777eda4dd08682b1e17aa0b3dfaea6c8e9fe89`
+- Test implementation commit: `dcbd762cb203690c41c7c92f858a9e051df33495`
+- Isolated test workflow commit: `e1777eda4dd08682b1e17aa0b3dfaea6c8e9fe89`
+- Test run: [GitHub Actions run 47773706113](https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/47773706113) — completed successfully; all four tests passed:
+  - `test_viterbi_maps_two_words_and_separator`
+  - `test_repeated_character_requires_blank_transition`
+  - `test_quranic_small_waw_and_alif_wasla_are_normalized_for_model_only`
+  - `test_unknown_character_fails_closed`
+- The orthography normalization affects only acoustic-model input. Canonical Uthmani display text remains unchanged.
+- The Yasser audio preparation path in `src/prepare_quran_review_batch_audio.py` is generic by surah/ayah. Quran Foundation timestamps are used only to bound a search crop; the target's complete canonical Hafs words plus up to six preceding and six following words are aligned against Yasser's own chapter recording. First/last target-word confidence must each be at least 0.60, target words must be ordered and non-overlapping with neighboring ayahs, and extracted MP3 duration is probed before selection.
+- If a next ayah's CTC boundary cannot be established after a verified contiguous prefix has been prepared, that ayah and the remaining suffix are deferred intact. The existing shared `partition_contiguous_ayahs()` receives only the verified Yasser prefix; its implementation and Maher's preparation path are unchanged. The preferred part target is 45 seconds and the hard ceiling is 60 seconds. Complete ayahs are never cut to meet the limit.
+- The renderer in `src/render_quran_review_previews.py` uses independently aligned Yasser word events for multi-chunk ayah display. Strict validation checks complete word coverage, canonical order (including valid recitation backtracks), timing bounds, confidence, and that every display chunk is heard. If alignment is rejected, the complete ayah and translation remain visible for the full audio; no proportional timing is guessed.
+- Review-only end-to-end run #828 (`47766703450`) completed and the user reviewed the preview. That run demonstrated the verified 59:2 prefix and safely deferred 59:3 when its boundary confidence was below threshold; it does not prove every ayah has been end-to-end validated.
+- No manual per-surah test campaign is required to claim the implementation is generic. The focused tests cover the CTC algorithm and normalization; strict runtime checks and the complete-ayah fallback remain the safety net for unseen Quran text/audio cases.
+- No production branch, `main`, Maher path, shared partition function, Cron, Telegram bot/secrets/delivery, or TikTok publishing was changed or invoked during this review.
+- Remaining review scope: inspect edge-case error handling and confirm the current diagnostic workflow's render-only guard remains intact. Do not start another expensive full render or merge to production without a distinct reason and the user's approval.
