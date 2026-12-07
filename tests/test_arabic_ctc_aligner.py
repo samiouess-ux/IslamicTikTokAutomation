@@ -35,6 +35,14 @@ class ArabicCtcAlignerTests(unittest.TestCase):
         self.assertAlmostEqual(events[0][1], 20.0)
         self.assertAlmostEqual(events[0][2], 120.0)
 
+    def test_quranic_small_waw_and_alif_wasla_are_normalized_for_model_only(self):
+        from src.arabic_ctc_aligner import _clean_words
+
+        # Uthmani characters are represented by ordinary acoustic-model tokens.
+        # The caller's canonical display string is not modified by this helper.
+        vocab = {"ا": 1, "و": 2, "|": 3}
+        self.assertEqual(_clean_words("ٱۥ", vocab), ["او"])
+
     def test_unknown_character_fails_closed(self):
         from src.arabic_ctc_aligner import _clean_words
         with self.assertRaises(ValueError):
