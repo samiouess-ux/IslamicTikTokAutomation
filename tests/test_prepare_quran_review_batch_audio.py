@@ -105,6 +105,12 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertTrue(Path(alignment_files["2"]).is_file())
             self.assertTrue((root / "candidate" / "temporary_yasser_chapter.mp3").exists())
 
+    def test_yasser_delivery_requires_at_least_two_complete_ayahs(self):
+        self.assertFalse(module.yasser_prefix_is_deliverable({1: 5.0}))
+        self.assertFalse(module.yasser_prefix_is_deliverable([]))
+        self.assertTrue(module.yasser_prefix_is_deliverable({1: 5.0, 2: 6.0}))
+        self.assertTrue(module.yasser_prefix_is_deliverable([1, 2, 3]))
+
     def test_auto_reciter_alternates_from_last_confirmed_delivery_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             history = Path(tmp) / "history.json"
