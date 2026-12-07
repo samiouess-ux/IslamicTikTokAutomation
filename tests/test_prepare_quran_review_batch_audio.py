@@ -88,7 +88,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
                 patch.object(module.requests, "Session", return_value=FakeSession()),
                 patch.object(module.subprocess, "run", side_effect=fake_ffmpeg),
-                patch.object(module, "probe", return_value=5.0),
+                patch.object(module, "probe", side_effect=[10.0, 5.0, 5.0]),
                 patch.object(module, "resolve_yasser_ayah_ctc_boundaries", side_effect=[(0.0, 5.0), (5.0, 10.0)]),
             ):
                 durations, processed, files, alignment_files, alignment_offsets = module.prepare_yasser_verse_files(
@@ -110,6 +110,7 @@ class QuranBatchAudioTests(unittest.TestCase):
         class JsonResponse:
             def __init__(self, payload):
                 self.payload = payload
+                self.status_code = 200
             def raise_for_status(self):
                 return None
             def json(self):
@@ -577,7 +578,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
                 patch.object(module.requests, "Session", return_value=FakeSession()),
                 patch.object(module.subprocess, "run", side_effect=fake_ffmpeg),
-                patch.object(module, "probe", side_effect=[10.0, 5.0]),
+                patch.object(module, "probe", side_effect=[10.0, 5.0, 5.0]),
                 patch.object(
                     module, "resolve_yasser_ayah_ctc_boundaries",
                     side_effect=[(0.0, 5.0), ValueError("unsupported CTC transcript character")],
@@ -590,12 +591,12 @@ class QuranBatchAudioTests(unittest.TestCase):
                     )
                 )
 
-            self.assertEqual(durations, {1: 5.0})
-            self.assertEqual(processed, {"1": 5.0})
-            self.assertEqual(set(files), {"1"})
-            self.assertEqual(set(alignment_files), {"1"})
-            self.assertEqual(alignment_offsets, {"1": 0.0})
-            self.assertFalse((root / "candidate" / "yasser_ayahs" / "012_002.mp3").exists())
+            self.assertEqual(durations, {1: 5.0, 2: 5.0})
+            self.assertEqual(processed, {"1": 5.0, "2": 5.0})
+            self.assertEqual(set(files), {"1", "2"})
+            self.assertEqual(set(alignment_files), {"1", "2"})
+            self.assertEqual(alignment_offsets, {"1": 0.0, "2": 5.0})
+            self.assertTrue((root / "candidate" / "yasser_ayahs" / "012_002.mp3").exists())
 
 
 
