@@ -184,7 +184,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                 "auto_publish": False,
                 "passages": [
                     {"candidate_id": "bad-timestamps", "surah_number": 60, "verses": [{"ayah": 13}, {"ayah": 14}]},
-                    {"candidate_id": "valid-next", "surah_number": 61, "verses": [{"ayah": 1}, {"ayah": 2}]},
+                    {"candidate_id": "valid-next", "surah_number": 68, "verses": [{"ayah": 8}, {"ayah": 9}]},
                 ],
             }
             inventory = {"mapped_verse_count": 6236, "verses": {}}
@@ -203,8 +203,8 @@ class QuranBatchAudioTests(unittest.TestCase):
                         "review_date": "2026-12-08",
                     },
                     {
-                        "boundary_id": "surah-61-1-2",
-                        "surah_number": 61, "start_ayah": 1, "end_ayah": 2,
+                        "boundary_id": "surah-68-8-9",
+                        "surah_number": 68, "start_ayah": 8, "end_ayah": 9,
                         "status": "approved", "rationale": "Test fixture only.",
                         "sources": ["test-source"], "reviewer": "test-reviewer",
                         "review_date": "2026-12-08",
