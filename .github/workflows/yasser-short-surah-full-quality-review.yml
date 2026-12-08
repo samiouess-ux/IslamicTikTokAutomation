@@ -148,7 +148,7 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
-          report = json.loads(Path("output/yasser_replay_previews/preview_report.json").read_text(encoding="utf-8"))
+          report = json.loads(Path("output/yasser_replay_previews/full_quality_review_report.json").read_text(encoding="utf-8"))
           items = report.get("items", [])
           if not items:
               raise SystemExit("No replay previews were rendered.")
@@ -157,13 +157,18 @@ jobs:
                   raise SystemExit(f"Replay preview is not original 1080x1920: {item.get('candidate_id')}")
               if item.get("audio_codec") != "mp3" or item.get("telegram_delivery") or item.get("auto_publish"):
                   raise SystemExit("Preview must preserve original audio and remain non-deliverable.")
-              if not Path(item["file"]).is_file():
-                  raise SystemExit(f"Missing preview file: {item.get('file')}")
+              path = Path(item["file"])
+              if not path.is_file() or path.name.endswith("_LIGHT_REVIEW.mp4"):
+                  raise SystemExit(f"Missing or compact review file: {item.get('file')}")
+              item["file_size_bytes"] = path.stat().st_size
+              item["telegram_50mib_feasible"] = item["file_size_bytes"] <= 50 * 1024 * 1024
           if report.get("production_approved") or report.get("telegram_delivery") or report.get("auto_publish"):
-              raise SystemExit("Preview report unexpectedly enables production, Telegram or publishing.")
-          print(f"Rendered {len(items)} compact complete-surah previews; {len(report.get('deferred_candidates', []))} remain deferred intact.")
+              raise SystemExit("Review report unexpectedly enables production, Telegram or publishing.")
+          Path("output/yasser_replay_previews/full_quality_review_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          feasible = sum(1 for item in items if item["telegram_50mib_feasible"])
+          print(f"Rendered {len(items)} original-resolution videos; {feasible} fit Telegram 50 MiB; {len(items)-feasible} exceed it and must not be degraded or truncated.")
           PY
-      - name: Upload full-quality review package (expires after 1 day)
+      - name: Upload full-quality review package (expires after 3 days)
         uses: actions/upload-artifact@v4
         with:
           name: yasser-short-surah-full-quality-review
