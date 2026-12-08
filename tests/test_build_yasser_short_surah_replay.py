@@ -15,7 +15,6 @@ def joined_catalog():
     for surah, (_, count) in YASSER_SHORT_SURAH_REPLAY_ALLOWLIST.items():
         for ayah in range(1, count + 1):
             verses[f"{surah}:{ayah}"] = {
-                "reference": f"{surah}:{ayah}",
                 "arabic_uthmani": f"AR-{surah}-{ayah}",
                 "english_saheeh_international": f"EN-{surah}-{ayah}",
                 "audio_archive_member": f"{surah}/{ayah}.mp3",
