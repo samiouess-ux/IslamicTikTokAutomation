@@ -1,6 +1,6 @@
 # Yasser Short-Surah Replay — Implementation Plan
 
-Status: isolated implementation in progress; no production workflow integration or Telegram delivery.
+Status: isolated replay path is implemented through review-only rendering and reservation/history guards; execution tests and end-to-end preview remain unverified. No production workflow integration or Telegram delivery.
 
 ## User-approved scope
 
@@ -63,5 +63,17 @@ The replay path may prepare the complete surah without the ordinary clip duratio
 2. Build a dedicated batch selector for the exact 13 complete surahs.
 3. Apply replay eligibility consistently to audio preparation, reservation, finalization, and pending reconciliation.
 4. Add the narrowly scoped Yasser audio-preparation exception for complete surahs only.
-5. Add regression tests and run the full isolated test suite.
-6. Produce review-only previews. Do not merge or send without a separate user approval.
+5. Add regression coverage for replay audio preparation, multi-preview rendering, reservation, finalization, and pending reconciliation. The dedicated GitHub Actions workflow exists, but no run has yet been observed; do not claim tests passed.
+6. Run the isolated suite, build all eligible candidates (target count 13), prepare complete Yasser audio, and render every eligible replay preview. Inspect all results before presenting them. Do not merge or send without a separate user approval.
+
+
+## Current isolated implementation notes
+
+- `src/reciter_delivery_history.py` implements per-reciter duplicate eligibility while preserving the aggregate history union.
+- `src/build_yasser_short_surah_replay.py` builds only the 13 allowlisted full-surah candidates from the joined catalog; it keeps review and delivery gates closed.
+- `src/prepare_quran_review_batch_audio.py` has an explicit `--yasser-short-surah-replay` switch. It requires Yasser, the exact batch marker/version, exact 1..final-ayah references, and a complete allowlisted surah. It retains the whole passage regardless of duration; if one candidate is deferred, other prepared candidates remain available.
+- `src/render_quran_review_previews.py` accepts only the matching replay markers and full-surah sequence, and renders every eligible candidate in replay mode rather than stopping at the normal scheduled preview count. It still defers an entire passage if Telegram's 50 MiB limit cannot be met.
+- `src/quran_delivery_attempt.py` and `src/record_quran_delivery.py` carry the replay marker through reservation, finalization, direct history recording, and confirmed-pending reconciliation. Replay is allowed only for Yasser and the exact allowlist; Maher's existing duplicate guard remains unchanged.
+- Tests were added for replay batch selection, reciter-aware history, complete audio preparation, all-candidate replay rendering, recording, reservation, and reconciliation.
+- The isolated test workflow currently has no observed GitHub Actions run. Source changes and test definitions are not proof of passing tests.
+- No video has been generated or sent. The replay path is not connected to Cron or the production scheduled workflow.
