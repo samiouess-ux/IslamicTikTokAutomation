@@ -1,6 +1,6 @@
 # Semantic Quran Passage Boundaries — Design Plan
 
-Status: design only; no production behavior changed.
+Status: validator + empty manifest foundation added on this feature branch; not wired into production selection. No production behavior changed.
 Target branch: `feat/yasser-semantic-passage-boundaries`
 Production base: `feature/telegram-review-notifications`
 
@@ -54,7 +54,7 @@ For future untouched content, the manifest must keep 89:27–30 together as one 
 - If the complete passage exceeds that ceiling, defer it intact or use a separately reviewed internal boundary.
 - Log estimated and actual duration, chosen passage boundary, and any deferral reason.
 
-## Rollout gates
+## Implementation progress\n\n- Added `src/quran_passage_boundaries.py` with strict manifest validation and exact-start selection. It accepts only `approved` entries with reviewer/date/source provenance, rejects overlapping ranges, and refuses any passage intersecting delivered/deferred ayahs. Missing coverage raises a pending-review error; there is no duration fallback in this module.\n- Added `data/quran_passage_boundaries.yasser.json` with an intentionally empty `passages` list. No Quran passage is being declared approved without review.\n- Added isolated unit tests in `tests/test_quran_passage_boundaries.py`, including a 89:27–30 fixture. The fixture is not placed in the live manifest and does not authorize re-delivery.\n- This is foundation only: the production batch selector is not yet connected to the validator. No Cron run, render, Telegram send, or production-branch write occurred. Tests have not been executed in this environment.\n\n## Rollout gates
 
 1. Add the manifest schema and validator on this feature branch.
 2. Add tests for exact contiguous ranges, no duplicates/skips, no unreviewed boundary use, long-passage handling, and the 89:27–30 fixture.
