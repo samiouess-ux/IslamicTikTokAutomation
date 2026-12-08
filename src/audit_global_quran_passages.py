@@ -121,7 +121,7 @@ def audit(source: Any, delivered: set[str], deferred: set[str]) -> dict[str, Any
 
         next_ayah = next(
             (a for a in range(1, count + 1)
-             if (surah, a) not in parsed_delivered and (surah, a) not in parsed_deferred),
+             if (surah, a) not in parsed_delivered),
             None,
         )
         status, selected, note = "fully_accounted_for", None, ""
