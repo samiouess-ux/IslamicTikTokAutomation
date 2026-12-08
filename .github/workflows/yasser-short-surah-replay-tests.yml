@@ -1,0 +1,35 @@
+name: Yasser short-surah replay safety tests
+
+on:
+  push:
+    branches: [feat/yasser-short-surah-replay]
+    paths:
+      - "src/reciter_delivery_history.py"
+      - "tests/test_reciter_delivery_history.py"
+      - ".github/workflows/yasser-short-surah-replay-tests.yml"
+  pull_request:
+    branches: [feat/yasser-short-surah-replay]
+    paths:
+      - "src/reciter_delivery_history.py"
+      - "tests/test_reciter_delivery_history.py"
+      - ".github/workflows/yasser-short-surah-replay-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reciter-history-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile helper
+        run: python -m py_compile src/reciter_delivery_history.py
+      - name: Run reciter-specific replay safety tests
+        run: python -m unittest -v tests/test_reciter_delivery_history.py
+      - name: Confirm this workflow cannot send or publish
+        run: |
+          ! grep -Eq "send_telegram|upload_to_tiktok|publish" .github/workflows/yasser-short-surah-replay-tests.yml
+          echo "Safety tests only; no render, Telegram, Cron, or publishing."
