@@ -92,6 +92,8 @@ def main() -> None:
     record_delivery(
         history, matches[0], selected,
         selected_reciter=audio_item.get("selected_reciter", "Maher Al-Muaiqly"),
+        semantic_boundary_id=audio_item.get("semantic_boundary_id"),
+        semantic_boundary_manifest_version=audio_item.get("semantic_boundary_manifest_version"),
     )
     save_history(history, args.history)
     print(f"Recorded {len(selected)} actually delivered ayahs in persistent history.")
