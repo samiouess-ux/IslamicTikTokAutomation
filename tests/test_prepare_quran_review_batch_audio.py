@@ -239,7 +239,7 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertEqual(report["items"][0]["selected_verses"], [])
             self.assertEqual(report["items"][0]["remaining_verses"], [13, 14])
             self.assertEqual(report["items"][1]["source_candidate_id"], "valid-next")
-            self.assertEqual(report["items"][1]["selected_verses"], [1, 2])
+            self.assertEqual(report["items"][1]["selected_verses"], [8, 9])
             self.assertEqual(report["items"][1]["inter_verse_silence_seconds"], 0.25)
             concat_list = Path(report["items"][1]["audio_file"]).parent / "concat.txt"
             concat_entries = concat_list.read_text(encoding="utf-8").splitlines()
