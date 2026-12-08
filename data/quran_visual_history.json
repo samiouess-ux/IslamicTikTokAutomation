@@ -2514,6 +2514,50 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-08T12:07:16.192985+00:00"
+    },
+    {
+      "candidate_id": "quran_s051_019_060_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-ancient-mosque-architecture-36628576",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mountain-lake-37675265",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-39965214",
+          "categories": [
+            "architecture",
+            "mosque",
+            "sky"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-37490044",
+          "categories": [
+            "dusk",
+            "minaret",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-36749078",
+          "categories": [
+            "interior",
+            "islamic_art",
+            "mosque"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-08T17:38:21.153430+00:00"
     }
   ]
 }

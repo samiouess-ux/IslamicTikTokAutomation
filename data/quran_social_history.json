@@ -1330,6 +1330,25 @@
         "return"
       ],
       "confirmed_at_utc": "2026-12-08T12:07:16.155702+00:00"
+    },
+    {
+      "candidate_id": "quran_s051_019_060_part_001",
+      "hashtags_ar": [
+        "#القرآن",
+        "#آيات_الله",
+        "#الهداية_والإيمان"
+      ],
+      "hashtags_en": [
+        "#ListenToQuran",
+        "#FaithAndGuidance"
+      ],
+      "hook_ids": [
+        "calm"
+      ],
+      "cta_ids": [
+        "share"
+      ],
+      "confirmed_at_utc": "2026-12-08T17:38:21.122847+00:00"
     }
   ]
 }
