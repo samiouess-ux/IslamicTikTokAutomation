@@ -6,6 +6,8 @@ on:
     paths:
       - "src/reciter_delivery_history.py"
       - "tests/test_reciter_delivery_history.py"
+      - "src/build_yasser_short_surah_replay.py"
+      - "tests/test_build_yasser_short_surah_replay.py"
       - ".github/workflows/yasser-short-surah-replay-tests.yml"
   pull_request:
     branches: [feat/yasser-short-surah-replay]
