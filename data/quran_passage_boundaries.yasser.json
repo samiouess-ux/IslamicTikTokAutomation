@@ -1,5 +1,21 @@
 {
   "schema_version": 1,
-  "description": "Human-reviewed semantic passage boundaries for Yasser Al-Dosari. Empty by design until ranges have been independently reviewed.",
-  "passages": []
+  "description": "Yasser-only semantic passage candidates. Only entries with status approved and complete reviewer provenance can be selected; pending_review entries are inert.",
+  "passages": [
+    {
+      "boundary_id": "ash-sharh-094-001-008-pending-review-v1",
+      "surah_number": 94,
+      "start_ayah": 1,
+      "end_ayah": 8,
+      "status": "pending_review",
+      "rationale": "Candidate covers the complete eight-ayah surah as one coherent unit. The consulted Ibn Kathir presentation treats ayat 1–8 together; its discussion connects the opening blessings (94:1–4), the repeated assurance of ease with hardship (94:5–6), and the concluding instruction to devote oneself to the Lord (94:7–8). All eight ayahs are currently absent from delivery history. This is a proposed complete-surah boundary, not an approved religious ruling.",
+      "sources": [
+        "Quran.com, Ash-Sharh 94:1 with Saheeh International and Ibn Kathir: https://quran.com/ash-sharh/1",
+        "Tafsir Ibn Kathir, Ash-Sharh 94:1–8: https://tafsir.ca/tafsir/ibn-kathir/94/",
+        "Tafsir Ibn Kathir (abridged), Ash-Sharh 94:1–8: https://quranponder.com/ponder/94/tafsir/ibn-kathir/1-8/"
+      ],
+      "reviewer": "",
+      "review_date": ""
+    }
+  ]
 }
