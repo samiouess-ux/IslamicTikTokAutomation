@@ -225,6 +225,65 @@ def most_recent_delivered_surah(history: dict[str, Any]) -> int | None:
     return surah
 
 
+
+def eligible_rotation_fallback_surahs(
+    joined: dict[str, Any],
+    used_ayah_references: Iterable[str],
+    deferred_ayah_references: Iterable[str] = (),
+    excluded_surahs: Iterable[int] = (),
+    latest_delivered_surah: int | None = None,
+) -> list[int]:
+    """Return surahs with an unused contiguous suffix for a safe rotation fallback.
+
+    Used surahs are eligible only when their next complete contiguous suffix
+    remains available. Fully consumed surahs and the most recently delivered
+    surah are excluded; no previously delivered ayah is selected again.
+    """
+    corpus = joined.get("verses")
+    if not isinstance(corpus, dict):
+        raise ValueError("Joined catalog must contain a verses object.")
+    used_refs = {str(item) for item in used_ayah_references}
+    deferred_refs = {str(item) for item in deferred_ayah_references}
+    excluded = {int(item) for item in excluded_surahs}
+    if latest_delivered_surah is not None:
+        excluded.add(int(latest_delivered_surah))
+
+    partial: list[tuple[int, int]] = []
+    fresh: list[int] = []
+    for surah in _ordered_surahs(joined):
+        if surah in excluded:
+            continue
+        available = sorted(
+            int(key.split(":")[1])
+            for key in corpus
+            if int(key.split(":")[0]) == surah
+        )
+        has_unused_suffix = any(
+            available[index:] == list(range(ayah, available[-1] + 1))
+            and not any(
+                f"{surah}:{number}" in (used_refs | deferred_refs)
+                for number in available[index:]
+            )
+            for index, ayah in enumerate(available)
+        )
+        if not has_unused_suffix:
+            continue
+        used_for_surah = [
+            int(reference.split(":")[1])
+            for reference in used_refs
+            if reference.startswith(f"{surah}:")
+        ]
+        if used_for_surah:
+            partial.append((max(used_for_surah), surah))
+        else:
+            fresh.append(surah)
+
+    # Continue the most recently progressed eligible surahs first, then use
+    # untouched surahs. The caller still applies its deterministic batch spread.
+    partial.sort(key=lambda item: item[0], reverse=True)
+    return [surah for _, surah in partial] + fresh
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build a multi-surah Quran review candidate batch.")
     parser.add_argument("--catalog", type=Path, required=True)
@@ -250,6 +309,7 @@ def main() -> None:
     excluded_surahs = list(args.exclude_surah)
     used_surahs = None
     if args.only_surah is None:
+        requested_count = args.count
         deliveries = history.get("deliveries", [])
         if not isinstance(deliveries, list):
             raise ValueError("Delivery history deliveries must be a list.")
@@ -259,16 +319,32 @@ def main() -> None:
         }
         eligible = [number for number in _ordered_surahs(joined) if number not in set(excluded_surahs)]
         remaining = [number for number in eligible if number not in used_surahs]
-        if not remaining:
-            # Start a fresh rotation, but never repeat the immediately previous
-            # delivered surah at the cycle boundary.
-            latest = most_recent_delivered_surah(history)
-            used_surahs = set()
-            if latest is not None and len(eligible) > 1:
-                excluded_surahs.append(latest)
-                eligible = [number for number in eligible if number != latest]
-            remaining = eligible
-        args.count = min(args.count, len(remaining))
+        latest = most_recent_delivered_surah(history)
+
+        # Do not let the final unused surah block the whole slot when its first
+        # ayah cannot fit the duration ceiling. Build a fallback pool from
+        # previously used surahs that still have an untouched contiguous suffix.
+        # This never repeats an ayah and excludes the immediately previous surah.
+        if len(remaining) < requested_count:
+            fallback_surahs = eligible_rotation_fallback_surahs(
+                joined,
+                used_refs,
+                deferred_refs,
+                excluded_surahs,
+                latest_delivered_surah=latest,
+            )
+            if fallback_surahs:
+                args.only_surah = fallback_surahs
+                used_surahs = None
+                args.count = min(requested_count, len(fallback_surahs))
+                print(
+                    "Rotation fallback: "
+                    f"{len(remaining)} unused surah(s), "
+                    f"{len(fallback_surahs)} safe contiguous-suffix candidate(s); "
+                    "previously delivered ayahs remain excluded."
+                )
+            else:
+                args.count = min(requested_count, len(remaining))
     result = build_review_batch(
         joined, args.count, args.verses_per_passage, args.seed, excluded_surahs,
         used_refs, args.only_surah, not args.seeded_unused, used_surahs, deferred_refs
