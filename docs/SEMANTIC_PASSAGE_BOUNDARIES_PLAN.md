@@ -65,5 +65,7 @@ For future untouched content, the manifest must keep 89:27–30 together as one 
 ## Remaining rollout gaps
 
 - Review and approve a small initial set of real semantic ranges with trusted tafsir/context sources; do not auto-populate the manifest.
-- Confirm long-video Telegram delivery end-to-end only after the user approves the PR and the reviewed manifest has valid entries. No live test send is part of this PR.
+- Add independently reviewed real ranges to the manifest before any production rollout; the manifest is currently empty, so merging as-is would block Yasser selection.
+- Consider adding explicit whole-passage deferral/retry handling when the complete passage cannot fit Telegram's 50 MiB cap. Current behavior is safe (hard failure, no split/truncation/send) but not graceful.
+- Confirm long-video Telegram delivery end-to-end only after the user approves the PR and the reviewed manifest has valid entries. CI and static path review do not prove a live send; no live test send is part of this PR.
 - The separate generic manifest renderer still has its own duration limits; the scheduled Quran batch workflow uses `render_quran_review_previews.py`. Do not route semantic Yasser passages through the generic renderer until its metadata path is separately adapted.
