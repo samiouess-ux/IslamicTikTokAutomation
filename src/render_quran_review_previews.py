@@ -1789,7 +1789,7 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         if is_short_surah_replay:
             lightweight_output = output_dir / f"{part_id}_LIGHT_REVIEW.mp4"
             create_lightweight_replay_preview(output, lightweight_output)
-            output.unlink()
+            output.unlink(missing_ok=True)
             output = lightweight_output
             info = probe(output, allow_long_semantic_passage=True, expected_dimensions=(360, 640))
         else:
