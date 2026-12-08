@@ -1513,7 +1513,8 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             and item.get("semantic_boundary_manifest_version") == 1
             and numbers == item.get("requested_verses")
         )
-        video_maxrate_kbps = 6000
+        video_maxrate = "6M"
+        video_bufsize = "12M"
         if reviewed_yasser_semantic:
             semantic_audio_paths = [
                 Path(item["processed_audio_files"][str(int(number))])
@@ -1522,6 +1523,8 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             video_maxrate_kbps = calculate_semantic_video_maxrate_kbps(
                 float(item["duration_seconds"]), semantic_audio_paths
             )
+            video_maxrate = f"{video_maxrate_kbps}k"
+            video_bufsize = f"{video_maxrate_kbps * 2}k"
         for index, verse in enumerate(verses):
             processed_audio = item.get("processed_audio_files", {}).get(str(int(verse["ayah"])))
             audio = (Path(processed_audio) if processed_audio else
@@ -1674,8 +1677,8 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
                 "-filter_complex", filter_complex,
                 "-map", f"[{current}]", "-map", "1:a:0",
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-                "-maxrate", f"{video_maxrate_kbps}k",
-                "-bufsize", f"{video_maxrate_kbps * 2}k",
+                "-maxrate", video_maxrate,
+                "-bufsize", video_bufsize,
                 "-pix_fmt", "yuv420p", "-c:a", "copy", "-shortest",
                 "-movflags", "+faststart", str(segment)
             ])
