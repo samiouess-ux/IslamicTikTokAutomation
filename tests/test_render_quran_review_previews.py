@@ -495,6 +495,41 @@ class ReviewPreviewRendererTests(unittest.TestCase):
         {"id": "pexels-sunset-sky-35477402", "direct_video_url": "https://videos.pexels.com/video-files/test-3.mp4", "duration_seconds": 25.0, "background_type": "moving_video", "tags": ["sunset"]},
     ])
     @patch("render_quran_review_previews.load_approved_photo_backgrounds", return_value=[])
+    def test_unfittable_yasser_passage_is_deferred_and_next_candidate_is_rendered(
+        self, _photos, _moving_backgrounds, _audio_duration, _font, run, make_intro_frame, make_frame, _probe, _check_output, _download
+    ):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch, report = self.fixtures(root)
+            batch_data = json.loads(batch.read_text(encoding="utf-8"))
+            report_data = json.loads(report.read_text(encoding="utf-8"))
+            for item in report_data["items"]:
+                item.update({
+                    "selected_reciter": "Yasser Al-Dosari",
+                    "semantic_boundary_id": "reviewed-test-boundary",
+                    "semantic_boundary_manifest_version": 1,
+                })
+            report.write_text(json.dumps(report_data), encoding="utf-8")
+            with patch(
+                "render_quran_review_previews.calculate_semantic_video_maxrate_kbps",
+                side_effect=[
+                    RuntimeError("Full semantic passage cannot fit Telegram's 50 MiB upload limit; refusing to split or truncate it."),
+                    1200,
+                ],
+            ):
+                result = render(
+                    batch, report, root / "out", minimum_previews=1,
+                    visual_history_path=root / "empty_visual_history.json",
+                )
+            self.assertEqual(result["preview_count"], 1)
+            self.assertEqual(len(result["deferred_candidates"]), 1)
+            deferred = result["deferred_candidates"][0]
+            self.assertEqual(deferred["status"], "deferred_yasser_telegram_size_limit")
+            self.assertEqual(deferred["verses"], [81, 82, 83])
+            self.assertEqual(result["items"][0]["surah_number"], 88)
+            self.assertEqual(result["items"][0]["verses"], [21, 22, 23])
+
+    @patch("render_quran_review_previews.load_approved_photo_backgrounds", return_value=[])
     def test_renders_multiple_complete_distinct_review_previews(
         self, _photos, _moving_backgrounds, _audio_duration, _font, run, make_intro_frame, make_frame, _probe, _check_output, _download
     ):
