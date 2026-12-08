@@ -1067,8 +1067,10 @@ def main() -> None:
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    if report["audio_prepared_count"] != args.target_count:
+    if report["audio_prepared_count"] != args.target_count and not args.yasser_short_surah_replay:
         raise SystemExit(f"Expected exactly {args.target_count} distinct-surah audio candidates; prepared {report['audio_prepared_count']}.")
+    if args.yasser_short_surah_replay and report["audio_prepared_count"] == 0:
+        raise SystemExit("No complete Yasser short-surah replay candidate could be prepared; all remain deferred.")
 
 
 if __name__ == "__main__":
