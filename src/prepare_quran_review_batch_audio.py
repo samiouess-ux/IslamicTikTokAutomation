@@ -25,6 +25,7 @@ import requests
 from requests.auth import HTTPBasicAuth
 from remotezip import RemoteZip
 from quran_audio_parts import partition_contiguous_ayahs
+from quran_passage_boundaries import PassageBoundaryError, PassageBoundaryPending, select_reviewed_passage
 
 QF_AUTH_URL = "https://oauth2.quran.foundation"
 QF_API_BASE = "https://apis.quran.foundation/content/api/v4"
@@ -643,7 +644,7 @@ def select_auto_reciter(history_path: Path) -> str:
     return "maher" if "yasser" in previous or "yasir" in previous else "yasser"
 
 
-def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, target_count: int = 3, reciter: str = "maher", history_path: Path | None = None) -> dict:
+def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, target_count: int = 3, reciter: str = "maher", history_path: Path | None = None, passage_manifest_path: Path | None = None) -> dict:
     batch = json.loads(batch_path.read_text(encoding="utf-8"))
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
     if not isinstance(target_count, int) or target_count < 1:
@@ -667,6 +668,24 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
         and os.environ.get("QF_CLIENT_SECRET", "").strip()
     ):
         raise RuntimeError("Yasser rotation selected, but QF_CLIENT_ID/QF_CLIENT_SECRET are unavailable.")
+
+    # Semantic boundaries are a Yasser-only gate. No duration-based fallback is
+    # allowed when the next untouched ayah has no independently reviewed range.
+    yasser_manifest = None
+    delivered_references: set[str] = set()
+    if reciter == "yasser":
+        manifest_path = passage_manifest_path or Path("data/quran_passage_boundaries.yasser.json")
+        if not manifest_path.is_file():
+            raise PassageBoundaryPending(f"Yasser semantic passage manifest is missing: {manifest_path}")
+        yasser_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        history_file = history_path or Path("data/quran_delivery_history.json")
+        if history_file.is_file():
+            history_data = json.loads(history_file.read_text(encoding="utf-8"))
+            references = history_data.get("ayah_references", [])
+            if not isinstance(references, list) or not all(isinstance(x, str) for x in references):
+                raise PassageBoundaryError("Delivery history ayah_references must be a list of strings.")
+            delivered_references = set(references)
+
     results = []
     prepared_candidates = 0
     archive_context = open_audio_archive(inventory) if reciter == "maher" else nullcontext(None)
@@ -677,7 +696,46 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             if prepared_candidates >= target_count:
                 break
             surah = int(candidate["surah_number"])
-            requested_verses = [int(verse["ayah"]) for verse in candidate["verses"]]
+            candidate_verses = list(candidate["verses"])
+            requested_verses = [int(verse["ayah"]) for verse in candidate_verses]
+            if reciter == "yasser":
+                try:
+                    reviewed = select_reviewed_passage(
+                        yasser_manifest,
+                        surah_number=surah,
+                        next_untouched_ayah=requested_verses[0],
+                        delivered_ayah_references=delivered_references,
+                        deferred_ayah_references=set(),
+                    )
+                except PassageBoundaryPending as error:
+                    results.append({
+                        "candidate_id": candidate["candidate_id"],
+                        "source_candidate_id": candidate["candidate_id"],
+                        "surah_number": surah,
+                        "status": "deferred_yasser_semantic_boundary_pending_review",
+                        "requested_verses": requested_verses,
+                        "selected_verses": [],
+                        "remaining_verses": requested_verses,
+                        "blocked_ayah": requested_verses[0] if requested_verses else None,
+                        "passage_complete": False,
+                        "duration_seconds": 0,
+                        "audio_file": None,
+                        "audio_approved": False,
+                        "rendering_allowed": False,
+                        "telegram_delivery": False,
+                        "auto_publish": False,
+                        "defer_reason": str(error),
+                    })
+                    continue
+                verse_by_number = {int(verse["ayah"]): verse for verse in candidate_verses}
+                missing = [number for number in reviewed.ayahs if number not in verse_by_number]
+                if missing:
+                    raise PassageBoundaryError(
+                        f"Candidate does not contain the full reviewed passage {surah}:"
+                        f"{reviewed.start_ayah}-{reviewed.end_ayah}; missing {missing}."
+                    )
+                candidate_verses = [verse_by_number[number] for number in reviewed.ayahs]
+                requested_verses = list(reviewed.ayahs)
             candidate_dir = output_dir / str(candidate["candidate_id"])
             candidate_dir.mkdir(parents=True, exist_ok=True)
             durations = {}
@@ -693,7 +751,7 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 try:
                     durations, yasser_processed, processed_audio_files, alignment_audio_files, alignment_offsets = prepare_yasser_verse_files(
                         surah, requested_verses, candidate_dir,
-                        max_combined_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
+                        max_combined_seconds=None if reciter == "yasser" else EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
                     )
                 except YasserTimestampValidationError as error:
                     # Bad provider timing for one surah must not abort the whole
@@ -782,22 +840,21 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             # passed its timestamp pre-screen and actual decoded-duration cap.
             # Feed that prefix to the existing shared partitioner; Maher's
             # complete candidate list and all shared partition rules stay intact.
-            partition_candidates = (
-                candidate["verses"][:len(processed_durations)]
-                if reciter == "yasser" else candidate["verses"]
-            )
-            partition_durations = dict(processed_durations)
             if reciter == "yasser":
-                # Reserve the inter-ayah pause in the duration budget so the
-                # final audio remains below the existing hard ceiling.
-                for number in list(partition_durations)[:-1]:
-                    partition_durations[number] += inter_verse_gap_seconds
-            parts, remaining = partition_contiguous_ayahs(
-                partition_candidates, partition_durations, MAX_SECONDS,
-                exceptional_single_ayah_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
-            )
-            if reciter == "yasser":
-                remaining = candidate["verses"][len(processed_durations):]
+                # The approved manifest defines the entire passage. Duration is
+                # not a semantic cut criterion; retain every ayah in that range.
+                if len(processed_durations) != len(requested_verses):
+                    raise PassageBoundaryError(
+                        f"Yasser extraction did not cover the full approved passage "
+                        f"{surah}:{requested_verses[0]}-{requested_verses[-1]}."
+                    )
+                parts = [candidate_verses]
+                remaining = []
+            else:
+                parts, remaining = partition_contiguous_ayahs(
+                    candidate_verses, processed_durations, MAX_SECONDS,
+                    exceptional_single_ayah_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
+                )
             if not parts:
                 results.append({
                     "candidate_id": candidate["candidate_id"],
@@ -846,8 +903,11 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             ], check=True)
             actual = probe(combined)
             allowed_seconds = EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS
-            if actual <= 0 or actual > allowed_seconds:
-                raise ValueError(f"Concatenated part exceeds its {allowed_seconds:g}-second duration limit or has invalid duration: {part_id} ({actual:.3f}s)")
+            if actual <= 0 or (reciter != "yasser" and actual > allowed_seconds):
+                raise ValueError(
+                    f"Concatenated part has invalid duration or exceeds its {allowed_seconds:g}-second limit: "
+                    f"{part_id} ({actual:.3f}s)"
+                )
             last_position = requested_verses.index(selected[-1]) + 1
             results.append({
                 "candidate_id": part_id,
@@ -863,6 +923,8 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 "blocked_ayah_duration_seconds": processed_durations.get(requested_verses[last_position]) if last_position < len(requested_verses) else None,
                 "passage_complete": last_position == len(requested_verses),
                 "continuation_policy": "retry_same_first_unconfirmed_ayahs_until_confirmed_delivery",
+                "semantic_boundary_id": reviewed.boundary_id if reciter == "yasser" else None,
+                "semantic_boundary_manifest_version": 1 if reciter == "yasser" else None,
                 "verse_durations_seconds": {n: durations[n] for n in selected},
                 "processed_verse_durations_seconds": {n: processed_durations[n] for n in selected},
                 "edge_silence_removed_seconds": {str(n): removed_edge_silence[str(n)] for n in selected},
@@ -894,13 +956,13 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
         "minimum_seconds": MIN_SECONDS,
         "maximum_seconds": MAX_SECONDS,
         "hard_maximum_seconds": EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
-        "maximum_complete_ayah_part_seconds": EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
+        "maximum_complete_ayah_part_seconds": None if reciter == "yasser" else EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
         "selected_reciter": "Yasser Al-Dosari" if reciter == "yasser" else "Maher Al-Muaiqly",
         "reciter_key": reciter,
         "recitation": "Hafs",
         "audio_provider_attribution": "Quran Foundation" if reciter == "yasser" else "King Fahd Complex",
         "audio_processing": (
-            "Quran Foundation timestamped per-ayah extraction; whole ayahs retained in Quran order"
+            "Quran Foundation timestamped per-ayah extraction; exact human-reviewed semantic passage retained whole regardless of duration"
             if reciter == "yasser" else
             "complete_ordered_contiguous_whole_ayah_parts_prefer_45_seconds_pack_until_60_second_hard_cap_edge_only_silence_detection_and_mp3_stream_copy"
         ),
@@ -924,10 +986,11 @@ def main() -> None:
     parser.add_argument("--target-count", type=int, default=3)
     parser.add_argument("--reciter", choices=("auto", "maher", "yasser"), default="maher")
     parser.add_argument("--history", type=Path, default=Path("data/quran_delivery_history.json"))
+    parser.add_argument("--passage-manifest", type=Path, default=Path("data/quran_passage_boundaries.yasser.json"))
     args = parser.parse_args()
     report = prepare_batch(
         args.batch, args.inventory, args.output_dir, args.target_count,
-        reciter=args.reciter, history_path=args.history,
+        reciter=args.reciter, history_path=args.history, passage_manifest_path=args.passage_manifest,
     )
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
