@@ -2356,6 +2356,18 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-08T05:56:41.548851+00:00"
+    },
+    {
+      "candidate_id": "quran_s033_049_073_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-mosque-architecture-28899957",
+          "categories": [],
+          "background_type": "moving_video"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-08T06:58:14.570450+00:00"
     }
   ]
 }

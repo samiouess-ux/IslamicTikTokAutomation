@@ -1254,6 +1254,25 @@
         "daily"
       ],
       "confirmed_at_utc": "2026-12-08T05:56:41.514896+00:00"
+    },
+    {
+      "candidate_id": "quran_s033_049_073_part_001",
+      "hashtags_ar": [
+        "#تلاوة_خاشعة",
+        "#هداية",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#ReflectOnQuran",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "pause"
+      ],
+      "cta_ids": [
+        "follow"
+      ],
+      "confirmed_at_utc": "2026-12-08T06:58:14.530356+00:00"
     }
   ]
 }
