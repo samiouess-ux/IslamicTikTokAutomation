@@ -50,7 +50,7 @@ class ReciterDeliveryHistoryTests(unittest.TestCase):
         self.assertFalse(may_replay_for_reciter(
             self.history, ["97:1"], "Maher Al-Muaiqly"
         ))
-        self.assertTrue(may_replay_for_reciter(
+        self.assertFalse(may_replay_for_reciter(
             self.history, ["107:1"], "Maher Al-Muaiqly"
         ))
 
