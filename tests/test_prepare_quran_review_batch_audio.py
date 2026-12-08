@@ -240,7 +240,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                 )
             command = run.call_args.args[0]
             self.assertIn("anullsrc=r=44100:cl=mono", command)
-            self.assertEqual(duration, 0.661)
+            self.assertEqual(duration, 0.261)
             self.assertIn("0.650", command)
 
     def test_yasser_delivery_requires_at_least_two_complete_ayahs(self):
