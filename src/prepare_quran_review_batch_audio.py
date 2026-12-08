@@ -51,6 +51,36 @@ def probe(path: Path) -> float:
     return value
 
 
+YASSER_INTER_VERSE_GAP_SECONDS = 0.25
+
+
+def create_yasser_inter_verse_silence(reference_audio: Path, output: Path,
+                                       duration_seconds: float) -> None:
+    """Create an MP3 silence segment matching the source stream for safe concat-copy."""
+    raw = subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "a:0",
+        "-show_entries", "stream=sample_rate,channels,channel_layout",
+        "-of", "json", str(reference_audio),
+    ], text=True)
+    streams = json.loads(raw).get("streams", [])
+    if not streams:
+        raise ValueError(f"No audio stream found in {reference_audio}")
+    stream = streams[0]
+    sample_rate = int(stream["sample_rate"])
+    channels = int(stream["channels"])
+    channel_layout = stream.get("channel_layout") or (
+        "mono" if channels == 1 else "stereo" if channels == 2 else None
+    )
+    if not channel_layout:
+        raise ValueError(f"Cannot safely match audio channel layout for {reference_audio}")
+    subprocess.run([
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", f"anullsrc=r={sample_rate}:cl={channel_layout}",
+        "-t", f"{duration_seconds:.3f}", "-c:a", "libmp3lame", "-q:a", "2",
+        str(output),
+    ], check=True)
+
+
 
 def trim_edge_silence(source: Path, destination: Path, source_duration: float,
                       keep_seconds: float = 0.12) -> float:
@@ -746,8 +776,14 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 candidate["verses"][:len(processed_durations)]
                 if reciter == "yasser" else candidate["verses"]
             )
+            partition_durations = dict(processed_durations)
+            if reciter == "yasser":
+                # Reserve the inter-ayah pause in the duration budget so the
+                # final audio remains below the existing hard ceiling.
+                for number in list(partition_durations)[:-1]:
+                    partition_durations[number] += YASSER_INTER_VERSE_GAP_SECONDS
             parts, remaining = partition_contiguous_ayahs(
-                partition_candidates, processed_durations, MAX_SECONDS,
+                partition_candidates, partition_durations, MAX_SECONDS,
                 exceptional_single_ayah_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
             )
             if reciter == "yasser":
@@ -782,9 +818,19 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             part_dir = candidate_dir / f"part_{part_index:03d}"
             part_dir.mkdir(parents=True, exist_ok=True)
             files = [Path(processed_audio_files[str(number)]) for number in selected]
+            concat_files = []
+            for index, audio_path in enumerate(files):
+                concat_files.append(audio_path)
+                if reciter == "yasser" and index < len(files) - 1:
+                    silence_path = part_dir / "yasser_inter_verse_silence.mp3"
+                    if not silence_path.exists():
+                        create_yasser_inter_verse_silence(
+                            audio_path, silence_path, YASSER_INTER_VERSE_GAP_SECONDS
+                        )
+                    concat_files.append(silence_path)
             list_file = part_dir / "concat.txt"
             list_file.write_text(
-                "".join(f"file '{p.resolve()}'\n" for p in files),
+                "".join(f"file '{p.resolve()}'\n" for p in concat_files),
                 encoding="utf-8",
             )
             combined = part_dir / "passage.mp3"
@@ -815,7 +861,7 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 "verse_durations_seconds": {n: durations[n] for n in selected},
                 "processed_verse_durations_seconds": {n: processed_durations[n] for n in selected},
                 "edge_silence_removed_seconds": {str(n): removed_edge_silence[str(n)] for n in selected},
-                "inter_verse_silence_seconds": 0.0,
+                "inter_verse_silence_seconds": YASSER_INTER_VERSE_GAP_SECONDS if reciter == "yasser" else 0.0,
                 "processed_audio_files": {str(n): processed_audio_files[str(n)] for n in selected},
                 "alignment_context_audio_files": {str(n): alignment_audio_files[str(n)] for n in selected if str(n) in alignment_audio_files},
                 "alignment_context_offsets_seconds": {str(n): alignment_offsets[str(n)] for n in selected if str(n) in alignment_offsets},
