@@ -1410,7 +1410,13 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             and item.get("selected_reciter") == "Yasser Al-Dosari"
         )
         candidate_numbers = [int(v["ayah"]) for v in candidate["verses"]]
-        if not isinstance(requested, list) or [int(n) for n in requested] != candidate_numbers:
+        if not isinstance(requested, list) or not requested:
+            raise ValueError("Audio requested ayahs are missing.")
+        requested_numbers = [int(n) for n in requested]
+        if has_reviewed_semantic_boundary:
+            if requested_numbers != candidate_numbers[:len(requested_numbers)]:
+                raise ValueError("Reviewed Yasser passage must be the opening contiguous range of the source candidate.")
+        elif requested_numbers != candidate_numbers:
             raise ValueError("Audio requested ayahs do not match the source candidate.")
         selected = item.get("selected_verses")
         start = candidate_numbers.index(int(selected[0])) if isinstance(selected, list) and selected and int(selected[0]) in candidate_numbers else -1
@@ -1418,7 +1424,7 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             raise ValueError("Audio-selected ayahs do not match a contiguous requested slice.")
         if start != 0:
             raise ValueError("Preview must select the opening contiguous prefix of the requested ayahs.")
-        if has_reviewed_semantic_boundary and [int(n) for n in selected] != candidate_numbers:
+        if has_reviewed_semantic_boundary and [int(n) for n in selected] != requested_numbers:
             raise ValueError("A reviewed Yasser semantic passage must be rendered in full; partial passage preview is forbidden.")
         if item.get("selected_reciter") == "Yasser Al-Dosari" and not has_reviewed_semantic_boundary:
             raise ValueError("Yasser preview requires an approved semantic boundary ID and manifest version.")
