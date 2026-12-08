@@ -23,11 +23,13 @@ def _write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def delivery_duration_limit_seconds(selected_verses: list[int]) -> float:
-    """Return the hard delivery ceiling: 60 seconds for any complete-ayah part."""
+def delivery_duration_limit_seconds(
+    selected_verses: list[int], *, reviewed_semantic_passage: bool = False
+) -> float | None:
+    """Return 60s for ordinary clips; approved semantic passages have no time cap."""
     if not isinstance(selected_verses, list) or not selected_verses:
         raise ValueError("Delivery duration requires at least one selected ayah.")
-    return 60.0
+    return None if reviewed_semantic_passage else 60.0
 
 
 def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> None:
@@ -125,6 +127,16 @@ def reserve_attempt(
     if not str(audio_item.get("status", "")).startswith("audio_prepared"):
         raise ValueError("Cannot reserve a passage without prepared audio.")
     audio_duration = audio_item.get("duration_seconds")
+    semantic_boundary_id = audio_item.get("semantic_boundary_id")
+    semantic_boundary_version = audio_item.get("semantic_boundary_manifest_version")
+    reviewed_semantic_passage = (
+        audio_item.get("selected_reciter") == "Yasser Al-Dosari"
+        and isinstance(semantic_boundary_id, str) and bool(semantic_boundary_id.strip())
+        and semantic_boundary_version == 1
+        and preview_item.get("selected_reciter") == "Yasser Al-Dosari"
+        and preview_item.get("semantic_boundary_id") == semantic_boundary_id
+        and preview_item.get("semantic_boundary_manifest_version") == semantic_boundary_version
+    )
 
     source_verses = passage.get("verses", [])
     selected = audio_item.get("selected_verses")
@@ -135,11 +147,22 @@ def reserve_attempt(
         or selected != list(range(selected[0], selected[0] + len(selected)))
     ):
         raise ValueError("Reserved ayahs must be a non-empty contiguous prefix of the source passage.")
-    allowed_seconds = delivery_duration_limit_seconds(selected)
-    if not isinstance(preview_duration, (int, float)) or preview_duration <= 0 or preview_duration > allowed_seconds:
-        raise ValueError(f"Preview duration must be positive and no longer than {allowed_seconds:g} seconds.")
-    if not isinstance(audio_duration, (int, float)) or audio_duration <= 0 or audio_duration > allowed_seconds:
-        raise ValueError(f"Prepared audio duration must be positive and no longer than {allowed_seconds:g} seconds.")
+    if reviewed_semantic_passage and (
+        selected != audio_item.get("requested_verses")
+        or selected != preview_item.get("verses")
+    ):
+        raise ValueError("Yasser semantic passage must be delivered in full without a partial prefix.")
+    allowed_seconds = delivery_duration_limit_seconds(
+        selected, reviewed_semantic_passage=reviewed_semantic_passage
+    )
+    if (not isinstance(preview_duration, (int, float)) or preview_duration <= 0
+            or (allowed_seconds is not None and preview_duration > allowed_seconds)):
+        limit_text = "no duration cap for a reviewed semantic passage" if allowed_seconds is None else f"no longer than {allowed_seconds:g} seconds"
+        raise ValueError(f"Preview duration must be positive and {limit_text}.")
+    if (not isinstance(audio_duration, (int, float)) or audio_duration <= 0
+            or (allowed_seconds is not None and audio_duration > allowed_seconds)):
+        limit_text = "no duration cap for a reviewed semantic passage" if allowed_seconds is None else f"no longer than {allowed_seconds:g} seconds"
+        raise ValueError(f"Prepared audio duration must be positive and {limit_text}.")
     refs = [str(v.get("reference", "")) for v in source_verses[:len(selected)]]
     if len(refs) != len(selected) or any(not ref or ":" not in ref for ref in refs):
         raise ValueError("Every reserved ayah must have an exact surah:ayah reference.")
@@ -154,6 +177,8 @@ def reserve_attempt(
         "surah_number": passage.get("surah_number"),
         "selected_verses": selected,
         "selected_reciter": audio_item.get("selected_reciter", "Maher Al-Muaiqly"),
+        "semantic_boundary_id": semantic_boundary_id if reviewed_semantic_passage else None,
+        "semantic_boundary_manifest_version": semantic_boundary_version if reviewed_semantic_passage else None,
         "ayah_references": refs,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation.",
