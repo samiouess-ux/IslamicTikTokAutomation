@@ -6,6 +6,7 @@ on:
     paths:
       - "src/prepare_quran_review_batch_audio.py"
       - "src/quran_passage_boundaries.py"
+      - "data/quran_passage_boundaries.yasser.json"
       - "src/render_quran_review_previews.py"
       - "tests/test_prepare_quran_review_batch_audio.py"
       - "tests/test_quran_passage_boundaries.py"
@@ -25,6 +26,8 @@ on:
     paths:
       - "src/build_quran_review_batch.py"
       - "src/prepare_quran_review_batch_audio.py"
+      - "data/quran_passage_boundaries.yasser.json"
+      - "tests/test_quran_passage_boundaries.py"
       - "src/quran_audio_parts.py"
       - "src/build_quran_draft_manifests.py"
       - "src/render_quran_review_previews.py"
