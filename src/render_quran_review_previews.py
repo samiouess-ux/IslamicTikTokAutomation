@@ -1855,7 +1855,13 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
     # Persist the report even when every complete semantic passage is too large.
     # The scheduled workflow can then record all such ayahs in its durable ledger
     # before failing closed without sending a video.
-    if len(previews) < minimum_previews:
+    if batch.get("batch_mode") == REPLAY_MODE:
+        if not previews:
+            raise RuntimeError(
+                f"No complete Yasser short-surah replay preview fit; "
+                f"{len(deferred_candidates)} full surah(s) remain deferred."
+            )
+    elif len(previews) < minimum_previews:
         raise RuntimeError(
             f"At least {minimum_previews} review previews are required; "
             f"{len(deferred_candidates)} complete semantic passage(s) were deferred."
