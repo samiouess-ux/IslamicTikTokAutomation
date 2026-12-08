@@ -1693,7 +1693,7 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             and numbers == item.get("requested_verses")
         )
         info = probe(output, allow_long_semantic_passage=allow_long_semantic_passage)
-        if output.stat().st_size > TELEGRAM_MAX_VIDEO_BYTES:
+        if output.is_file() and output.stat().st_size > TELEGRAM_MAX_VIDEO_BYTES:
             raise RuntimeError(
                 f"Complete preview exceeds Telegram's 50 MiB upload limit "
                 f"({output.stat().st_size} bytes); refusing to split or truncate it."
