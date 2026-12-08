@@ -247,6 +247,95 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertIn("yasser_inter_verse_silence.mp3", concat_entries[1])
             self.assertFalse(report["items"][0]["telegram_delivery"])
 
+
+    def test_yasser_short_surah_replay_prepares_entire_allowlisted_surah_without_manifest(self):
+        from build_yasser_short_surah_replay import (
+            REPLAY_MODE, REPLAY_ALLOWLIST_VERSION,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            refs = [f"97:{n}" for n in range(1, 6)]
+            verses = [
+                {
+                    "ayah": n,
+                    "reference": f"97:{n}",
+                    "arabic_uthmani": f"AR-{n}",
+                    "english_saheeh_international": f"EN-{n}",
+                    "official_audio_archive_member": f"97/{n}.mp3",
+                }
+                for n in range(1, 6)
+            ]
+            batch = {
+                "batch_status": "review_candidates_only",
+                "batch_mode": REPLAY_MODE,
+                "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+                "rendering_allowed": False,
+                "auto_publish": False,
+                "passages": [{
+                    "candidate_id": "yasser_short_replay_s097_v1",
+                    "surah_number": 97,
+                    "expected_ayah_count": 5,
+                    "replay_mode": REPLAY_MODE,
+                    "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+                    "selected_reciter": "Yasser Al-Dosari",
+                    "verses": verses,
+                }],
+            }
+            batch_path = root / "batch.json"
+            inventory_path = root / "inventory.json"
+            history_path = root / "history.json"
+            batch_path.write_text(json.dumps(batch), encoding="utf-8")
+            inventory_path.write_text(json.dumps({
+                "mapped_verse_count": 6236, "verses": {},
+            }), encoding="utf-8")
+            history_path.write_text(json.dumps({
+                "schema_version": 1,
+                "ayah_references": refs,
+                "deliveries": [{
+                    "selected_reciter": "Maher Al-Muaiqly",
+                    "ayah_references": refs,
+                }],
+            }), encoding="utf-8")
+            audio_files = {}
+            for number in range(1, 6):
+                audio_path = root / f"ayah-{number}.mp3"
+                audio_path.write_bytes(b"complete-ayah")
+                audio_files[str(number)] = str(audio_path)
+
+            def fake_run(command, **kwargs):
+                Path(command[-1]).write_bytes(b"complete-surah-audio")
+                return None
+
+            with (
+                patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
+                patch.object(module, "prepare_yasser_verse_files", return_value=(
+                    {n: 15.0 for n in range(1, 6)},
+                    {str(n): 15.0 for n in range(1, 6)},
+                    audio_files, {}, {},
+                )),
+                patch.object(module, "probe", return_value=82.0),
+                patch.object(module, "create_yasser_inter_verse_silence", return_value=0.25),
+                patch.object(module.subprocess, "run", side_effect=fake_run),
+            ):
+                report = module.prepare_batch(
+                    batch_path, inventory_path, root / "audio-out",
+                    target_count=1, reciter="yasser", history_path=history_path,
+                    passage_manifest_path=root / "missing-manifest.json",
+                    short_surah_replay=True,
+                )
+            item = report["items"][0]
+            self.assertEqual(report["audio_prepared_count"], 1)
+            self.assertEqual(item["selected_verses"], [1, 2, 3, 4, 5])
+            self.assertEqual(item["requested_verses"], [1, 2, 3, 4, 5])
+            self.assertTrue(item["passage_complete"])
+            self.assertEqual(item["remaining_verses"], [])
+            self.assertIsNone(item["semantic_boundary_id"])
+            self.assertEqual(item["replay_mode"], REPLAY_MODE)
+            self.assertEqual(report["replay_mode"], REPLAY_MODE)
+            self.assertIsNone(report["hard_maximum_seconds"])
+            self.assertFalse(report["telegram_delivery"])
+            self.assertFalse(report["auto_publish"])
+
     def test_yasser_silence_matches_source_sample_rate_and_channels(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
