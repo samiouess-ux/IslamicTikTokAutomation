@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -93,6 +94,21 @@ class PassageBoundaryTests(unittest.TestCase):
         bad["end_ayah"] = 26
         with self.assertRaisesRegex(PassageBoundaryError, "invalid"):
             validate_manifest({"schema_version": 1, "passages": [bad]})
+
+    def test_live_ash_sharh_candidate_remains_pending_and_unselectable(self):
+        manifest_path = Path(__file__).resolve().parents[1] / "data" / "quran_passage_boundaries.yasser.json"
+        live_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(live_manifest["passages"]), 1)
+        candidate = live_manifest["passages"][0]
+        self.assertEqual((candidate["surah_number"], candidate["start_ayah"], candidate["end_ayah"]), (94, 1, 8))
+        self.assertEqual(candidate["status"], "pending_review")
+        self.assertTrue(candidate["sources"])
+        self.assertFalse(candidate["reviewer"])
+        with self.assertRaises(PassageBoundaryPending):
+            select_reviewed_passage(
+                live_manifest, surah_number=94, next_untouched_ayah=1,
+                delivered_ayah_references=set(), deferred_ayah_references=set(),
+            )
 
     def test_empty_manifest_is_valid_but_cannot_select_a_boundary(self):
         empty = {"schema_version": 1, "passages": []}
