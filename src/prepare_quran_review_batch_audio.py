@@ -524,6 +524,7 @@ def prepare_yasser_verse_files(
                     f"(chapter={chapter_duration:.3f}s)."
                 )
         cumulative_actual_duration = 0.0
+        previous_extracted_end = None
         for number in verse_numbers:
             start, end = intervals[number]
             estimated_duration = end - start
@@ -573,6 +574,12 @@ def prepare_yasser_verse_files(
                     f"ctc_error_type={type(error).__name__} "
                     f"ctc_error={str(error)[:300]}"
                 )
+            if previous_extracted_end is not None and start < previous_extracted_end - 0.05:
+                raise YasserTimestampValidationError(
+                    f"Yasser ayah {surah}:{number} overlaps the preceding extracted ayah: "
+                    f"start={start:.3f}s previous_end={previous_extracted_end:.3f}s; "
+                    "the complete candidate is deferred to prevent repeated or reordered recitation."
+                )
             destination = output_dir / f"{surah:03d}_{number:03d}.mp3"
             subprocess.run([
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
@@ -619,6 +626,7 @@ def prepare_yasser_verse_files(
             processed_durations[str(number)] = round(actual_duration, 3)
             audio_files[str(number)] = str(destination)
             cumulative_actual_duration += actual_duration
+            previous_extracted_end = end
         return durations, processed_durations, audio_files, alignment_audio_files, alignment_offsets
     finally:
         # Keep the chapter file: the render manifest references it.

@@ -106,6 +106,72 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertTrue((root / "candidate" / "temporary_yasser_chapter.mp3").exists())
 
 
+    def test_yasser_rejects_ctc_intervals_that_overlap_between_ayahs(self):
+        class JsonResponse:
+            def __init__(self, payload):
+                self.payload = payload
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return self.payload
+
+        class AudioResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def raise_for_status(self):
+                return None
+            def iter_content(self, chunk_size):
+                yield b"x" * 2048
+
+        class FakeSession:
+            def __init__(self):
+                self.headers = {}
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def request(self, method, url, **kwargs):
+                if url.endswith("/oauth2/token"):
+                    return JsonResponse({"access_token": "test-token"})
+                if url.endswith("/resources/chapter_reciters"):
+                    return JsonResponse({"reciters": [{
+                        "id": 77, "name": "Yasser Al-Dosari",
+                        "style": {"name": "Murattal"}, "qirat": {"name": "Hafs"},
+                    }]})
+                if "/chapter_recitations/" in url:
+                    return JsonResponse({"audio_file": {
+                        "audio_url": "https://audio.example/chapter.mp3",
+                        "timestamps": [
+                            {"verse_key": "73:1", "timestamp_from": 3000, "timestamp_to": 8640},
+                            {"verse_key": "73:2", "timestamp_from": 8650, "timestamp_to": 11870},
+                        ],
+                    }})
+                raise AssertionError(url)
+            def get(self, url, **kwargs):
+                return AudioResponse()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def fake_ffmpeg(command, **kwargs):
+                Path(command[-1]).write_bytes(b"complete-ayah-audio")
+                return None
+            with (
+                patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
+                patch.object(module.requests, "Session", return_value=FakeSession()),
+                patch.object(module.subprocess, "run", side_effect=fake_ffmpeg),
+                patch.object(module, "probe", side_effect=[15.0, 9.9]),
+                patch.object(
+                    module, "resolve_yasser_ayah_ctc_boundaries",
+                    side_effect=[(0.22, 10.12), (6.26, 8.72)],
+                ),
+            ):
+                with self.assertRaisesRegex(
+                    module.YasserTimestampValidationError, "overlaps the preceding extracted ayah"
+                ):
+                    module.prepare_yasser_verse_files(73, [1, 2], root / "candidate")
+
     def test_yasser_never_falls_back_to_provider_interval_past_chapter_end(self):
         class JsonResponse:
             def __init__(self, payload):

@@ -84,6 +84,23 @@ class QuranSocialCaptionTests(unittest.TestCase):
         record_post(history, "candidate-id", caption)
         self.assertEqual(len(history["posts"]), 1)
 
+    def test_same_candidate_can_be_recorded_once_for_each_reciter(self):
+        history = {"schema_version": 1, "posts": []}
+        maher_manifest = self.manifest("A verse with uncommon wording.")
+        maher_manifest["audio"] = {"selected_reciter": "Maher Al-Muaiqly"}
+        yasser_manifest = self.manifest("A verse with uncommon wording.")
+        yasser_manifest["audio"] = {"selected_reciter": "Yasser Al-Dosari"}
+        maher = build_social_caption(maher_manifest, "same-candidate", history)
+        yasser = build_social_caption(yasser_manifest, "same-candidate", history)
+        record_post(history, "same-candidate", maher)
+        record_post(history, "same-candidate", yasser)
+        record_post(history, "same-candidate", maher)
+        self.assertEqual(len(history["posts"]), 2)
+        self.assertEqual(
+            {post["selected_reciter"] for post in history["posts"]},
+            {"Maher Al-Muaiqly", "Yasser Al-Dosari"},
+        )
+
     def test_arabic_and_english_hashtags_are_classified_correctly(self):
         result = build_social_caption(self.manifest("A verse with uncommon wording."), "video-c")
         self.assertIn("#القرآن_الكريم", AR_HASHTAGS)

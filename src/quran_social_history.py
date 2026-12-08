@@ -41,9 +41,17 @@ def record_post(history: dict[str, Any], candidate_id: str, caption: dict[str, A
         or not isinstance(cta_id, str) or not cta_id
     ):
         raise ValueError("Caption does not contain the required five bilingual hashtags and rotation ids.")
-    existing = next((post for post in history["posts"] if post.get("candidate_id") == candidate_id), None)
+    selected_reciter = str(caption.get("selected_reciter") or "Maher Al-Muaiqly").strip()
+    if selected_reciter not in {"Maher Al-Muaiqly", "Yasser Al-Dosari"}:
+        raise ValueError(f"Unsupported reciter in social history: {selected_reciter!r}")
+    existing = next((
+        post for post in history["posts"]
+        if post.get("candidate_id") == candidate_id
+        and str(post.get("selected_reciter") or "Maher Al-Muaiqly") == selected_reciter
+    ), None)
     entry = {
         "candidate_id": candidate_id,
+        "selected_reciter": selected_reciter,
         "hashtags_ar": ar_tags,
         "hashtags_en": en_tags,
         "hook_ids": [hook_id],
