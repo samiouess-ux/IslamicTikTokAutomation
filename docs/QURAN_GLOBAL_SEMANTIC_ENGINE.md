@@ -107,3 +107,26 @@ A topical passage boundary, a waqf/ibtida' recitation boundary, a tafsir discuss
 ## Current limitation
 
 Quran Ponder's Ibn Kathir index advertises 556 passages across every surah, but the published index does not currently provide complete verse coverage in at least three places: 43:16–25, 78:6–16 and 87:6–13. Those ranges must be researched from a reliable source and reviewed; they must not be filled by guessing. The existing PR #24 manifest is a small reviewed-candidate prototype, not a complete 114-surah passage corpus. The audit tool is the reusable corpus-wide foundation; it must not be described as a completed whole-Quran semantic dataset until the pinned source data is populated and passes full coverage validation.
+
+## Research guardrails and current ledger exceptions (2026-12-08)
+
+### What the literature can and cannot establish
+
+The 2024 study “Rukūʿ as a Semantic Unit” describes rukūʿ as clusters with thematic/semantic coherence and notes materially different historical counts: 540, 556, 584, and 730. It also reports that exegetes sometimes adopt different thematic segmentations, with risks such as omitting opening verses of a discourse unit. This supports comparing source conventions and checking context; it does not establish one universally binding boundary map. Reference: https://iqs.sbu.ac.ir/article_106209_31559ce5abe78c6615d01fb11197de6f.pdf
+
+The Oxford Handbook discussion of Qur'anic textual structure likewise describes methods using context, syntax, rhyme, speaker/addressee changes, parallelism, and discourse closure, while warning that intuitive thematic correlations can be subjective. Reference: https://almuslih.org/wp-content/uploads/2024/12/Shah-M-and-Abdel-Haleem-M-edd-%E2%80%93-The-Oxford-Handbook-of-Quranic-Studies-.pdf
+
+Therefore:
+- Rukūʿ marks, translation paragraph headings, NLP clusters, and topical datasets are candidate-finding evidence only.
+- A boundary hypothesis must be checked against the Arabic passage in context and reliable tafsir, including both the opening and closure.
+- Preserve disagreements between sources. Do not average ranges, vote by majority, or let a model infer a final boundary.
+- A source that covers every ayah structurally is not thereby proof that every range is a coherent recitation passage.
+- Approval must be by a qualified human reviewer with exact source references and review provenance; automation only validates the recorded decision.
+
+### Existing deferred ayah that must not be silently bypassed
+
+The current deferred ledger contains 18:19, originally deferred on 2026-11-20 because the complete Maher recording exceeded the then-applicable 60-second ceiling. This is historical state and remains protected from automatic reuse. Do not delete it, mark it delivered, or jump over it to select a later passage. Any future reconsideration requires an explicit, separately reviewed ledger decision and must preserve the ayah intact. The Yasser semantic-passage duration exception does not retroactively rewrite this historical Maher deferral.
+
+### Current implementation boundary
+
+The Yasser preparation path now retains a complete approved manifest range instead of partitioning it by the old 60-second audio budget. The renderer and delivery-attempt validator separately require matching semantic-boundary metadata and the complete ayah range; the Telegram file-size budget remains the practical delivery constraint. This behavior is still review-branch code and has not been proven by a scheduled end-to-end Telegram delivery. Do not describe it as production-ready.
