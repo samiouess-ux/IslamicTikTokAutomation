@@ -20,6 +20,9 @@ import urllib.request
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageFilter, ImageOps, features
 from quran_visual_history import load_history as load_visual_history, recent_usage as recent_visual_usage
+from build_yasser_short_surah_replay import (
+    REPLAY_MODE, REPLAY_ALLOWLIST_VERSION, YASSER_SHORT_SURAH_REPLAY_ALLOWLIST,
+)
 
 SURAH_NAMES = [
     "الفاتحة",
@@ -1436,10 +1439,27 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             and item.get("selected_reciter") == "Yasser Al-Dosari"
         )
         candidate_numbers = [int(v["ayah"]) for v in candidate["verses"]]
+        replay_surah = int(candidate.get("surah_number", 0))
+        replay_expected_count = YASSER_SHORT_SURAH_REPLAY_ALLOWLIST.get(replay_surah, (None, None))[1]
+        has_full_surah_replay = (
+            batch.get("batch_mode") == REPLAY_MODE
+            and batch.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+            and candidate.get("replay_mode") == REPLAY_MODE
+            and candidate.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+            and item.get("replay_mode") == REPLAY_MODE
+            and item.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+            and item.get("selected_reciter") == "Yasser Al-Dosari"
+            and replay_expected_count is not None
+            and candidate.get("expected_ayah_count") == replay_expected_count
+            and candidate_numbers == list(range(1, replay_expected_count + 1))
+        )
         if not isinstance(requested, list) or not requested:
             raise ValueError("Audio requested ayahs are missing.")
         requested_numbers = [int(n) for n in requested]
-        if has_reviewed_semantic_boundary:
+        if has_full_surah_replay:
+            if requested_numbers != candidate_numbers:
+                raise ValueError("Yasser short-surah replay must request the entire allowlisted surah.")
+        elif has_reviewed_semantic_boundary:
             if requested_numbers != candidate_numbers[:len(requested_numbers)]:
                 raise ValueError("Reviewed Yasser passage must be the opening contiguous range of the source candidate.")
         elif requested_numbers != candidate_numbers:
@@ -1450,14 +1470,14 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             raise ValueError("Audio-selected ayahs do not match a contiguous requested slice.")
         if start != 0:
             raise ValueError("Preview must select the opening contiguous prefix of the requested ayahs.")
-        if has_reviewed_semantic_boundary and [int(n) for n in selected] != requested_numbers:
-            raise ValueError("A reviewed Yasser semantic passage must be rendered in full; partial passage preview is forbidden.")
-        if item.get("selected_reciter") == "Yasser Al-Dosari" and not has_reviewed_semantic_boundary:
-            raise ValueError("Yasser preview requires an approved semantic boundary ID and manifest version.")
+        if (has_reviewed_semantic_boundary or has_full_surah_replay) and [int(n) for n in selected] != requested_numbers:
+            raise ValueError("A complete Yasser passage must be rendered in full; partial passage preview is forbidden.")
+        if item.get("selected_reciter") == "Yasser Al-Dosari" and not (has_reviewed_semantic_boundary or has_full_surah_replay):
+            raise ValueError("Yasser preview requires an approved semantic boundary or the exact short-surah replay allowlist.")
         audio_duration = item.get("duration_seconds")
         allowed_seconds = 60.0
         if (not isinstance(audio_duration, (int, float)) or audio_duration <= 0
-                or (audio_duration > allowed_seconds and not has_reviewed_semantic_boundary)):
+                or (audio_duration > allowed_seconds and not (has_reviewed_semantic_boundary or has_full_surah_replay))):
             raise ValueError(
                 f"Prepared audio exceeds the {allowed_seconds:g}-second limit without a reviewed Yasser semantic boundary."
             )
@@ -1537,6 +1557,8 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
                     "reason": str(exc),
                     "semantic_boundary_id": item.get("semantic_boundary_id"),
                     "semantic_boundary_manifest_version": item.get("semantic_boundary_manifest_version"),
+                    "replay_mode": item.get("replay_mode"),
+                    "replay_allowlist_version": item.get("replay_allowlist_version"),
                 })
                 print(f"Deferred complete Yasser passage {part_id}: {exc}")
                 continue
@@ -1707,10 +1729,22 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         transition_info = assemble_review_segments(segments, audio_files, concat, output, work)
         allow_long_semantic_passage = (
             item.get("selected_reciter") == "Yasser Al-Dosari"
-            and isinstance(item.get("semantic_boundary_id"), str)
-            and bool(item.get("semantic_boundary_id", "").strip())
-            and item.get("semantic_boundary_manifest_version") == 1
             and numbers == item.get("requested_verses")
+            and (
+                (isinstance(item.get("semantic_boundary_id"), str)
+                 and bool(item.get("semantic_boundary_id", "").strip())
+                 and item.get("semantic_boundary_manifest_version") == 1)
+                or (
+                    batch.get("batch_mode") == REPLAY_MODE
+                    and candidate.get("replay_mode") == REPLAY_MODE
+                    and item.get("replay_mode") == REPLAY_MODE
+                    and item.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+                    and candidate.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+                    and candidate.get("expected_ayah_count") == len(candidate.get("verses", []))
+                    and numbers == list(range(1, len(candidate.get("verses", [])) + 1))
+                    and int(candidate.get("surah_number", 0)) in YASSER_SHORT_SURAH_REPLAY_ALLOWLIST
+                )
+            )
         )
         info = probe(output, allow_long_semantic_passage=allow_long_semantic_passage)
         if output.is_file() and output.stat().st_size > TELEGRAM_MAX_VIDEO_BYTES:
@@ -1728,6 +1762,8 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
                 ),
                 "semantic_boundary_id": item.get("semantic_boundary_id"),
                 "semantic_boundary_manifest_version": item.get("semantic_boundary_manifest_version"),
+                "replay_mode": item.get("replay_mode"),
+                "replay_allowlist_version": item.get("replay_allowlist_version"),
             })
             print(f"Deferred complete passage {part_id}: rendered MP4 exceeds Telegram's 50 MiB limit.")
             continue
@@ -1759,6 +1795,8 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             "selected_reciter": item.get("selected_reciter", ""),
             "semantic_boundary_id": item.get("semantic_boundary_id"),
             "semantic_boundary_manifest_version": item.get("semantic_boundary_manifest_version"),
+            "replay_mode": item.get("replay_mode"),
+            "replay_allowlist_version": item.get("replay_allowlist_version"),
             "telegram_delivery": False,
             "auto_publish": False,
         })
