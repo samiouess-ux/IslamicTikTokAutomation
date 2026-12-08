@@ -267,5 +267,32 @@ class BatchTests(unittest.TestCase):
         )
         self.assertNotEqual(result["passages"][0]["surah_number"], 3)
 
+    def test_rotation_fallback_prefers_untouched_surahs_before_partial_surahs(self):
+        verses = {}
+        for surah in range(1, 7):
+            for ayah in range(1, 5):
+                key = f"{surah}:{ayah}"
+                verses[key] = {
+                    "arabic_uthmani": f"AR {key}",
+                    "english_saheeh_international": f"EN {key}",
+                    "audio_archive_member": f"{key}.mp3",
+                }
+        source = {
+            "status": "complete_join_candidate_requires_human_review_and_recording_approval",
+            "rendering_allowed": False,
+            "expected_verse_count": len(verses),
+            "verses": verses,
+        }
+        used = [f"{surah}:{ayah}" for surah in (1, 2, 3) for ayah in (1, 2)]
+        result = build_review_batch(
+            source, count=2, seed="fresh-surah-priority",
+            used_ayah_references=used, only_surahs=[1, 2, 3, 4, 5, 6],
+            prefer_fresh_surahs=True,
+        )
+        selected = [item["surah_number"] for item in result["passages"]]
+        self.assertEqual(len(selected), 2)
+        self.assertTrue(set(selected).isdisjoint({1, 2, 3}))
+        self.assertEqual(len(set(selected)), 2)
+
 if __name__ == "__main__":
     unittest.main()
