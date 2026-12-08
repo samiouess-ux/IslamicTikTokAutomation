@@ -72,6 +72,14 @@ A read-only comparison against the current delivery and deferred ledgers yielded
 
 The corpus is useful as a cross-check against the Ibn Kathir passage index, not as a replacement for it. Keep source gaps visible and require human review of every selected range.
 
+
+
+## Independent thematic-boundary reference discovered
+
+The Qur'an QA 2023 research group publishes a Qur'anic Passage Collection (QPC) with 1,266 topical passages across all 114 surahs. Its dataset page states that the segmentation follows *Mushaf Al-Tafseel Al-Mawdoo'ee* (M. N. Swar, 2007), a printed thematic mushaf; the shared-task page also acknowledges Qur'an specialists and tafsir scholar Dr. Ahmad Shukri. The published GitLab project declares CC BY-NC-ND 4.0. This makes QPC a valuable independent scholarly cross-check, but its restrictive non-commercial/no-derivatives terms mean this project must not copy, transform, bundle, or redistribute its passage file without separate permission. Use its published descriptions only to guide source review, and retain our own source citations and human review decisions.
+
+A second research lead is the QSU dataset (2026), which reports 11,242 semantic units based on Waqf wa Ibtida' and word-level boundaries, but it is CC BY-NC 3.0 and uses a South Asian Taj Mushaf for verse-end waqf marks alongside Madina Mushaf intra-verse boundaries. It is not directly interchangeable with our Hafs ayah-level video segmentation and is not eligible for commercial redistribution without permission. Do not ingest it into production.
+
 ## Current limitation
 
 Quran Ponder's Ibn Kathir index advertises 556 passages across every surah, but the published index does not currently provide complete verse coverage in at least three places: 43:16–25, 78:6–16 and 87:6–13. Those ranges must be researched from a reliable source and reviewed; they must not be filled by guessing. The existing PR #24 manifest is a small reviewed-candidate prototype, not a complete 114-surah passage corpus. The audit tool is the reusable corpus-wide foundation; it must not be described as a completed whole-Quran semantic dataset until the pinned source data is populated and passes full coverage validation.
