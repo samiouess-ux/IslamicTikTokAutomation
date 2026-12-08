@@ -673,6 +673,7 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
     # allowed when the next untouched ayah has no independently reviewed range.
     yasser_manifest = None
     delivered_references: set[str] = set()
+    deferred_references: set[str] = set()
     if reciter == "yasser":
         manifest_path = passage_manifest_path or Path("data/quran_passage_boundaries.yasser.json")
         if not manifest_path.is_file():
@@ -685,6 +686,13 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             if not isinstance(references, list) or not all(isinstance(x, str) for x in references):
                 raise PassageBoundaryError("Delivery history ayah_references must be a list of strings.")
             delivered_references = set(references)
+        deferred_file = Path("data/quran_deferred_ayahs.json")
+        if deferred_file.is_file():
+            deferred_data = json.loads(deferred_file.read_text(encoding="utf-8"))
+            deferred = deferred_data.get("ayah_references", [])
+            if not isinstance(deferred, list) or not all(isinstance(x, str) for x in deferred):
+                raise PassageBoundaryError("Deferred ledger ayah_references must be a list of strings.")
+            deferred_references = set(deferred)
 
     results = []
     prepared_candidates = 0
@@ -705,7 +713,7 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                         surah_number=surah,
                         next_untouched_ayah=requested_verses[0],
                         delivered_ayah_references=delivered_references,
-                        deferred_ayah_references=set(),
+                        deferred_ayah_references=deferred_references,
                     )
                 except PassageBoundaryPending as error:
                     results.append({
