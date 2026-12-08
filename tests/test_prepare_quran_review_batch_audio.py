@@ -189,8 +189,28 @@ class QuranBatchAudioTests(unittest.TestCase):
             }
             inventory = {"mapped_verse_count": 6236, "verses": {}}
             batch_path, inventory_path = root / "batch.json", root / "inventory.json"
+            manifest_path = root / "semantic-boundaries.json"
             batch_path.write_text(json.dumps(batch), encoding="utf-8")
             inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            manifest_path.write_text(json.dumps({
+                "schema_version": 1,
+                "passages": [
+                    {
+                        "boundary_id": "surah-60-13-14",
+                        "surah_number": 60, "start_ayah": 13, "end_ayah": 14,
+                        "status": "approved", "rationale": "Test fixture only.",
+                        "sources": ["test-source"], "reviewer": "test-reviewer",
+                        "review_date": "2026-12-08",
+                    },
+                    {
+                        "boundary_id": "surah-61-1-2",
+                        "surah_number": 61, "start_ayah": 1, "end_ayah": 2,
+                        "status": "approved", "rationale": "Test fixture only.",
+                        "sources": ["test-source"], "reviewer": "test-reviewer",
+                        "review_date": "2026-12-08",
+                    },
+                ],
+            }), encoding="utf-8")
             good_audio = root / "valid.mp3"
             good_audio.write_bytes(b"complete-audio")
             def fake_run(command, **kwargs):
@@ -211,7 +231,8 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.object(module.subprocess, "run", side_effect=fake_run),
             ):
                 report = module.prepare_batch(
-                    batch_path, inventory_path, root / "out", target_count=1, reciter="yasser"
+                    batch_path, inventory_path, root / "out", target_count=1, reciter="yasser",
+                    passage_manifest_path=manifest_path,
                 )
             self.assertEqual(report["audio_prepared_count"], 1)
             self.assertEqual(report["items"][0]["status"], "deferred_yasser_invalid_provider_timestamps")
