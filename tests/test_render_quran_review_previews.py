@@ -529,6 +529,22 @@ class ReviewPreviewRendererTests(unittest.TestCase):
             self.assertEqual(result["items"][0]["surah_number"], 88)
             self.assertEqual(result["items"][0]["verses"], [21, 22, 23])
 
+    @patch("render_quran_review_previews.download_background", side_effect=lambda url, dest: dest.write_bytes(b"x" * 100001))
+    @patch("render_quran_review_previews.subprocess.check_output", return_value='{"format":{"duration":"25.0"},"streams":[{"codec_name":"h264"}]}')
+    @patch("render_quran_review_previews.probe", return_value={
+        "duration_seconds": 28.0, "width": 1080, "height": 1920,
+        "video_codec": "h264", "audio_codec": "mp3",
+    })
+    @patch("render_quran_review_previews.make_frame")
+    @patch("render_quran_review_previews.make_intro_frame")
+    @patch("render_quran_review_previews.subprocess.run")
+    @patch("render_quran_review_previews.font_file", return_value="/tmp/font.ttf")
+    @patch("render_quran_review_previews.audio_duration_seconds", return_value=25.0)
+    @patch("render_quran_review_previews.load_approved_backgrounds", return_value=[
+        {"id": "pexels-mountain-bridge-5903759", "direct_video_url": "https://videos.pexels.com/video-files/test-1.mp4", "duration_seconds": 25.0, "background_type": "moving_video", "tags": ["mountain"]},
+        {"id": "pexels-river-forest-test", "direct_video_url": "https://videos.pexels.com/video-files/test-2.mp4", "duration_seconds": 25.0, "background_type": "moving_video", "tags": ["river"]},
+        {"id": "pexels-sunset-sky-35477402", "direct_video_url": "https://videos.pexels.com/video-files/test-3.mp4", "duration_seconds": 25.0, "background_type": "moving_video", "tags": ["sunset"]},
+    ])
     @patch("render_quran_review_previews.load_approved_photo_backgrounds", return_value=[])
     def test_renders_multiple_complete_distinct_review_previews(
         self, _photos, _moving_backgrounds, _audio_duration, _font, run, make_intro_frame, make_frame, _probe, _check_output, _download
