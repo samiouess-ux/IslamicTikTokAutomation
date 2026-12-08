@@ -1478,6 +1478,7 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             approved_backgrounds.append(photo_backgrounds[index])
     prepared_backgrounds = {}
     previews = []
+    deferred_candidates = []
     for item in report_items:
         if not item.get("status", "").startswith("audio_prepared"):
             continue
@@ -1520,9 +1521,25 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
                 Path(item["processed_audio_files"][str(int(number))])
                 for number in numbers
             ]
-            video_maxrate_kbps = calculate_semantic_video_maxrate_kbps(
-                float(item["duration_seconds"]), semantic_audio_paths
-            )
+            try:
+                video_maxrate_kbps = calculate_semantic_video_maxrate_kbps(
+                    float(item["duration_seconds"]), semantic_audio_paths
+                )
+            except RuntimeError as exc:
+                # The complete ayah range is retained in the deferred record.
+                # Never shorten a reviewed semantic passage to meet Telegram's limit.
+                deferred_candidates.append({
+                    "candidate_id": part_id,
+                    "surah_number": int(candidate["surah_number"]),
+                    "verses": [int(number) for number in numbers],
+                    "selected_reciter": "Yasser Al-Dosari",
+                    "status": "deferred_yasser_telegram_size_limit",
+                    "reason": str(exc),
+                    "semantic_boundary_id": item.get("semantic_boundary_id"),
+                    "semantic_boundary_manifest_version": item.get("semantic_boundary_manifest_version"),
+                })
+                print(f"Deferred complete Yasser passage {part_id}: {exc}")
+                continue
             video_maxrate = f"{video_maxrate_kbps}k"
             video_bufsize = f"{video_maxrate_kbps * 2}k"
         for index, verse in enumerate(verses):
@@ -1697,10 +1714,23 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         )
         info = probe(output, allow_long_semantic_passage=allow_long_semantic_passage)
         if output.is_file() and output.stat().st_size > TELEGRAM_MAX_VIDEO_BYTES:
-            raise RuntimeError(
-                f"Complete preview exceeds Telegram's 50 MiB upload limit "
-                f"({output.stat().st_size} bytes); refusing to split or truncate it."
-            )
+            actual_size = output.stat().st_size
+            output.unlink()
+            deferred_candidates.append({
+                "candidate_id": part_id,
+                "surah_number": int(candidate["surah_number"]),
+                "verses": [int(number) for number in numbers],
+                "selected_reciter": item.get("selected_reciter", ""),
+                "status": "deferred_yasser_telegram_size_limit",
+                "reason": (
+                    f"Complete preview was {actual_size} bytes, above Telegram's "
+                    "50 MiB limit; the full passage was discarded, never truncated."
+                ),
+                "semantic_boundary_id": item.get("semantic_boundary_id"),
+                "semantic_boundary_manifest_version": item.get("semantic_boundary_manifest_version"),
+            })
+            print(f"Deferred complete passage {part_id}: rendered MP4 exceeds Telegram's 50 MiB limit.")
+            continue
         preview_limit = 60.0
         if info["duration_seconds"] > preview_limit and not allow_long_semantic_passage:
             raise RuntimeError(
@@ -1738,6 +1768,7 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         "status": "review_only_previews_rendered",
         "preview_count": len(previews),
         "items": previews,
+        "deferred_candidates": deferred_candidates,
         "production_approved": False,
         "telegram_delivery": False,
         "auto_publish": False,
