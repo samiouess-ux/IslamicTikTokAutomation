@@ -11,8 +11,10 @@ on:
       - "tests/test_quran_passage_boundaries.py"
       - "tests/test_render_quran_review_previews.py"
       - "src/quran_delivery_attempt.py"
+      - "src/record_quran_deferred_ayahs.py"
       - "src/record_quran_delivery.py"
       - "tests/test_quran_delivery_attempt.py"
+      - "tests/test_record_quran_deferred_ayahs.py"
       - "tests/test_record_quran_delivery.py"
       - "src/build_quran_review_batch.py"
       - "tests/test_build_quran_review_batch.py"
@@ -27,12 +29,14 @@ on:
       - "src/render_quran_review_previews.py"
       - "references/approved_quran_design.png"
       - "src/quran_delivery_attempt.py"
+      - "src/record_quran_deferred_ayahs.py"
       - "src/record_quran_delivery.py"
       - "tests/test_prepare_quran_review_batch_audio.py"
       - "tests/test_quran_audio_parts.py"
       - "tests/test_build_quran_draft_manifests.py"
       - "tests/test_render_quran_review_previews.py"
       - "tests/test_quran_delivery_attempt.py"
+      - "tests/test_record_quran_deferred_ayahs.py"
       - "tests/test_record_quran_delivery.py"
       - "src/build_quran_video_catalog.py"
       - "src/render_video_scenes.py"
@@ -81,6 +85,7 @@ jobs:
             src/build_quran_draft_manifests.py \
             src/render_quran_review_previews.py \
             src/quran_delivery_attempt.py \
+            src/record_quran_deferred_ayahs.py \
             src/record_quran_delivery.py \
             src/build_quran_video_catalog.py \
             src/render_video_scenes.py \
@@ -104,6 +109,7 @@ jobs:
             tests/test_build_quran_draft_manifests.py \
             tests/test_render_quran_review_previews.py \
             tests/test_quran_delivery_attempt.py \
+            tests/test_record_quran_deferred_ayahs.py \
             tests/test_record_quran_delivery.py
       - name: Render a reference-driven Quran layout sample (no delivery)
         run: |
