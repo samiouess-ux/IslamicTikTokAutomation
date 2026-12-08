@@ -74,6 +74,7 @@ class GlobalQuranPassageAuditTests(unittest.TestCase):
 
     def test_does_not_skip_an_unmapped_source_gap(self):
         source = complete_source()
+        source["surahs"][0]["ayah_count"] = 3
         source["surahs"][0]["passages"] = [
             {"start_ayah": 1, "end_ayah": 1, "source_locator": "1:1"},
             {"start_ayah": 3, "end_ayah": 3, "source_locator": "1:3"},
