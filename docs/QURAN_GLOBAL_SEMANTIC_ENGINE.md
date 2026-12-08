@@ -175,3 +175,53 @@ legally reusable scholarly references, one surah at a time. Where no reliable
 source establishes a complete passage beginning exactly at the next untouched
 ayah, keep that surah blocked. No model-generated boundary is eligible for
 approval.
+
+## Ibn Kathir index cross-check — first blocked batch (2026-12-08)
+
+The Quran Ponder index identifies itself as an abridged English presentation of
+Tafsir Ibn Kathir, sourced from the Arabic via the Quranic Universal Library,
+and lists 556 grouped passages across the surahs:
+https://quranponder.com/ponder/tafsir/ibn-kathir/
+
+For the first ten blocked surahs in the current ledger audit, the index places
+the next untouched ayah inside a larger passage whose start is already
+delivered:
+
+| Surah | Next untouched ayah | Ibn Kathir index grouping |
+|---|---:|---:|
+| 2 Al-Baqarah | 4 | 2:1–7 |
+| 3 Ali 'Imran | 4 | 3:1–9 |
+| 4 An-Nisa | 2 | 4:1–10 |
+| 5 Al-Ma'idah | 2 | 5:1–5 |
+| 6 Al-An'am | 3 | 6:1–10 |
+| 7 Al-A'raf | 3 | 7:1–10 |
+| 8 Al-Anfal | 4 | 8:1–10 |
+| 9 At-Tawbah | 3 | 9:1–6 |
+| 10 Yunus | 2 | 10:1–10 |
+| 11 Hud | 3 | 11:1–8 |
+
+This is evidence to keep these ten next-ayah positions blocked under this
+source convention; it does not authorize inventing a new boundary at the next
+untouched ayah. For Al-Baqarah specifically, the 2:1–7 page's Ibn Kathir
+commentary explains that the opening four ayat describe the believers and
+that the attributes are interdependent. This supports treating 2:4 as part
+of the already-started passage, not as an independent continuation:
+https://quranponder.com/ponder/2/tafsir/ibn-kathir/1-7/
+
+### Cross-check of the nine external-map exact-start leads
+
+The same Ibn Kathir index independently lists these groupings:
+
+- 18:32–44 — agrees with the external lead's start and end.
+- 33:1–8 — agrees with the external lead's start and end.
+- 60:1–6 — agrees on the start 60:1, but **not** the proposed end 60:3.
+- 94:1–8 — agrees with the external lead's start and end.
+- For 12:4, 68:8, 83:7, 84:7, and 93:9, the Ibn Kathir index groups the
+  next untouched ayah inside a passage that starts earlier; it does not
+  independently confirm those starts.
+
+All nine live-manifest entries remain `pending_review`. The 60:1–3
+subdivision must not be treated as confirmed by the Ibn Kathir index, which
+groups 60:1–6 together. This is source comparison only, not religious
+approval or a production selection decision. No manifest, ledger, Quran text,
+production branch, Cron, or Telegram output was changed by this research.
