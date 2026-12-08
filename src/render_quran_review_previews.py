@@ -1566,7 +1566,11 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         )
         video_maxrate = "6M"
         video_bufsize = "12M"
-        if reviewed_yasser_semantic:
+        if reviewed_yasser_semantic and not (
+            batch.get("batch_mode") == REPLAY_MODE
+            and candidate.get("replay_mode") == REPLAY_MODE
+            and item.get("replay_mode") == REPLAY_MODE
+        ):
             semantic_audio_paths = [
                 Path(item["processed_audio_files"][str(int(number))])
                 for number in numbers
