@@ -1273,6 +1273,25 @@
         "follow"
       ],
       "confirmed_at_utc": "2026-12-08T06:58:14.530356+00:00"
+    },
+    {
+      "candidate_id": "quran_s089_021_030_part_001",
+      "hashtags_ar": [
+        "#كلام_الله",
+        "#رسالة_قرآنية",
+        "#توحيد_الله"
+      ],
+      "hashtags_en": [
+        "#QuranAndSunnah",
+        "#Tawheed"
+      ],
+      "hook_ids": [
+        "reminder"
+      ],
+      "cta_ids": [
+        "support"
+      ],
+      "confirmed_at_utc": "2026-12-08T11:14:22.331581+00:00"
     }
   ]
 }
