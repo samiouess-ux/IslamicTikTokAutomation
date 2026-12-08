@@ -337,3 +337,41 @@ changed by this research.
 
 Source: Quran Ponder, Tafsir Ibn Kathir index (556 grouped passages):
 https://quranponder.com/ponder/tafsir/ibn-kathir/
+
+
+## Ibn Kathir index cross-check — surahs 42–51 (2026-12-08)
+
+A fifth read-only comparison was made against the Quran Ponder Ibn Kathir
+index after recalculating the next untouched ayah from the current review
+branch ledgers. The delivery history contains 603 delivered ayah references;
+the deferred ledger contains one reference, 18:19. The next untouched
+positions are:
+
+| Surah | Next untouched ayah | Ibn Kathir index grouping | Audit result |
+|---|---:|---:|---|
+| 42 Ash-Shuraa | 5 | 42:1–9 | Blocked: grouping starts earlier |
+| 43 Az-Zukhruf | 8 | 43:1–15 | Blocked: grouping starts earlier |
+| 44 Ad-Dukhan | 5 | 44:1–29 | Blocked: grouping starts earlier |
+| 45 Al-Jathiyah | 4 | 45:1–11 | Blocked: grouping starts earlier |
+| 46 Al-Ahqaf | 4 | 46:1–10 | Blocked: grouping starts earlier |
+| 47 Muhammad | 3 | 47:1–11 | Blocked: grouping starts earlier |
+| 48 Al-Fath | 4 | 48:1–10 | Blocked: grouping starts earlier |
+| 49 Al-Hujurat | 2 | 49:1–10 | Blocked: grouping starts earlier |
+| 50 Qaf | 4 | 50:1–15 | Blocked: grouping starts earlier |
+| 51 Adh-Dhariyat | 19 | 51:1–23 | Blocked: grouping starts earlier |
+
+All ten next-ayah positions fall inside an Ibn Kathir index passage whose
+opening ayah has already been delivered. Keep all ten blocked under this
+source convention: do not create a new boundary at the next untouched ayah,
+skip forward to a later group, or infer a replacement cut. In particular,
+51:19 remains inside the index grouping 51:1–23 even though 51:13–18 have
+also been delivered; it is not an independent continuation according to this
+index.
+
+This is an index-level comparison, not a binding boundary ruling or religious
+approval. No candidate was added or approved. No Quran text, manifest,
+delivery/deferred ledger, production branch, Cron, or Telegram output was
+changed by this research.
+
+Source: Quran Ponder, Tafsir Ibn Kathir index (556 grouped passages):
+https://quranponder.com/ponder/tafsir/ibn-kathir/
