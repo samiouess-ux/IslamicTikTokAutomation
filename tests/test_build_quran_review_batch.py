@@ -2,9 +2,56 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from build_quran_review_batch import build_review_batch, most_recent_delivered_surah
+from build_quran_review_batch import build_review_batch, eligible_rotation_fallback_surahs, most_recent_delivered_surah
 
 class BatchTests(unittest.TestCase):
+
+    def test_rotation_fallback_uses_only_unconsumed_contiguous_suffixes(self):
+        verses = {}
+        for surah in range(1, 7):
+            for ayah in range(1, 5):
+                key = f"{surah}:{ayah}"
+                verses[key] = {
+                    "arabic_uthmani": f"AR {key}",
+                    "english_saheeh_international": f"EN {key}",
+                    "audio_archive_member": f"{key}.mp3",
+                }
+        source = {
+            "status": "complete_join_candidate_requires_human_review_and_recording_approval",
+            "rendering_allowed": False,
+            "expected_verse_count": len(verses),
+            "verses": verses,
+        }
+        used = ["1:1", "1:2", "2:1", "2:2", "3:1", "3:2",
+                "5:1", "5:2", "5:3", "5:4"]
+        fallback = eligible_rotation_fallback_surahs(
+            source, used, excluded_surahs=[6], latest_delivered_surah=3
+        )
+        self.assertEqual(set(fallback), {1, 2, 4})
+
+        result = build_review_batch(
+            source, count=3, only_surahs=fallback,
+            used_ayah_references=used, sequential_unused=True,
+        )
+        self.assertEqual(result["candidate_count"], 3)
+        self.assertEqual(
+            {item["surah_number"] for item in result["passages"]}, {1, 2, 4}
+        )
+        selected = {
+            verse["reference"]
+            for passage in result["passages"]
+            for verse in passage["verses"]
+        }
+        self.assertTrue(selected.isdisjoint(used))
+        self.assertEqual(
+            next(item for item in result["passages"] if item["surah_number"] == 1)["verse_numbers"],
+            [3, 4],
+        )
+        self.assertEqual(
+            next(item for item in result["passages"] if item["surah_number"] == 2)["verse_numbers"],
+            [3, 4],
+        )
+
 
     def test_skips_explicitly_deferred_ayah_and_continues_at_next_unused_ayah(self):
         verses = {}
