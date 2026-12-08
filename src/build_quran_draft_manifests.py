@@ -39,7 +39,7 @@ def build_draft_manifests(batch: dict[str, Any], report: dict[str, Any], output_
             and audio_item.get("semantic_boundary_manifest_version") == 1
         )
         if not isinstance(requested, list) or not requested:
-            raise ValueError("Prepared audio request must contain a non-empty ayah range.")
+            raise ValueError("Prepared audio request must match a non-empty source candidate range.")
         requested_numbers = [int(n) for n in requested]
         if reviewed_semantic_passage:
             if requested_numbers != candidate_numbers[:len(requested_numbers)]:
