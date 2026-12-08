@@ -1385,7 +1385,7 @@ def assemble_review_segments(segments: list[Path], audio_files: list[Path],
     if len(audio_files) != len(segments):
         raise ValueError("Every rendered scene must have its matching original MP3 audio file.")
     concat_path.write_text(
-        "".join(f"file '{segment.resolve()}\\n" for segment in segments),
+        "".join(f"file '{segment.resolve()}'\\n" for segment in segments),
         encoding="utf-8",
     )
     audio_concat_path = work_dir / "audio_segments.txt"
@@ -1914,7 +1914,9 @@ def main() -> None:
     parser.add_argument("--batch", type=Path, required=True)
     parser.add_argument("--audio-report", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=Path("output/quran_review_previews"))
-    parser.add_argument("--full-quality-replay", action="store_true",\n                        help="Keep original 1080x1920 replay renders; never create 360x640 review copies.")\n    parser.add_argument("--minimum-previews", type=int, default=2,
+    parser.add_argument("--full-quality-replay", action="store_true",
+                        help="Keep original 1080x1920 replay renders; never create 360x640 review copies.")
+    parser.add_argument("--minimum-previews", type=int, default=2,
                         help="Minimum number of distinct review previews required.")
     parser.add_argument("--background-rotation-index", type=int, default=None,
                         help="Starting index for the approved background rotation; defaults to a daily UTC schedule slot.")
