@@ -769,7 +769,7 @@ def make_intro_frame(surah_number: int, start_ayah: int, end_ayah: int,
     image.save(out)
     return "open_gold_brackets"
 
-def probe(path: Path) -> dict:
+def probe(path: Path, *, allow_long_semantic_passage: bool = False) -> dict:
     raw = subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries",
         "format=duration:stream=codec_name,width,height", "-of", "json", str(path)
@@ -784,7 +784,7 @@ def probe(path: Path) -> dict:
         raise RuntimeError(f"Original MP3 audio stream was not preserved: {path}")
     if duration <= 0:
         raise RuntimeError(f"Preview has invalid duration: {duration}")
-    if duration > 60.0:
+    if duration > 60.0 and not allow_long_semantic_passage:
         raise RuntimeError(f"Preview exceeds the absolute 60-second maximum: {duration:.3f}s")
     return {"duration_seconds": round(duration, 3), "width": 1080, "height": 1920,
             "video_codec": video["codec_name"], "audio_codec": audio["codec_name"]}
@@ -1402,6 +1402,13 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         if not candidate:
             raise ValueError("Audio part references a missing source candidate.")
         requested = item.get("requested_verses")
+        semantic_boundary_id = item.get("semantic_boundary_id")
+        semantic_version = item.get("semantic_boundary_manifest_version")
+        has_reviewed_semantic_boundary = (
+            isinstance(semantic_boundary_id, str) and bool(semantic_boundary_id.strip())
+            and semantic_version == 1
+            and item.get("selected_reciter") == "Yasser Al-Dosari"
+        )
         candidate_numbers = [int(v["ayah"]) for v in candidate["verses"]]
         if not isinstance(requested, list) or [int(n) for n in requested] != candidate_numbers:
             raise ValueError("Audio requested ayahs do not match the source candidate.")
@@ -1411,10 +1418,17 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             raise ValueError("Audio-selected ayahs do not match a contiguous requested slice.")
         if start != 0:
             raise ValueError("Preview must select the opening contiguous prefix of the requested ayahs.")
+        if has_reviewed_semantic_boundary and [int(n) for n in selected] != candidate_numbers:
+            raise ValueError("A reviewed Yasser semantic passage must be rendered in full; partial passage preview is forbidden.")
+        if item.get("selected_reciter") == "Yasser Al-Dosari" and not has_reviewed_semantic_boundary:
+            raise ValueError("Yasser preview requires an approved semantic boundary ID and manifest version.")
         audio_duration = item.get("duration_seconds")
         allowed_seconds = 60.0
-        if not isinstance(audio_duration, (int, float)) or audio_duration <= 0 or audio_duration > allowed_seconds:
-            raise ValueError(f"Prepared audio exceeds the {allowed_seconds:g}-second duration policy for its selected ayah count.")
+        if (not isinstance(audio_duration, (int, float)) or audio_duration <= 0
+                or (audio_duration > allowed_seconds and not has_reviewed_semantic_boundary)):
+            raise ValueError(
+                f"Prepared audio exceeds the {allowed_seconds:g}-second limit without a reviewed Yasser semantic boundary."
+            )
     output_dir.mkdir(parents=True, exist_ok=True)
     font_path = font_file()
     moving_backgrounds = load_approved_backgrounds()
@@ -1621,12 +1635,20 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         concat = work / "segments.txt"
         output = output_dir / f"{part_id}_REVIEW_ONLY.mp4"
         transition_info = assemble_review_segments(segments, audio_files, concat, output, work)
-        info = probe(output)
-        # The audio preparer may pass the 45s target when further contiguous whole
-        # ayahs fit; rendered complete-ayah parts must never exceed 60s.
+        allow_long_semantic_passage = (
+            item.get("selected_reciter") == "Yasser Al-Dosari"
+            and isinstance(item.get("semantic_boundary_id"), str)
+            and bool(item.get("semantic_boundary_id", "").strip())
+            and item.get("semantic_boundary_manifest_version") == 1
+            and numbers == item.get("requested_verses")
+        )
+        info = probe(output, allow_long_semantic_passage=allow_long_semantic_passage)
         preview_limit = 60.0
-        if info["duration_seconds"] > preview_limit:
-            raise RuntimeError(f"Rendered preview exceeds the {preview_limit:g}-second duration policy for its selected ayah count: {info['duration_seconds']:.3f}s")
+        if info["duration_seconds"] > preview_limit and not allow_long_semantic_passage:
+            raise RuntimeError(
+                f"Rendered preview exceeds the {preview_limit:g}-second limit without a reviewed Yasser semantic boundary: "
+                f"{info['duration_seconds']:.3f}s"
+            )
         previews.append({
             "candidate_id": part_id,
             "source_candidate_id": source_candidate_id,
