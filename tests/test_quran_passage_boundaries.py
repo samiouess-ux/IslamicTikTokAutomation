@@ -110,6 +110,26 @@ class PassageBoundaryTests(unittest.TestCase):
                 delivered_ayah_references=set(), deferred_ayah_references=set(),
             )
 
+    def test_live_al_mumtahanah_candidates_cover_all_verses_but_remain_pending(self):
+        manifest_path = Path(__file__).resolve().parents[1] / "data" / "quran_passage_boundaries.yasser.json"
+        live_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        entries = [p for p in live_manifest["passages"] if p["surah_number"] == 60]
+        self.assertEqual(
+            [(p["start_ayah"], p["end_ayah"]) for p in entries],
+            [(1, 3), (4, 6), (7, 9), (10, 11), (12, 12), (13, 13)],
+        )
+        self.assertTrue(all(p["status"] == "pending_review" for p in entries))
+        self.assertEqual(
+            [ayah for p in entries for ayah in range(p["start_ayah"], p["end_ayah"] + 1)],
+            list(range(1, 14)),
+        )
+        for start, end in [(1, 3), (4, 6), (7, 9), (10, 11), (12, 12), (13, 13)]:
+            with self.assertRaises(PassageBoundaryPending):
+                select_reviewed_passage(
+                    live_manifest, surah_number=60, next_untouched_ayah=start,
+                    delivered_ayah_references=set(), deferred_ayah_references=set(),
+                )
+
     def test_empty_manifest_is_valid_but_cannot_select_a_boundary(self):
         empty = {"schema_version": 1, "passages": []}
         self.assertEqual(validate_manifest(empty), ())
