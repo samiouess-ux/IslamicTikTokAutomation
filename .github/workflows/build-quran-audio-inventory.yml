@@ -19,6 +19,8 @@ on:
       - "tests/test_prepare_background_review_previews.py"
       - "src/prepare_official_quran_passage.py"
       - "src/prepare_quran_review_batch_audio.py"
+      - "src/record_quran_deferred_ayahs.py"
+      - "tests/test_record_quran_deferred_ayahs.py"
       - "src/build_quran_review_batch.py"
       - "data/quran_deferred_ayahs.json"
       - "src/build_quran_draft_manifests.py"
@@ -208,6 +210,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_send_telegram.py' -v
           python -m unittest discover -s tests -p 'test_record_quran_delivery.py' -v
           python -m unittest discover -s tests -p 'test_quran_delivery_attempt.py' -v
+          python -m unittest discover -s tests -p 'test_record_quran_deferred_ayahs.py' -v
           python -m unittest discover -s tests -p 'test_telegram_workflow_safety.py' -v
       - name: Detect Friday using Tunisia local time
         id: tunisian_day
@@ -273,22 +276,40 @@ jobs:
           QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
         run: |
+          selected_reciter="$(python - <<'PY'
+          from pathlib import Path
+          from src.prepare_quran_review_batch_audio import select_auto_reciter
+          print(select_auto_reciter(Path("data/quran_delivery_history.json")))
+          PY
+          )"
+          if [ "$selected_reciter" = "yasser" ]; then
+            target_count=8
+            echo "Yasser selected: prepare up to eight distinct-surah candidates for whole-passage fallback."
+          else
+            target_count=1
+            echo "Maher selected: retain the existing single-candidate preparation path."
+          fi
           python src/prepare_quran_review_batch_audio.py \
             --batch output/quran_review_batch.json \
             --inventory output/official_verse_audio_inventory.json \
             --output-dir output/quran_batch_audio \
             --report output/quran_batch_audio_report.json \
-            --target-count 1 \
-            --reciter auto \
+            --target-count "$target_count" \
+            --reciter "$selected_reciter" \
             --history data/quran_delivery_history.json
           python - <<'PY'
           import json
           from pathlib import Path
           report = json.loads(Path("output/quran_batch_audio_report.json").read_text(encoding="utf-8"))
-          if report["audio_prepared_count"] != 1:
-              raise SystemExit("Exactly one distinct-surah audio candidate must be prepared for this scheduled slot.")
-          if report["distinct_surah_count"] != report["audio_prepared_count"]:
-              raise SystemExit("Audio candidates must come from distinct surahs.")
+          selected_reciter = report.get("selected_reciter", "")
+          prepared_count = report.get("audio_prepared_count")
+          if selected_reciter == "Yasser Al-Dosari":
+              if not isinstance(prepared_count, int) or not 1 <= prepared_count <= 8:
+                  raise SystemExit("Yasser needs at least one complete, reviewed semantic candidate among the eight distinct-surah fallbacks.")
+          elif prepared_count != 1:
+              raise SystemExit("Maher must retain exactly one prepared candidate per scheduled slot.")
+          if report["distinct_surah_count"] != prepared_count:
+              raise SystemExit("Prepared audio candidates must come from distinct surahs.")
           if report["rendering_allowed"] or report["telegram_delivery"] or report["auto_publish"]:
               raise SystemExit("Audio preparation must remain review-only.")
           print(f"Prepared {report['audio_prepared_count']} distinct-surah audio candidates with {report['selected_reciter']} ({report['audio_provider_attribution']}).")
@@ -304,8 +325,8 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path("output/quran_draft_manifest_report.json").read_text(encoding="utf-8"))
-          if report["distinct_surah_count"] != 1 or report["manifest_count"] != report["preview_part_count"]:
-              raise SystemExit("Expected one distinct surah with one draft manifest for each audio part.")
+          if report["distinct_surah_count"] != report["preview_part_count"] or report["manifest_count"] != report["preview_part_count"]:
+              raise SystemExit("Expected one distinct surah and one draft manifest for every prepared audio candidate.")
           if report["rendering_allowed"] or report["telegram_delivery"] or report["auto_publish"]:
               raise SystemExit("Draft manifests must remain blocked from rendering and delivery.")
           for item in report["items"]:
@@ -338,9 +359,8 @@ jobs:
           from pathlib import Path
           report = json.loads(Path("output/quran_review_previews/preview_report.json").read_text(encoding="utf-8"))
           audio_report = json.loads(Path("output/quran_batch_audio_report.json").read_text(encoding="utf-8"))
-          expected_parts = audio_report["preview_part_count"]
-          if report["preview_count"] != expected_parts or report["production_approved"]:
-              raise SystemExit("Expected one review-only preview for each audio part, with production approval disabled.")
+          if report["preview_count"] != 1 or report["production_approved"]:
+              raise SystemExit("Exactly one review-only preview must be selected for this Telegram slot, with production approval disabled.")
           if report["telegram_delivery"] or report["auto_publish"]:
               raise SystemExit("Telegram delivery and auto-publishing must remain disabled.")
           for item in report["items"]:
@@ -348,8 +368,24 @@ jobs:
                   raise SystemExit("Preview is not vertical 9:16.")
               if item["audio_codec"] != "mp3" or item["video_codec"] != "h264":
                   raise SystemExit("Preview must preserve original MP3 audio stream.")
-          print(f"Rendered {report['preview_count']} distinct-surah 9:16 review-only previews.")
+          print(f"Rendered {report['preview_count']} distinct-surah 9:16 review-only preview.")
           PY
+
+      - name: Persist complete Yasser passages deferred by Telegram size limit
+        if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true))
+        run: |
+          python src/record_quran_deferred_ayahs.py \
+            --report output/quran_review_previews/preview_report.json \
+            --ledger data/quran_deferred_ayahs.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/quran_deferred_ayahs.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Persist complete Yasser passages deferred by Telegram size limit"
+            git fetch origin "$GITHUB_REF_NAME"
+            git -c rebase.autoStash=true rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+          fi
 
       - name: Download and prepare review-only background crop previews with actual Quran overlay
         run: |
@@ -478,11 +514,28 @@ jobs:
               matching_audio = [entry for entry in audio_report.get("items", []) if entry.get("candidate_id") == item["candidate_id"]]
               if len(matching_audio) != 1:
                   raise SystemExit("Could not match exactly one prepared audio item for Telegram duration validation.")
-              selected_verses = matching_audio[0].get("selected_verses")
-              allowed_seconds = delivery_duration_limit_seconds(selected_verses)
+              audio_item = matching_audio[0]
+              selected_verses = audio_item.get("selected_verses")
+              semantic_boundary_id = audio_item.get("semantic_boundary_id")
+              semantic_boundary_version = audio_item.get("semantic_boundary_manifest_version")
+              reviewed_semantic_passage = (
+                  audio_item.get("selected_reciter") == "Yasser Al-Dosari"
+                  and isinstance(semantic_boundary_id, str) and bool(semantic_boundary_id.strip())
+                  and semantic_boundary_version == 1
+                  and item.get("selected_reciter") == "Yasser Al-Dosari"
+                  and item.get("semantic_boundary_id") == semantic_boundary_id
+                  and item.get("semantic_boundary_manifest_version") == semantic_boundary_version
+                  and selected_verses == audio_item.get("requested_verses")
+                  and selected_verses == item.get("verses")
+              )
+              allowed_seconds = delivery_duration_limit_seconds(
+                  selected_verses, reviewed_semantic_passage=reviewed_semantic_passage
+              )
               duration = item.get("duration_seconds", 999)
-              if not isinstance(duration, (int, float)) or duration <= 0 or duration > allowed_seconds:
-                  raise SystemExit(f"Refusing to send a preview longer than {allowed_seconds:g} seconds for the selected ayah count.")
+              if (not isinstance(duration, (int, float)) or duration <= 0
+                      or (allowed_seconds is not None and duration > allowed_seconds)):
+                  limit_text = "no duration cap for a reviewed Yasser semantic passage" if allowed_seconds is None else f"no longer than {allowed_seconds:g} seconds"
+                  raise SystemExit(f"Refusing to send a preview {limit_text}.")
               manifest_path = Path("output/quran_draft_manifests") / f"{item['candidate_id']}.json"
               manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
               caption_path = Path("output/telegram_captions") / f"{item['candidate_id']}.json"
