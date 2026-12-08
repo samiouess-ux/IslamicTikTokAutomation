@@ -1762,10 +1762,12 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             "telegram_delivery": False,
             "auto_publish": False,
         })
-    if len(previews) < minimum_previews:
-        raise RuntimeError(f"At least {minimum_previews} review previews are required.")
+        # One Telegram review video is sent per scheduled slot. Continue past
+        # whole passages that cannot fit, but stop as soon as one full preview fits.
+        if len(previews) >= minimum_previews:
+            break
     result = {
-        "status": "review_only_previews_rendered",
+        "status": "review_only_previews_rendered" if previews else "no_review_preview_fit_telegram_limit",
         "preview_count": len(previews),
         "items": previews,
         "deferred_candidates": deferred_candidates,
@@ -1794,6 +1796,14 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         "note": "The full approved photo-and-video catalog is rotated in catalog order with persistent recent-use avoidance. Ayah scenes cut exactly at audio boundaries without crossfading text; original MP3 recitation is stream-copied. The opening surah title and ayah-range layer has a transparent background and fades out over the first 0.8 seconds beginning at 0.4 seconds, so the first complete ayah and its translation remain visible from t=0 underneath it. The approved ornament, Amiri Bold title, background, and original recitation are unchanged; the video remains review-only.",
     }
     (output_dir / "preview_report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+    # Persist the report even when every complete semantic passage is too large.
+    # The scheduled workflow can then record all such ayahs in its durable ledger
+    # before failing closed without sending a video.
+    if len(previews) < minimum_previews:
+        raise RuntimeError(
+            f"At least {minimum_previews} review previews are required; "
+            f"{len(deferred_candidates)} complete semantic passage(s) were deferred."
+        )
     return result
 
 
