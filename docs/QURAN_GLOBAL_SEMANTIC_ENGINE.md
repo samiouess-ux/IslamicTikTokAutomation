@@ -297,3 +297,43 @@ changed by this research.
 
 Source: Quran Ponder, Tafsir Ibn Kathir index (556 grouped passages):
 https://quranponder.com/ponder/tafsir/ibn-kathir/
+
+
+## Ibn Kathir index cross-check — surahs 32–41 (2026-12-08)
+
+A fourth read-only comparison was made against the Quran Ponder Ibn Kathir
+index, after recalculating the next untouched ayah from the current branch
+delivery-history ledger. The ledger still contains 603 delivered ayah
+references; the deferred ledger still contains 18:19. The next untouched
+positions in this batch are:
+
+| Surah | Next untouched ayah | Ibn Kathir index grouping | Audit result |
+|---|---:|---:|---|
+| 32 As-Sajdah | 4 | 32:1–11 | Blocked: grouping starts earlier |
+| 33 Al-Ahzab | 1 | 33:1–8 | Exact-start research candidate |
+| 34 Saba | 3 | 34:1–9 | Blocked: grouping starts earlier |
+| 35 Fatir | 2 | 35:1–7 | Blocked: grouping starts earlier |
+| 36 Ya-Sin | 8 | 36:1–12 | Blocked: grouping starts earlier |
+| 37 As-Saffat | 8 | 37:1–21 | Blocked: grouping starts earlier |
+| 38 Sad | 4 | 38:1–14 | Blocked: grouping starts earlier |
+| 39 Az-Zumar | 3 | 39:1–9 | Blocked: grouping starts earlier |
+| 40 Ghafir | 5 | 40:1–9 | Blocked: grouping starts earlier |
+| 41 Fussilat | 6 | 41:1–8 | Blocked: grouping starts earlier |
+
+Nine of these ten next-ayah positions fall inside an Ibn Kathir index passage
+whose opening ayah has already been delivered. Keep them blocked: do not
+create a new boundary at the next untouched ayah, skip forward to a later
+group, or infer a substitute cut. Surah Al-Ahzab is the sole exact-start
+candidate in this batch: the index groups 33:1–8 and the next untouched ayah
+is 33:1. This agrees with the previously recorded external-map lead for
+33:1–8, but remains a research lead only. It must stay pending until a
+qualified human reviewer checks the Arabic passage, translation alignment,
+and tafsir context and records review provenance.
+
+This is an index-level comparison, not a binding boundary ruling or religious
+approval. No manifest entry was added or approved. No Quran text,
+delivery/deferred ledger, production branch, Cron, or Telegram output was
+changed by this research.
+
+Source: Quran Ponder, Tafsir Ibn Kathir index (556 grouped passages):
+https://quranponder.com/ponder/tafsir/ibn-kathir/
