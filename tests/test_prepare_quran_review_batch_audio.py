@@ -223,8 +223,8 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
                 patch.object(module, "prepare_yasser_verse_files", side_effect=[
                     module.YasserTimestampValidationError("ayah interval exceeds chapter duration"),
-                    ({1: 5.0, 2: 5.0}, {"1": 5.0, "2": 5.0},
-                     {"1": str(good_audio), "2": str(good_audio)}, {}, {}),
+                    ({8: 5.0, 9: 5.0}, {"8": 5.0, "9": 5.0},
+                     {"8": str(good_audio), "9": str(good_audio)}, {}, {}),
                 ]),
                 patch.object(module, "probe", return_value=10.0),
                 patch.object(module, "create_yasser_inter_verse_silence", side_effect=fake_silence),
