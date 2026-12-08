@@ -453,3 +453,40 @@ output was changed by this research.
 
 Source: Quran Ponder, Tafsir Ibn Kathir index (556 grouped passages):
 https://quranponder.com/ponder/tafsir/ibn-kathir/
+
+
+## Ibn Kathir index cross-check — surahs 72–81 (2026-12-08)
+
+A read-only comparison was made against the Quran Ponder Ibn Kathir index
+after recalculating next untouched positions from the current review-branch
+ledgers (603 delivered ayah references; deferred reference 18:19).
+
+| Surah | Next untouched ayah | Ibn Kathir index grouping | Audit result |
+|---|---:|---|---|
+| 72 Al-Jinn | 5 | 72:1–19 | Blocked: grouping starts earlier |
+| 73 Al-Muzzammil | 8 | 73:1–19 | Blocked: grouping starts earlier |
+| 74 Al-Muddaththir | 11 | 74:1–31 | Blocked: grouping starts earlier |
+| 75 Al-Qiyamah | 8 | 75:1–30 | Blocked: grouping starts earlier |
+| 76 Al-Insan | 5 | 76:1–22 | Blocked: grouping starts earlier |
+| 77 Al-Mursalat | 10 | 77:1–40 | Blocked: grouping starts earlier |
+| 78 An-Naba | 9 | No indexed passage covers 78:6–16 | Source gap: remain blocked |
+| 79 An-Nazi'at | 13 | 79:1–26 | Blocked: grouping starts earlier |
+| 80 'Abasa | 12 | 80:1–42 | Blocked: grouping starts earlier |
+| 81 At-Takwir | 11 | 81:1–29 | Blocked: grouping starts earlier |
+
+Nine positions lie inside an index grouping whose opening ayah has already
+been delivered. Keep those nine blocked; do not create a new boundary at
+the next untouched ayah or jump to a later indexed passage. The remaining
+position, 78:9, falls in the known index coverage gap between 78:1–5 and
+78:17–30. It must remain blocked as a source gap; do not infer a boundary
+or skip forward to 78:17.
+
+The index also lists only 73:1–19 and 75:1–30 for those surahs; this
+comparison does not infer anything about their unlisted final ayat.
+These are source-index findings, not religious approval or final rulings
+on semantic boundaries. No candidate was added or approved. No Quran
+text, manifest, delivery/deferred ledger, production branch, Cron, or
+Telegram output was changed.
+
+Source: Quran Ponder, Tafsir Ibn Kathir index, lines 232–268:
+https://quranponder.com/ponder/tafsir/ibn-kathir/
