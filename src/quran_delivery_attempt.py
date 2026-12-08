@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from record_quran_delivery import MAHER, add_reciter_ayah_references, get_reciter_ayah_references
+
 
 def _read_json(path: Path, default: Any = None) -> Any:
     if not path.exists():
@@ -64,14 +66,15 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
         history = _read_json(history_path, {"schema_version": 1, "ayah_references": [], "deliveries": []})
         if history.get("schema_version") != 1 or not isinstance(history.get("ayah_references"), list) or not isinstance(history.get("deliveries"), list):
             raise ValueError("Quran delivery history is malformed or unsupported.")
-        if set(refs).intersection(history["ayah_references"]):
-            raise RuntimeError("Confirmed pending ayahs overlap delivery history; manual reconciliation required.")
-        history["ayah_references"].extend(refs)
+        selected_reciter = pending.get("selected_reciter", MAHER)
+        if set(refs).intersection(get_reciter_ayah_references(history, selected_reciter)):
+            raise RuntimeError("Confirmed pending ayahs overlap this reciter's delivery history; manual reconciliation required.")
+        add_reciter_ayah_references(history, selected_reciter, refs)
         history["deliveries"].append({
             "candidate_id": pending.get("candidate_id"),
             "surah_number": pending.get("surah_number"),
             "selected_verses": pending.get("selected_verses"),
-            "selected_reciter": pending.get("selected_reciter", "Maher Al-Muaiqly"),
+            "selected_reciter": selected_reciter,
             "ayah_references": refs,
             "telegram_message_id": message_id,
             "delivered_at_utc": pending.get("telegram_confirmed_at_utc"),
@@ -96,7 +99,7 @@ def reserve_attempt(
 ) -> dict:
     guard_no_pending(pending_path)
     history = _read_json(history_path, {"schema_version": 1, "ayah_references": [], "deliveries": []})
-    if history.get("schema_version") != 1 or not isinstance(history.get("ayah_references"), list):
+    if history.get("schema_version") != 1 or not isinstance(history.get("ayah_references"), list) or not isinstance(history.get("deliveries", []), list):
         raise ValueError("Quran delivery history is malformed or unsupported.")
 
     batch = _read_json(batch_path, {})
@@ -143,8 +146,9 @@ def reserve_attempt(
     refs = [str(v.get("reference", "")) for v in source_verses[:len(selected)]]
     if len(refs) != len(selected) or any(not ref or ":" not in ref for ref in refs):
         raise ValueError("Every reserved ayah must have an exact surah:ayah reference.")
-    if set(refs).intersection(history["ayah_references"]):
-        raise ValueError("Refusing to reserve ayahs already present in confirmed delivery history.")
+    selected_reciter = audio_item.get("selected_reciter", MAHER)
+    if set(refs).intersection(get_reciter_ayah_references(history, selected_reciter)):
+        raise ValueError(f"Refusing to reserve ayahs already delivered by {selected_reciter}.")
 
     pending = {
         "schema_version": 1,
@@ -153,7 +157,7 @@ def reserve_attempt(
         "source_candidate_id": source_candidate_id,
         "surah_number": passage.get("surah_number"),
         "selected_verses": selected,
-        "selected_reciter": audio_item.get("selected_reciter", "Maher Al-Muaiqly"),
+        "selected_reciter": selected_reciter,
         "ayah_references": refs,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation.",
@@ -187,7 +191,7 @@ def finalize_attempt(
         raise ValueError("Could not identify exactly one source passage for the reserved audio.")
     if pending.get("selected_verses") != audio_item.get("selected_verses"):
         raise ValueError("Pending reservation ayahs no longer match the selected audio ayahs.")
-    if pending.get("selected_reciter", "Maher Al-Muaiqly") != audio_item.get("selected_reciter", "Maher Al-Muaiqly"):
+    if pending.get("selected_reciter", MAHER) != audio_item.get("selected_reciter", MAHER):
         raise ValueError("Pending reservation reciter no longer matches the selected audio.")
     if pending.get("ayah_references") != [
         str(v.get("reference", "")) for v in passages[0].get("verses", [])[:len(pending.get("selected_verses", []))]

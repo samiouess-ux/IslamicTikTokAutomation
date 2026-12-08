@@ -165,13 +165,28 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
             finalize_attempt(self.pending, self.history, self.batch, self.audio, "wrong")
         self.assertTrue(self.pending.exists())
 
-    def test_reservation_rejects_already_delivered_ayahs(self):
+    def test_reservation_rejects_ayah_already_delivered_by_same_reciter(self):
+        audio = json.loads(self.audio.read_text(encoding="utf-8"))
+        audio["items"][0]["selected_reciter"] = "Yasser Al-Dosari"
+        self.audio.write_text(json.dumps(audio), encoding="utf-8")
         self.history.write_text(json.dumps({
-            "schema_version": 1, "ayah_references": ["11:1"], "deliveries": []
+            "schema_version": 1, "ayah_references": ["11:1"],
+            "deliveries": [{"selected_reciter": "Yasser Al-Dosari", "ayah_references": ["11:1"]}]
         }), encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "already present"):
+        with self.assertRaisesRegex(ValueError, "already delivered by"):
             self.reserve()
         self.assertFalse(self.pending.exists())
+
+    def test_reservation_allows_yasser_to_repeat_maher_ayahs(self):
+        audio = json.loads(self.audio.read_text(encoding="utf-8"))
+        audio["items"][0]["selected_reciter"] = "Yasser Al-Dosari"
+        self.audio.write_text(json.dumps(audio), encoding="utf-8")
+        self.history.write_text(json.dumps({
+            "schema_version": 1, "ayah_references": ["11:1"],
+            "deliveries": [{"selected_reciter": "Maher Al-Muaiqly", "ayah_references": ["11:1"]}]
+        }), encoding="utf-8")
+        pending = self.reserve()
+        self.assertEqual(pending["selected_reciter"], "Yasser Al-Dosari")
 
 
 if __name__ == "__main__":

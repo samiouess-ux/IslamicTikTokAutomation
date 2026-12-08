@@ -6,7 +6,59 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-EMPTY = {"schema_version": 1, "ayah_references": [], "deliveries": []}
+MAHER = "Maher Al-Muaiqly"
+YASSER = "Yasser Al-Dosari"
+RECITERS = {MAHER, YASSER}
+EMPTY = {"schema_version": 1, "ayah_references": [], "reciter_ayah_references": {MAHER: [], YASSER: []}, "deliveries": []}
+
+
+def get_reciter_ayah_references(history: dict, selected_reciter: str) -> list[str]:
+    """Read the independent ledger, treating pre-reciter deliveries as Maher."""
+    if selected_reciter not in RECITERS:
+        raise ValueError(f"Unsupported Quran reciter: {selected_reciter}")
+    deliveries = history.get("deliveries", [])
+    if not isinstance(deliveries, list):
+        raise ValueError("Quran delivery history deliveries must be a list.")
+    mapping = history.get("reciter_ayah_references", {})
+    if not isinstance(mapping, dict):
+        raise ValueError("Quran reciter history must be an object.")
+    explicit = mapping.get(selected_reciter, [])
+    if not isinstance(explicit, list) or not all(isinstance(ref, str) for ref in explicit):
+        raise ValueError(f"Quran reciter history for {selected_reciter} is malformed.")
+    refs = list(dict.fromkeys(explicit))
+    for delivery in deliveries:
+        if not isinstance(delivery, dict):
+            raise ValueError("Quran delivery history entries must be objects.")
+        reciter = delivery.get("selected_reciter") or MAHER
+        if reciter == selected_reciter:
+            values = delivery.get("ayah_references", [])
+            if not isinstance(values, list) or not all(isinstance(ref, str) for ref in values):
+                raise ValueError("Quran delivery entry has malformed ayah references.")
+            refs.extend(ref for ref in values if ref not in refs)
+    if selected_reciter == MAHER and not deliveries and not mapping:
+        legacy = history.get("ayah_references", [])
+        if not isinstance(legacy, list) or not all(isinstance(ref, str) for ref in legacy):
+            raise ValueError("Legacy Quran delivery references are malformed.")
+        refs.extend(ref for ref in legacy if ref not in refs)
+    return refs
+
+
+def add_reciter_ayah_references(history: dict, selected_reciter: str, refs: list[str]) -> None:
+    """Update the selected reciter ledger and retain the legacy union."""
+    if selected_reciter not in RECITERS:
+        raise ValueError(f"Unsupported Quran reciter: {selected_reciter}")
+    mapping = history.setdefault("reciter_ayah_references", {})
+    if not isinstance(mapping, dict):
+        raise ValueError("Quran reciter history must be an object.")
+    bucket = mapping.setdefault(selected_reciter, [])
+    union = history.setdefault("ayah_references", [])
+    if not isinstance(bucket, list) or not isinstance(union, list):
+        raise ValueError("Quran delivery reference ledgers must be lists.")
+    for ref in refs:
+        if ref not in bucket:
+            bucket.append(ref)
+        if ref not in union:
+            union.append(ref)
 
 
 def record_delivery(
@@ -41,16 +93,17 @@ def record_delivery(
     ]
     if len(refs) != len(selected_verses) or any(not ref or ":" not in ref for ref in refs):
         raise ValueError("Every delivered ayah must have an exact surah:ayah reference.")
-    if set(refs).intersection(history["ayah_references"]):
-        raise ValueError("Refusing to record a passage containing previously delivered ayahs.")
+    reciter = selected_reciter or MAHER
+    if set(refs).intersection(get_reciter_ayah_references(history, reciter)):
+        raise ValueError(f"Refusing to record a passage containing ayahs already delivered by {reciter}.")
 
-    history["ayah_references"].extend(refs)
+    add_reciter_ayah_references(history, reciter, refs)
     history["deliveries"].append({
         "candidate_id": passage.get("candidate_id"),
         "surah_number": passage.get("surah_number"),
         "selected_verses": selected_verses,
         "ayah_references": refs,
-        "selected_reciter": selected_reciter or "Maher Al-Muaiqly",
+        "selected_reciter": reciter,
         "delivered_at_utc": datetime.now(timezone.utc).isoformat(),
     })
     return history

@@ -32,11 +32,31 @@ class DeliveryHistoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "contiguous prefix"):
             record_delivery(history, self.candidate(), [1, 3])
 
-    def test_rejects_duplicate_ayah(self):
+    def test_rejects_duplicate_ayah_for_same_reciter(self):
         item = {"candidate_id": "x", "surah_number": 1, "verses": [{"ayah": 1, "reference": "1:1"}]}
-        history = {"schema_version": 1, "ayah_references": ["1:1"], "deliveries": []}
-        with self.assertRaises(ValueError):
-            record_delivery(history, item, [1])
+        history = {"schema_version": 1, "ayah_references": ["1:1"], "deliveries": [
+            {"selected_reciter": "Maher Al-Muaiqly", "ayah_references": ["1:1"]}
+        ]}
+        with self.assertRaisesRegex(ValueError, "already delivered by"):
+            record_delivery(history, item, [1], selected_reciter="Maher Al-Muaiqly")
+
+    def test_same_ayah_can_be_delivered_by_other_reciter(self):
+        item = {"candidate_id": "x", "surah_number": 1, "verses": [{"ayah": 1, "reference": "1:1"}]}
+        history = {"schema_version": 1, "ayah_references": ["1:1"], "deliveries": [
+            {"selected_reciter": "Maher Al-Muaiqly", "ayah_references": ["1:1"]}
+        ]}
+        record_delivery(history, item, [1], selected_reciter="Yasser Al-Dosari")
+        self.assertEqual(history["reciter_ayah_references"]["Maher Al-Muaiqly"], ["1:1"])
+        self.assertEqual(history["reciter_ayah_references"]["Yasser Al-Dosari"], ["1:1"])
+        self.assertEqual(history["ayah_references"], ["1:1"])
+
+    def test_legacy_deliveries_without_reciter_belong_to_maher(self):
+        from record_quran_delivery import get_reciter_ayah_references
+        history = {"schema_version": 1, "ayah_references": ["11:1"], "deliveries": [
+            {"ayah_references": ["11:1"]}
+        ]}
+        self.assertEqual(get_reciter_ayah_references(history, "Maher Al-Muaiqly"), ["11:1"])
+        self.assertEqual(get_reciter_ayah_references(history, "Yasser Al-Dosari"), [])
 
     def test_saved_history_is_valid_json_with_real_newline(self):
         history = {"schema_version": 1, "ayah_references": ["1:1"], "deliveries": []}

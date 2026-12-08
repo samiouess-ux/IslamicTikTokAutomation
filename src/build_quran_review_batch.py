@@ -309,13 +309,35 @@ def main() -> None:
     parser.add_argument("--only-surah", type=int, action="append", default=None, help="Restrict candidates to the specified surah(s).")
     parser.add_argument("--seeded-unused", action="store_true", help="Legacy option: choose a seeded random unused suffix instead of the first unused ayah.")
     parser.add_argument("--history", type=Path, help="JSON delivery history of previously delivered ayah references.")
+    parser.add_argument("--reciter", choices=("maher", "yasser"), default="maher",
+                        help="Use the selected reciter's independent Quran delivery history.")
     parser.add_argument("--deferred-ayahs", type=Path, help="JSON ledger of complete ayahs deferred for exceeding the hard duration ceiling.")
     args = parser.parse_args()
     joined = json.loads(args.catalog.read_text(encoding="utf-8"))
     history = json.loads(args.history.read_text(encoding="utf-8")) if args.history and args.history.exists() else {}
-    used_refs = history.get("ayah_references", [])
+    from record_quran_delivery import MAHER, YASSER, get_reciter_ayah_references
+    selected_reciter = YASSER if args.reciter == "yasser" else MAHER
+    deliveries = history.get("deliveries", [])
+    if not isinstance(deliveries, list):
+        raise ValueError("Delivery history deliveries must be a list.")
+    reciter_deliveries = [
+        item for item in deliveries
+        if isinstance(item, dict) and (item.get("selected_reciter") or MAHER) == selected_reciter
+    ]
+    reciter_history = {**history, "deliveries": reciter_deliveries}
+    used_refs = get_reciter_ayah_references(history, selected_reciter)
     deferred_data = json.loads(args.deferred_ayahs.read_text(encoding="utf-8")) if args.deferred_ayahs and args.deferred_ayahs.exists() else {"ayah_references": []}
-    deferred_refs = deferred_data.get("ayah_references", [])
+    reciter_deferred = deferred_data.get("reciter_ayah_references")
+    if isinstance(reciter_deferred, dict):
+        deferred_refs = reciter_deferred.get(selected_reciter, [])
+    elif isinstance(deferred_data.get("items"), list):
+        deferred_refs = [
+            item["reference"] for item in deferred_data["items"]
+            if isinstance(item, dict) and (item.get("selected_reciter") or MAHER) == selected_reciter
+            and isinstance(item.get("reference"), str)
+        ]
+    else:
+        deferred_refs = deferred_data.get("ayah_references", []) if selected_reciter == MAHER else []
     if not isinstance(deferred_refs, list) or not all(isinstance(item, str) for item in deferred_refs):
         raise ValueError("Deferred ayah ledger ayah_references must be a list of strings.")
     if not isinstance(used_refs, list) or not all(isinstance(item, str) for item in used_refs):
@@ -325,16 +347,14 @@ def main() -> None:
     prefer_fresh_surahs = False
     if args.only_surah is None:
         requested_count = args.count
-        deliveries = history.get("deliveries", [])
-        if not isinstance(deliveries, list):
-            raise ValueError("Delivery history deliveries must be a list.")
+        deliveries = reciter_deliveries
         used_surahs = {
             int(item["surah_number"]) for item in deliveries
             if isinstance(item, dict) and item.get("surah_number") is not None
         }
         eligible = [number for number in _ordered_surahs(joined) if number not in set(excluded_surahs)]
         remaining = [number for number in eligible if number not in used_surahs]
-        latest = most_recent_delivered_surah(history)
+        latest = most_recent_delivered_surah(reciter_history)
 
         # Do not let the final unused surah block the whole slot when its first
         # ayah cannot fit the duration ceiling. Build a fallback pool from
@@ -366,6 +386,7 @@ def main() -> None:
         used_refs, args.only_surah, not args.seeded_unused, used_surahs,
         deferred_refs, prefer_fresh_surahs=prefer_fresh_surahs
     )
+    result["selected_reciter"] = selected_reciter
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Built {result['candidate_count']} review-only passages from {result['distinct_surah_count']} different surahs; no approvals or delivery were triggered.")
