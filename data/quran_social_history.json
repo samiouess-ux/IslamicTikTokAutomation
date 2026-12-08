@@ -1292,6 +1292,25 @@
         "support"
       ],
       "confirmed_at_utc": "2026-12-08T11:14:22.331581+00:00"
+    },
+    {
+      "candidate_id": "quran_s051_013_060_part_001",
+      "hashtags_ar": [
+        "#الذكر_الحكيم",
+        "#تذكير_بالله",
+        "#رحمة_ومغفرة"
+      ],
+      "hashtags_en": [
+        "#QuranInspiration",
+        "#MercyAndForgiveness"
+      ],
+      "hook_ids": [
+        "share"
+      ],
+      "cta_ids": [
+        "remind"
+      ],
+      "confirmed_at_utc": "2026-12-08T12:01:35.151643+00:00"
     }
   ]
 }

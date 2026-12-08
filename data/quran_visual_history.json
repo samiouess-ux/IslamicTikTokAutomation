@@ -2428,6 +2428,61 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-08T11:14:22.359106+00:00"
+    },
+    {
+      "candidate_id": "quran_s051_013_060_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-mosque-waterfront-12536108",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-12396074",
+          "categories": [
+            "forest",
+            "nature",
+            "waterfall"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-33425960",
+          "categories": [
+            "desert"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-35652156",
+          "categories": [
+            "mountains",
+            "sea"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-2233416",
+          "categories": [
+            "crescent",
+            "lantern",
+            "ramadan"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-36521625",
+          "categories": [
+            "lantern",
+            "ramadan",
+            "still_life",
+            "tea"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-08T12:01:35.183156+00:00"
     }
   ]
 }
