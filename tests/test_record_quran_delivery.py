@@ -58,6 +58,17 @@ class DeliveryHistoryTests(unittest.TestCase):
         self.assertEqual(get_reciter_ayah_references(history, "Maher Al-Muaiqly"), ["11:1"])
         self.assertEqual(get_reciter_ayah_references(history, "Yasser Al-Dosari"), [])
 
+    def test_first_yasser_delivery_materializes_legacy_maher_ledger(self):
+        history = {"schema_version": 1, "ayah_references": ["11:1"], "deliveries": [
+            {"ayah_references": ["11:1"]}
+        ]}
+        item = {"candidate_id": "x", "surah_number": 11, "verses": [
+            {"ayah": 1, "reference": "11:1"}
+        ]}
+        record_delivery(history, item, [1], selected_reciter="Yasser Al-Dosari")
+        self.assertEqual(history["reciter_ayah_references"]["Maher Al-Muaiqly"], ["11:1"])
+        self.assertEqual(history["reciter_ayah_references"]["Yasser Al-Dosari"], ["11:1"])
+
     def test_saved_history_is_valid_json_with_real_newline(self):
         history = {"schema_version": 1, "ayah_references": ["1:1"], "deliveries": []}
         with tempfile.TemporaryDirectory() as directory:
