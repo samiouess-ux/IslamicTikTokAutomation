@@ -212,9 +212,20 @@ jobs:
       - name: Detect Friday using Tunisia local time
         id: tunisian_day
         run: python src/tunisian_day_status.py >> "$GITHUB_OUTPUT"
+      - name: Select next reciter from Telegram-confirmed history
+        id: reciter
+        run: |
+          selected="$(PYTHONPATH=src python -c 'from pathlib import Path; from prepare_quran_review_batch_audio import select_auto_reciter; print(select_auto_reciter(Path("data/quran_delivery_history.json")))' )"
+          case "$selected" in
+            maher|yasser) ;;
+            *) echo "Unsupported selected reciter: $selected"; exit 1 ;;
+          esac
+          echo "value=$selected" >> "$GITHUB_OUTPUT"
+          echo "Selected reciter from confirmed delivery history: $selected"
       - name: Build weekday-aware Quran review candidate
         env:
           IS_FRIDAY: ${{ steps.tunisian_day.outputs.is_friday }}
+          SELECTED_RECITER: ${{ steps.reciter.outputs.value }}
         run: |
           if [ "$IS_FRIDAY" = "true" ]; then
             echo "Friday mode: Surah Al-Kahf only; continue from the first unused ayah."
@@ -223,6 +234,7 @@ jobs:
               --count 1 \
               --only-surah 18 \
               --history data/quran_delivery_history.json \
+              --reciter "$SELECTED_RECITER" \
               --deferred-ayahs data/quran_deferred_ayahs.json \
               --seed "quran-friday-$(date -u +%F-%H)" \
               --output output/quran_review_batch.json
@@ -234,6 +246,7 @@ jobs:
               --exclude-surah 18 \
               --exclude-surah 94 \
               --history data/quran_delivery_history.json \
+              --reciter "$SELECTED_RECITER" \
               --deferred-ayahs data/quran_deferred_ayahs.json \
               --seed "quran-daily-$(date -u +%F-%H)" \
               --output output/quran_review_batch.json
@@ -250,10 +263,23 @@ jobs:
                   raise SystemExit("Friday candidate must be Surah Al-Kahf.")
               history_path = Path("data/quran_delivery_history.json")
               history = json.loads(history_path.read_text(encoding="utf-8")) if history_path.exists() else {}
-              used = set(history.get("ayah_references", []))
+              from record_quran_delivery import MAHER, YASSER, get_reciter_ayah_references
+              selected = YASSER if os.environ["SELECTED_RECITER"] == "yasser" else MAHER
+              used = set(get_reciter_ayah_references(history, selected))
               deferred_path = Path("data/quran_deferred_ayahs.json")
               deferred = json.loads(deferred_path.read_text(encoding="utf-8")) if deferred_path.exists() else {"ayah_references": []}
-              deferred_refs = set(deferred.get("ayah_references", []))
+              reciter_deferred = deferred.get("reciter_ayah_references")
+              if isinstance(reciter_deferred, dict):
+                  deferred_refs = set(reciter_deferred.get(selected, []))
+              elif isinstance(deferred.get("items"), list):
+                  deferred_refs = {
+                      item["reference"] for item in deferred["items"]
+                      if isinstance(item, dict)
+                      and (item.get("selected_reciter") or MAHER) == selected
+                      and isinstance(item.get("reference"), str)
+                  }
+              else:
+                  deferred_refs = set(deferred.get("ayah_references", [])) if selected == MAHER else set()
               first_unused = next((n for n in range(1, 111) if f"18:{n}" not in used and f"18:{n}" not in deferred_refs), None)
               if first_unused is None or batch["passages"][0]["verse_numbers"][0] != first_unused:
                   raise SystemExit("Friday Al-Kahf must continue from the first unused ayah.")
@@ -272,6 +298,7 @@ jobs:
         env:
           QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+          SELECTED_RECITER: ${{ steps.reciter.outputs.value }}
         run: |
           python src/prepare_quran_review_batch_audio.py \
             --batch output/quran_review_batch.json \
@@ -279,7 +306,7 @@ jobs:
             --output-dir output/quran_batch_audio \
             --report output/quran_batch_audio_report.json \
             --target-count 1 \
-            --reciter auto \
+            --reciter "$SELECTED_RECITER" \
             --history data/quran_delivery_history.json
           python - <<'PY'
           import json
@@ -287,6 +314,9 @@ jobs:
           report = json.loads(Path("output/quran_batch_audio_report.json").read_text(encoding="utf-8"))
           if report["audio_prepared_count"] != 1:
               raise SystemExit("Exactly one distinct-surah audio candidate must be prepared for this scheduled slot.")
+          expected_reciter = __import__("os").environ["SELECTED_RECITER"]
+          if expected_reciter not in report.get("selected_reciter", "").lower():
+              raise SystemExit("Audio reciter does not match the reciter whose independent Quran history selected the passage.")
           if report["distinct_surah_count"] != report["audio_prepared_count"]:
               raise SystemExit("Audio candidates must come from distinct surahs.")
           if report["rendering_allowed"] or report["telegram_delivery"] or report["auto_publish"]:
