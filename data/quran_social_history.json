@@ -1311,6 +1311,25 @@
         "remind"
       ],
       "confirmed_at_utc": "2026-12-08T12:01:35.151643+00:00"
+    },
+    {
+      "candidate_id": "quran_s089_028_030_part_001",
+      "hashtags_ar": [
+        "#طمأنينة_القلب",
+        "#مع_القرآن",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#Quran",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "calm"
+      ],
+      "cta_ids": [
+        "return"
+      ],
+      "confirmed_at_utc": "2026-12-08T12:07:16.155702+00:00"
     }
   ]
 }
