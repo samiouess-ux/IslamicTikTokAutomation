@@ -476,15 +476,19 @@ def prepare_yasser_verse_files(
         chapter_duration = probe(chapter_path)
         for number, (interval_start, interval_end) in intervals.items():
             interval_duration = interval_end - interval_start
+            # A provider end timestamp may run past the downloaded file even
+            # when the complete ayah itself is present (for example, omitted
+            # trailing silence). Treat that end only as a search hint: CTC
+            # clamps its crop to the real chapter duration and must verify
+            # every target word before any audio is extracted.
             if (
                 interval_start < 0
-                or interval_end > chapter_duration + 0.25
+                or interval_start >= chapter_duration
                 or interval_duration < 0.5
                 or interval_duration > 90.0
             ):
                 raise YasserTimestampValidationError(
-                    f"Yasser official ayah interval is outside the downloaded chapter "
-                    f"or implausible for {surah}:{number}: "
+                    f"Yasser official ayah search hint is invalid for {surah}:{number}: "
                     f"{interval_start:.3f}-{interval_end:.3f}s "
                     f"(chapter={chapter_duration:.3f}s)."
                 )
@@ -518,7 +522,18 @@ def prepare_yasser_verse_files(
                 )
                 boundary_method = "ctc"
             except Exception as error:
-                start, end = intervals[number]
+                provider_start, provider_end = intervals[number]
+                if provider_end > chapter_duration + 0.25:
+                    # Never fall back to an interval extending beyond the
+                    # actual recording: that could create a truncated ayah.
+                    # Defer the whole candidate unless CTC verifies the full
+                    # ayah inside the downloaded chapter.
+                    raise YasserTimestampValidationError(
+                        f"Yasser CTC could not verify complete ayah {surah}:{number} "
+                        f"with provider end {provider_end:.3f}s beyond chapter "
+                        f"duration {chapter_duration:.3f}s: {type(error).__name__}: {str(error)[:200]}"
+                    ) from error
+                start, end = provider_start, provider_end
                 boundary_method = "official_provider_ayah_interval"
                 print(
                     f"[YASSER_BOUNDARY] surah={surah} ayah={number} "
