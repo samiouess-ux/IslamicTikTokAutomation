@@ -1423,7 +1423,7 @@ def assemble_review_segments(segments: list[Path], audio_files: list[Path],
         "crossfade_audio_offset": False,
     }
 
-def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previews: int = 2, background_rotation_index: int = 0, visual_history_path: Path | None = None) -> dict:
+def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previews: int = 2, background_rotation_index: int = 0, visual_history_path: Path | None = None, full_quality_replay: bool = False) -> dict:
     batch = json.loads(batch_path.read_text(encoding="utf-8"))
     report = json.loads(report_path.read_text(encoding="utf-8"))
     if minimum_previews < 1:
@@ -1786,7 +1786,7 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
                 )
             )
         )
-        if is_short_surah_replay:
+        if is_short_surah_replay and not full_quality_replay:
             lightweight_output = output_dir / f"{part_id}_LIGHT_REVIEW.mp4"
             create_lightweight_replay_preview(output, lightweight_output)
             output.unlink(missing_ok=True)
@@ -1914,7 +1914,7 @@ def main() -> None:
     parser.add_argument("--batch", type=Path, required=True)
     parser.add_argument("--audio-report", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=Path("output/quran_review_previews"))
-    parser.add_argument("--minimum-previews", type=int, default=2,
+    parser.add_argument("--full-quality-replay", action="store_true",\n                        help="Keep original 1080x1920 replay renders; never create 360x640 review copies.")\n    parser.add_argument("--minimum-previews", type=int, default=2,
                         help="Minimum number of distinct review previews required.")
     parser.add_argument("--background-rotation-index", type=int, default=None,
                         help="Starting index for the approved background rotation; defaults to a daily UTC schedule slot.")
@@ -1929,7 +1929,7 @@ def main() -> None:
     print(json.dumps(render(args.batch, args.audio_report, args.output_dir,
                             minimum_previews=args.minimum_previews,
                             background_rotation_index=rotation_index,
-                            visual_history_path=args.visual_history), ensure_ascii=False, indent=2))
+                            visual_history_path=args.visual_history,\n                            full_quality_replay=args.full_quality_replay), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
