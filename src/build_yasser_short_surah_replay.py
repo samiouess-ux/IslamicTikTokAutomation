@@ -45,7 +45,9 @@ def _catalog_verses(joined: dict[str, Any], surah: int) -> list[dict[str, Any]]:
             continue
         if ayah in rows:
             raise ValueError(f"Duplicate joined Quran verse key: {key}")
-        rows[ayah] = row
+        # The joined catalog keys are the canonical references; its row values
+        # intentionally do not duplicate the surah:ayah key.
+        rows[ayah] = {**row, "reference": key}
     if not rows:
         raise ValueError(f"Surah {surah} is missing from the joined Quran catalog.")
     expected_count = YASSER_SHORT_SURAH_REPLAY_ALLOWLIST[surah][1]
