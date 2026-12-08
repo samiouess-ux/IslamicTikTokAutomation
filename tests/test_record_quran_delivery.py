@@ -38,6 +38,92 @@ class DeliveryHistoryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             record_delivery(history, item, [1])
 
+
+    def test_yasser_full_surah_replay_can_reuse_maher_refs_without_duplication_in_union(self):
+        from build_yasser_short_surah_replay import (
+            REPLAY_MODE, REPLAY_ALLOWLIST_VERSION,
+        )
+        refs = [f"97:{n}" for n in range(1, 6)]
+        history = {
+            "schema_version": 1,
+            "ayah_references": list(refs),
+            "deliveries": [{
+                "candidate_id": "maher-qadr",
+                "surah_number": 97,
+                "selected_verses": [1, 2, 3, 4, 5],
+                "selected_reciter": "Maher Al-Muaiqly",
+                "ayah_references": refs,
+            }],
+        }
+        passage = {
+            "candidate_id": "yasser-qadr",
+            "surah_number": 97,
+            "expected_ayah_count": 5,
+            "replay_mode": REPLAY_MODE,
+            "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+            "verses": [
+                {"ayah": n, "reference": f"97:{n}"} for n in range(1, 6)
+            ],
+        }
+        result = record_delivery(
+            history, passage, [1, 2, 3, 4, 5],
+            selected_reciter="Yasser Al-Dosari",
+            allow_other_reciter_replay=True,
+        )
+        self.assertEqual(result["ayah_references"], refs)
+        self.assertEqual(len(result["deliveries"]), 2)
+        self.assertEqual(result["deliveries"][0]["selected_reciter"], "Maher Al-Muaiqly")
+        self.assertEqual(result["deliveries"][1]["selected_reciter"], "Yasser Al-Dosari")
+        self.assertEqual(result["deliveries"][1]["replay_mode"], REPLAY_MODE)
+
+    def test_yasser_full_surah_replay_rejects_partial_or_non_allowlisted_surah(self):
+        from build_yasser_short_surah_replay import (
+            REPLAY_MODE, REPLAY_ALLOWLIST_VERSION,
+        )
+        history = {"schema_version": 1, "ayah_references": [], "deliveries": []}
+        passage = {
+            "candidate_id": "not-qadr",
+            "surah_number": 107,
+            "expected_ayah_count": 7,
+            "replay_mode": REPLAY_MODE,
+            "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+            "verses": [{"ayah": n, "reference": f"107:{n}"} for n in range(1, 8)],
+        }
+        with self.assertRaisesRegex(ValueError, "complete allowlisted"):
+            record_delivery(
+                history, passage, list(range(1, 8)),
+                selected_reciter="Yasser Al-Dosari",
+                allow_other_reciter_replay=True,
+            )
+
+    def test_yasser_full_surah_replay_rejects_own_prior_delivery(self):
+        from build_yasser_short_surah_replay import (
+            REPLAY_MODE, REPLAY_ALLOWLIST_VERSION,
+        )
+        refs = [f"97:{n}" for n in range(1, 6)]
+        history = {
+            "schema_version": 1,
+            "ayah_references": refs,
+            "deliveries": [{
+                "selected_reciter": "Yasser Al-Dosari",
+                "ayah_references": refs,
+            }],
+        }
+        passage = {
+            "candidate_id": "yasser-qadr",
+            "surah_number": 97,
+            "expected_ayah_count": 5,
+            "replay_mode": REPLAY_MODE,
+            "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+            "verses": [{"ayah": n, "reference": f"97:{n}"} for n in range(1, 6)],
+        }
+        with self.assertRaisesRegex(ValueError, "already delivered by Yasser"):
+            record_delivery(
+                history, passage, [1, 2, 3, 4, 5],
+                selected_reciter="Yasser Al-Dosari",
+                allow_other_reciter_replay=True,
+            )
+
     def test_saved_history_is_valid_json_with_real_newline(self):
         history = {"schema_version": 1, "ayah_references": ["1:1"], "deliveries": []}
         with tempfile.TemporaryDirectory() as directory:
