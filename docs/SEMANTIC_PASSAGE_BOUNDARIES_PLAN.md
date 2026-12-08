@@ -1,6 +1,6 @@
 # Semantic Quran Passage Boundaries — Design Plan
 
-Status: validator + empty manifest foundation added on this feature branch; not wired into production selection. No production behavior changed.
+Status: Yasser-only semantic selection, review-render, and delivery-reservation support implemented on the feature branch. PR #24 is open as a draft; nothing is merged into production.
 Target branch: `feat/yasser-semantic-passage-boundaries`
 Production base: `feature/telegram-review-notifications`
 
@@ -62,6 +62,8 @@ For future untouched content, the manifest must keep 89:27–30 together as one 
 4. Run offline tests only; inspect generated selection manifests without rendering or sending.
 5. Open a PR for review. Do not merge or run Cron until explicitly approved.
 
-## Current implementation gap
+## Remaining rollout gaps
 
-`src/prepare_quran_review_batch_audio.py` currently uses `MAX_SECONDS = 45.0` with a 60-second operational hard cap and asks the shared contiguous partitioner to choose the longest complete-ayah prefix. That is duration-based, not meaning-based. This design must be introduced as a separate Yasser-only selection layer rather than changing the shared partitioner used by Maher.
+- Review and approve a small initial set of real semantic ranges with trusted tafsir/context sources; do not auto-populate the manifest.
+- Confirm long-video Telegram delivery end-to-end only after the user approves the PR and the reviewed manifest has valid entries. No live test send is part of this PR.
+- The separate generic manifest renderer still has its own duration limits; the scheduled Quran batch workflow uses `render_quran_review_previews.py`. Do not route semantic Yasser passages through the generic renderer until its metadata path is separately adapted.
