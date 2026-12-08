@@ -322,6 +322,7 @@ def main() -> None:
         raise ValueError("Delivery history ayah_references must be a list of strings.")
     excluded_surahs = list(args.exclude_surah)
     used_surahs = None
+    prefer_fresh_surahs = False
     if args.only_surah is None:
         requested_count = args.count
         deliveries = history.get("deliveries", [])
@@ -350,6 +351,7 @@ def main() -> None:
             if fallback_surahs:
                 args.only_surah = fallback_surahs
                 used_surahs = None
+                prefer_fresh_surahs = True
                 args.count = min(requested_count, len(fallback_surahs))
                 print(
                     "Rotation fallback: "
@@ -362,7 +364,7 @@ def main() -> None:
     result = build_review_batch(
         joined, args.count, args.verses_per_passage, args.seed, excluded_surahs,
         used_refs, args.only_surah, not args.seeded_unused, used_surahs,
-        deferred_refs, prefer_fresh_surahs=(args.only_surah is not None and used_surahs is None)
+        deferred_refs, prefer_fresh_surahs=prefer_fresh_surahs
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
