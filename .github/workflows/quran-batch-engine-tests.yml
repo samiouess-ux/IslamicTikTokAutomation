@@ -6,6 +6,8 @@ on:
     paths:
       - "src/prepare_quran_review_batch_audio.py"
       - "src/quran_passage_boundaries.py"
+      - "src/audit_global_quran_passages.py"
+      - "tests/test_audit_global_quran_passages.py"
       - "data/quran_passage_boundaries.yasser.json"
       - "src/render_quran_review_previews.py"
       - "tests/test_prepare_quran_review_batch_audio.py"
