@@ -71,7 +71,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                         "audio_url": "https://audio.example/chapter.mp3",
                         "timestamps": [
                             {"verse_key": "12:1", "timestamp_from": 0, "timestamp_to": 5000},
-                            {"verse_key": "12:2", "timestamp_from": 5000, "timestamp_to": 10000},
+                            {"verse_key": "12:2", "timestamp_from": 5000, "timestamp_to": 12000},
                         ],
                     }})
                 raise AssertionError(url)
@@ -106,7 +106,7 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertTrue((root / "candidate" / "temporary_yasser_chapter.mp3").exists())
 
 
-    def test_yasser_uses_validated_provider_interval_when_ctc_fails(self):
+    def test_yasser_never_falls_back_to_provider_interval_past_chapter_end(self):
         class JsonResponse:
             def __init__(self, payload):
                 self.payload = payload
@@ -146,7 +146,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                         "audio_url": "https://audio.example/chapter.mp3",
                         "timestamps": [
                             {"verse_key": "12:1", "timestamp_from": 0, "timestamp_to": 5000},
-                            {"verse_key": "12:2", "timestamp_from": 5000, "timestamp_to": 10000},
+                            {"verse_key": "12:2", "timestamp_from": 5000, "timestamp_to": 12000},
                         ],
                     }})
                 raise AssertionError(url)
@@ -162,22 +162,18 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
                 patch.object(module.requests, "Session", return_value=FakeSession()),
                 patch.object(module.subprocess, "run", side_effect=fake_ffmpeg),
-                patch.object(module, "probe", side_effect=[10.0, 5.0, 5.0]),
+                patch.object(module, "probe", side_effect=[10.0, 5.0]),
                 patch.object(
                     module, "resolve_yasser_ayah_ctc_boundaries",
                     side_effect=[(0.0, 5.0), RuntimeError("simulated CTC failure on ayah 2")],
                 ),
             ):
-                durations, processed, files, alignment_files, alignment_offsets = module.prepare_yasser_verse_files(
-                    12, [1, 2], root / "candidate",
-                )
-            self.assertEqual(set(files), {"1", "2"})
-            self.assertEqual(durations, {1: 5.0, 2: 5.0})
-            self.assertEqual(processed, {"1": 5.0, "2": 5.0})
-            self.assertEqual(alignment_offsets, {"1": 0.0, "2": 5.0})
-            self.assertEqual(alignment_files["1"], alignment_files["2"])
-            self.assertTrue(Path(files["1"]).is_file())
-            self.assertTrue(Path(files["2"]).is_file())
+                with self.assertRaisesRegex(
+                    module.YasserTimestampValidationError, "beyond chapter duration"
+                ):
+                    module.prepare_yasser_verse_files(
+                        12, [1, 2], root / "candidate",
+                    )
 
     def test_invalid_yasser_provider_timestamps_defer_candidate_and_continue(self):
         with tempfile.TemporaryDirectory() as tmp:
