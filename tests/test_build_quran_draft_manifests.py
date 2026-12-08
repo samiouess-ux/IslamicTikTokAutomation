@@ -91,6 +91,38 @@ class DraftManifestTests(unittest.TestCase):
             self.assertEqual(data["audio"]["production_audio_file"], "part2.mp3")
             self.assertFalse(data["preflight"]["rendering_allowed"])
 
+    def test_accepts_full_reviewed_yasser_semantic_prefix_of_candidate(self):
+        source = candidate("semantic-source", 89)
+        source["verses"].append({
+            "ayah": 6, "reference": "89:6",
+            "arabic_uthmani": "نَصٌّ ثَالِثٌ",
+            "english_saheeh_international": "Translation three",
+        })
+        batch = {"batch_status": "review_candidates_only", "passages": [source]}
+        report = {"rendering_allowed": False, "auto_publish": False, "items": [{
+            "candidate_id": "semantic-source_part_001",
+            "source_candidate_id": "semantic-source",
+            "surah_number": 89,
+            "status": "audio_prepared_requires_exact_recording_listen_and_user_review",
+            "requested_verses": [4, 5],
+            "selected_verses": [4, 5],
+            "semantic_boundary_id": "reviewed-semantic-boundary",
+            "semantic_boundary_manifest_version": 1,
+            "selected_reciter": "Yasser Al-Dosari",
+            "verse_durations_seconds": {4: 35.0, 5: 36.0},
+            "processed_verse_durations_seconds": {"4": 35.0, "5": 36.0},
+            "audio_file": "semantic.mp3",
+            "duration_seconds": 71.25,
+        }]}
+        with tempfile.TemporaryDirectory() as tmp:
+            result = build_draft_manifests(batch, report, Path(tmp))
+            self.assertEqual(len(result), 1)
+            data = json.loads(Path(result[0]["manifest"]).read_text(encoding="utf-8"))
+            self.assertEqual(data["source"]["verses"], [4, 5])
+            self.assertEqual([v["number"] for v in data["verses"]], [4, 5])
+            self.assertEqual(data["preflight"]["audio_duration_seconds"], 71.25)
+            self.assertFalse(data["preflight"]["rendering_allowed"])
+
     def test_rejects_missing_ayah_from_audio(self):
         batch = {"batch_status": "review_candidates_only", "passages": [candidate("a", 19), candidate("b", 88)]}
         report = {"rendering_allowed": False, "auto_publish": False, "items": [
