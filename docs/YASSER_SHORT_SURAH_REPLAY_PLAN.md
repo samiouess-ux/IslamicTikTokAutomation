@@ -1,12 +1,26 @@
 # Yasser Short-Surah Replay — Implementation Plan
 
-Status: design only; not wired into selection, audio preparation, rendering, Telegram, or production.
+Status: isolated implementation in progress; no production workflow integration or Telegram delivery.
 
 ## User-approved scope
 
 Prepare a separate Yasser Al-Dosari (Hafs) replay rotation for these 13 complete short surahs previously completed by Maher:
 
-97 Al-Qadr; 99 Az-Zalzalah; 101 Al-Qari'ah; 103 Al-Asr; 105 Al-Fil; 106 Quraysh; 108 Al-Kawthar; 109 An-Nasr; 110 Al-Masad; 111 Al-Ikhlas; 112 Al-Falaq; 113 An-Nas.
+| Surah | Name | Ayahs |
+|---:|---|---:|
+| 97 | Al-Qadr | 5 |
+| 99 | Az-Zalzalah | 8 |
+| 101 | Al-Qari'ah | 11 |
+| 103 | Al-Asr | 3 |
+| 105 | Al-Fil | 5 |
+| 106 | Quraysh | 4 |
+| 108 | Al-Kawthar | 3 |
+| 109 | Al-Kafirun | 6 |
+| 110 | An-Nasr | 3 |
+| 111 | Al-Masad | 5 |
+| 112 | Al-Ikhlas | 4 |
+| 113 | Al-Falaq | 5 |
+| 114 | An-Nas | 6 |
 
 Each replay must contain the entire surah from ayah 1 through its final ayah. Never split a short surah or change, omit, reorder, or repeat Quran text.
 
@@ -24,6 +38,7 @@ A replay implementation must retain the combined union as an audit record, but d
 - A Yasser-delivered ayah remains blocked for Yasser.
 - Never erase, rewrite, or relabel Maher's prior delivery records.
 - Legacy deliveries missing selected_reciter must be treated conservatively as Maher (the historical default), not as Yasser.
+- Aggregate references that cannot be attributed to a delivery record remain blocked for every reciter.
 
 The same reciter-aware rule must be applied consistently in batch selection, reservation, finalization, and confirmed-pending reconciliation. Updating only the batch builder is unsafe because reserve_attempt and record_delivery currently reject any reference in the combined union.
 
@@ -45,8 +60,8 @@ The replay path may prepare the complete surah without the ordinary clip duratio
 ## Implementation order
 
 1. Add a reciter-specific history helper with conservative legacy handling.
-2. Apply it to builder, reservation, finalization, and pending reconciliation; retain the aggregate audit union.
-3. Add a dedicated replay batch mode limited to the 13 approved surahs and full-surah ranges.
+2. Build a dedicated batch selector for the exact 13 complete surahs.
+3. Apply replay eligibility consistently to audio preparation, reservation, finalization, and pending reconciliation.
 4. Add the narrowly scoped Yasser audio-preparation exception for complete surahs only.
-5. Add regression tests and run the full existing Quran test suite.
+5. Add regression tests and run the full isolated test suite.
 6. Produce review-only previews. Do not merge or send without a separate user approval.
