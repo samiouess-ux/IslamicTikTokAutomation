@@ -1,0 +1,128 @@
+name: Yasser short-surah replay review preview
+
+on:
+  push:
+    branches: [feat/yasser-short-surah-replay]
+    paths:
+      - "src/build_yasser_short_surah_replay.py"
+      - "src/prepare_quran_review_batch_audio.py"
+      - "src/render_quran_review_previews.py"
+      - ".github/workflows/yasser-short-surah-replay-preview.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  review-only-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install audio and rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-noto-core fonts-dejavu-core fonts-hosny-amiri
+          python -m pip install --disable-pip-version-check remotezip pillow requests "git+https://github.com/voltarostudio/quran-word-align@bfd2291eaaa58a3295276ed27c13b161ff1227f"
+      - name: Build official audio inventory
+        run: python src/build_official_audio_inventory.py output/official_verse_audio_inventory.json
+      - name: Build Saheeh International translation catalog
+        run: python src/build_quran_translation_catalog.py --output output/saheeh_international_translation.json
+      - name: Build Uthmani Arabic catalog
+        run: python src/build_quran_uthmani_catalog.py --output output/quran_uthmani_candidate.json
+      - name: Join the exact Quran source catalogs
+        run: |
+          python src/build_quran_video_catalog.py \
+            --arabic output/quran_uthmani_candidate.json \
+            --translation output/saheeh_international_translation.json \
+            --audio output/official_verse_audio_inventory.json \
+            --output output/quran_joined_candidate.json
+      - name: Build the next complete Yasser short-surah replay candidate
+        run: |
+          python src/build_yasser_short_surah_replay.py \
+            --catalog output/quran_joined_candidate.json \
+            --history data/quran_delivery_history.json \
+            --deferred-ayahs data/quran_deferred_ayahs.json \
+            --output output/yasser_short_surah_replay_batch.json \
+            --count 1
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          batch = json.loads(Path("output/yasser_short_surah_replay_batch.json").read_text(encoding="utf-8"))
+          if batch.get("candidate_count") != 1 or batch.get("rendering_allowed") is not False:
+              raise SystemExit("Expected one fail-closed complete-surah replay candidate.")
+          if batch.get("telegram_delivery") or batch.get("auto_publish"):
+              raise SystemExit("Replay candidate batch must remain non-deliverable.")
+          item = batch["passages"][0]
+          if item["verse_numbers"] != list(range(1, item["expected_ayah_count"] + 1)):
+              raise SystemExit("Replay candidate is not the entire surah.")
+          print(f"Review candidate: surah {item['surah_number']}, full range 1-{item['expected_ayah_count']}.")
+          PY
+      - name: Prepare complete Yasser Hafs audio without semantic-manifest bypass
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+        run: |
+          python src/prepare_quran_review_batch_audio.py \
+            --batch output/yasser_short_surah_replay_batch.json \
+            --inventory output/official_verse_audio_inventory.json \
+            --output-dir output/yasser_short_surah_replay_audio \
+            --report output/yasser_short_surah_replay_audio_report.json \
+            --target-count 1 \
+            --reciter yasser \
+            --history data/quran_delivery_history.json \
+            --yasser-short-surah-replay
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("output/yasser_short_surah_replay_audio_report.json").read_text(encoding="utf-8"))
+          if report.get("audio_prepared_count") != 1 or report.get("rendering_allowed") is not False:
+              raise SystemExit("A complete audio candidate could not be prepared safely.")
+          item = next(x for x in report["items"] if x.get("status", "").startswith("audio_prepared"))
+          if item["selected_verses"] != item["requested_verses"] or not item["passage_complete"]:
+              raise SystemExit("Refusing to continue with partial-surah audio.")
+          if report.get("telegram_delivery") or report.get("auto_publish"):
+              raise SystemExit("Audio preparation must remain review-only.")
+          print(f"Prepared complete Yasser surah {item['surah_number']} ({len(item['selected_verses'])} ayahs).")
+          PY
+      - name: Render one complete 9:16 review-only video
+        run: |
+          export ENABLE_ARABIC_CTC_ALIGNER=1
+          python src/render_quran_review_previews.py \
+            --batch output/yasser_short_surah_replay_batch.json \
+            --audio-report output/yasser_short_surah_replay_audio_report.json \
+            --output-dir output/yasser_short_surah_replay_preview \
+            --minimum-previews 1 \
+            --visual-history data/quran_visual_history.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("output/yasser_short_surah_replay_preview/preview_report.json").read_text(encoding="utf-8"))
+          if report.get("preview_count") != 1 or report.get("production_approved"):
+              raise SystemExit("Expected exactly one unapproved review preview.")
+          if report.get("telegram_delivery") or report.get("auto_publish"):
+              raise SystemExit("Preview must not send Telegram or publish.")
+          item = report["items"][0]
+          if item.get("selected_reciter") != "Yasser Al-Dosari":
+              raise SystemExit("Preview reciter mismatch.")
+          if item.get("verses") != list(range(1, len(item.get("verses", [])) + 1)):
+              raise SystemExit("Preview is not a complete surah from ayah 1.")
+          if (item.get("width"), item.get("height")) != (1080, 1920):
+              raise SystemExit("Preview is not vertical 9:16.")
+          if item.get("audio_codec") != "mp3" or item.get("video_codec") != "h264":
+              raise SystemExit("Preview did not preserve the MP3 audio stream.")
+          print(f"Review-only preview ready: surah {item['surah_number']}, {len(item['verses'])} ayahs, {item['duration_seconds']} seconds.")
+          PY
+      - name: Upload isolated review-only preview and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yasser-short-surah-replay-review-only
+          path: |
+            output/yasser_short_surah_replay_batch.json
+            output/yasser_short_surah_replay_audio_report.json
+            output/yasser_short_surah_replay_preview/
+          if-no-files-found: warn
+          retention-days: 7
