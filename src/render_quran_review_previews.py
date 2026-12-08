@@ -1674,6 +1674,9 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             "audio_approved": False,
             "rendering_approved": False,
             "text_audio_synchronization": synchronization_method,
+            "selected_reciter": item.get("selected_reciter", ""),
+            "semantic_boundary_id": item.get("semantic_boundary_id"),
+            "semantic_boundary_manifest_version": item.get("semantic_boundary_manifest_version"),
             "telegram_delivery": False,
             "auto_publish": False,
         })
