@@ -375,3 +375,43 @@ changed by this research.
 
 Source: Quran Ponder, Tafsir Ibn Kathir index (556 grouped passages):
 https://quranponder.com/ponder/tafsir/ibn-kathir/
+
+
+## Ibn Kathir index cross-check — surahs 52–61 (2026-12-08)
+
+A sixth read-only comparison was made against the Quran Ponder Ibn Kathir
+index after recalculating the next untouched ayah from the current review
+branch ledgers. The delivery history contains 603 delivered ayah references;
+the deferred ledger contains one reference, 18:19. The next untouched
+positions are:
+
+| Surah | Next untouched ayah | Ibn Kathir index grouping | Audit result |
+|---|---:|---:|---|
+| 52 At-Tur | 9 | 52:1–28 | Blocked: grouping starts earlier |
+| 53 An-Najm | 10 | 53:1–25 | Blocked: grouping starts earlier |
+| 54 Al-Qamar | 6 | 54:1–22 | Blocked: grouping starts earlier |
+| 55 Ar-Rahman | 9 | 55:1–25 | Blocked: grouping starts earlier |
+| 56 Al-Waqi'ah | 9 | 56:1–38 | Blocked: grouping starts earlier |
+| 57 Al-Hadid | 4 | 57:1–10 | Blocked: grouping starts earlier |
+| 58 Al-Mujadila | 2 | 58:1–6 | Blocked: grouping starts earlier |
+| 59 Al-Hashr | 3 | 59:1–10 | Blocked: grouping starts earlier |
+| 60 Al-Mumtahanah | 1 | 60:1–6 | Exact-start source lead; end disagreement |
+| 61 As-Saff | 4 | 61:1–9 | Blocked: grouping starts earlier |
+
+Nine positions fall inside an Ibn Kathir index passage whose opening ayah
+has already been delivered. Keep those nine blocked; do not create a new
+boundary at the next untouched ayah or skip forward. Surah Al-Mumtahanah is
+the sole exact-start position: the index groups 60:1–6 and the next untouched
+ayah is 60:1. However, this source does **not** support splitting that group
+at 60:3: its range is 60:1–6. The existing manifest's pending subdivisions
+60:1–3 and 60:4–6 therefore remain unconfirmed and must not be approved or
+rewritten on this evidence alone. Qualified human review of the full Arabic
+context and reliable tafsir is still required.
+
+This is an index-level comparison, not a binding boundary ruling or
+religious approval. No candidate was added or approved. No Quran text,
+manifest, delivery/deferred ledger, production branch, Cron, or Telegram
+output was changed by this research.
+
+Source: Quran Ponder, Tafsir Ibn Kathir index (556 grouped passages):
+https://quranponder.com/ponder/tafsir/ibn-kathir/
