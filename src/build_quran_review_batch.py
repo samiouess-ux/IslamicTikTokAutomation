@@ -34,6 +34,7 @@ def build_review_batch(
     sequential_unused: bool = True,
     used_surahs: Iterable[int] | None = None,
     deferred_ayah_references: Iterable[str] = (),
+    prefer_fresh_surahs: bool = False,
 ) -> dict[str, Any]:
     if joined.get("rendering_allowed") is not False:
         raise ValueError("Input catalog must remain blocked from rendering.")
@@ -108,10 +109,23 @@ def build_review_batch(
         ),
         reverse=True,
     )
-    selected_surahs = partial_surahs[:count]
-    for number in [ordered[i] for i in slots]:
-        if number not in selected_surahs and len(selected_surahs) < count:
-            selected_surahs.append(number)
+    if prefer_fresh_surahs:
+        # In production fallback, exhaust untouched surahs before continuing
+        # an older partial surah. This prevents repeated appearances of one
+        # surah while other never-used surahs remain available.
+        fresh_surahs = [
+            number for number in ordered
+            if not any(reference.startswith(f"{number}:") for reference in used_refs)
+        ]
+        selected_surahs = fresh_surahs[:count]
+        for number in partial_surahs:
+            if number not in selected_surahs and len(selected_surahs) < count:
+                selected_surahs.append(number)
+    else:
+        selected_surahs = partial_surahs[:count]
+        for number in [ordered[i] for i in slots]:
+            if number not in selected_surahs and len(selected_surahs) < count:
+                selected_surahs.append(number)
 
     for index, surah in enumerate(selected_surahs, start=1):
         available = sorted(
@@ -347,7 +361,8 @@ def main() -> None:
                 args.count = min(requested_count, len(remaining))
     result = build_review_batch(
         joined, args.count, args.verses_per_passage, args.seed, excluded_surahs,
-        used_refs, args.only_surah, not args.seeded_unused, used_surahs, deferred_refs
+        used_refs, args.only_surah, not args.seeded_unused, used_surahs,
+        deferred_refs, prefer_fresh_surahs=(args.only_surah is not None and used_surahs is None)
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
