@@ -6,6 +6,11 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from build_yasser_short_surah_replay import (
+    REPLAY_MODE, REPLAY_ALLOWLIST_VERSION, YASSER_SHORT_SURAH_REPLAY_ALLOWLIST,
+)
+from reciter_delivery_history import may_replay_for_reciter
+
 EMPTY = {"schema_version": 1, "ayah_references": [], "deliveries": []}
 
 
@@ -14,6 +19,7 @@ def record_delivery(
     selected_reciter: str | None = None,
     semantic_boundary_id: str | None = None,
     semantic_boundary_manifest_version: int | None = None,
+    allow_other_reciter_replay: bool = False,
 ) -> dict:
     if (
         history.get("schema_version") != 1
@@ -43,10 +49,34 @@ def record_delivery(
     ]
     if len(refs) != len(selected_verses) or any(not ref or ":" not in ref for ref in refs):
         raise ValueError("Every delivered ayah must have an exact surah:ayah reference.")
-    if set(refs).intersection(history["ayah_references"]):
-        raise ValueError("Refusing to record a passage containing previously delivered ayahs.")
-
-    history["ayah_references"].extend(refs)
+    if allow_other_reciter_replay:
+        surah = int(passage.get("surah_number", 0))
+        allowlist_entry = YASSER_SHORT_SURAH_REPLAY_ALLOWLIST.get(surah)
+        expected_count = passage.get("expected_ayah_count")
+        if (
+            (selected_reciter or "").strip().lower() not in {"yasser al-dosari", "yasser", "yasir al-dosari"}
+            or passage.get("replay_mode") != REPLAY_MODE
+            or passage.get("replay_allowlist_version") != REPLAY_ALLOWLIST_VERSION
+            or allowlist_entry is None
+            or expected_count != allowlist_entry[1]
+            or source_numbers != list(range(1, expected_count + 1))
+            or selected_verses != source_numbers
+        ):
+            raise ValueError("Cross-reciter replay is restricted to complete allowlisted Yasser short surahs.")
+        if not may_replay_for_reciter(
+            history, refs, selected_reciter or "Yasser Al-Dosari",
+            allow_other_reciter_replay=True,
+        ):
+            raise ValueError("Refusing to record ayahs already delivered by Yasser or blocked by unknown history.")
+        # Keep the aggregate field as a union: replaying Maher's ayahs must not
+        # duplicate references or rewrite any earlier delivery record.
+        history["ayah_references"].extend(
+            reference for reference in refs if reference not in history["ayah_references"]
+        )
+    else:
+        if set(refs).intersection(history["ayah_references"]):
+            raise ValueError("Refusing to record a passage containing previously delivered ayahs.")
+        history["ayah_references"].extend(refs)
     if semantic_boundary_id is not None:
         if not isinstance(semantic_boundary_id, str) or not semantic_boundary_id.strip():
             raise ValueError("Semantic boundary ID must be a non-empty string.")
@@ -60,6 +90,8 @@ def record_delivery(
         "selected_reciter": selected_reciter or "Maher Al-Muaiqly",
         "semantic_boundary_id": semantic_boundary_id,
         "semantic_boundary_manifest_version": semantic_boundary_manifest_version,
+        "replay_mode": REPLAY_MODE if allow_other_reciter_replay else None,
+        "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION if allow_other_reciter_replay else None,
         "delivered_at_utc": datetime.now(timezone.utc).isoformat(),
     })
     return history
