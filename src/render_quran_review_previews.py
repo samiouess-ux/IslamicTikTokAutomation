@@ -772,7 +772,7 @@ def make_intro_frame(surah_number: int, start_ayah: int, end_ayah: int,
     image.save(out)
     return "open_gold_brackets"
 
-def probe(path: Path, *, allow_long_semantic_passage: bool = False) -> dict:
+def probe(path: Path, *, allow_long_semantic_passage: bool = False, expected_dimensions: tuple[int, int] = (1080, 1920)) -> dict:
     raw = subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries",
         "format=duration:stream=codec_name,width,height", "-of", "json", str(path)
@@ -781,16 +781,31 @@ def probe(path: Path, *, allow_long_semantic_passage: bool = False) -> dict:
     video = next((s for s in data.get("streams", []) if "width" in s), None)
     audio = next((s for s in data.get("streams", []) if "codec_name" in s and "width" not in s), None)
     duration = float(data["format"]["duration"])
-    if not video or (video["width"], video["height"]) != (1080, 1920):
-        raise RuntimeError(f"Preview is not 1080x1920: {path}")
+    if not video or (video["width"], video["height"]) != expected_dimensions:
+        raise RuntimeError(f"Preview dimensions are not {expected_dimensions[0]}x{expected_dimensions[1]}: {path}")
     if not audio or audio["codec_name"] != "mp3":
         raise RuntimeError(f"Original MP3 audio stream was not preserved: {path}")
     if duration <= 0:
         raise RuntimeError(f"Preview has invalid duration: {duration}")
     if duration > 60.0 and not allow_long_semantic_passage:
         raise RuntimeError(f"Preview exceeds the absolute 60-second maximum: {duration:.3f}s")
-    return {"duration_seconds": round(duration, 3), "width": 1080, "height": 1920,
+    return {"duration_seconds": round(duration, 3), "width": expected_dimensions[0], "height": expected_dimensions[1],
             "video_codec": video["codec_name"], "audio_codec": audio["codec_name"]}
+
+
+def create_lightweight_replay_preview(source: Path, destination: Path) -> None:
+    """Create a compact 360x640 review copy while preserving the complete original MP3 stream."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+        "-i", str(source), "-map", "0:v:0", "-map", "0:a:0",
+        "-vf", "scale=360:640:flags=lanczos,setsar=1",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "30",
+        "-maxrate", "500k", "-bufsize", "1000k",
+        "-c:a", "copy", "-movflags", "+faststart", str(destination),
+    ], check=True)
+    if not destination.is_file() or destination.stat().st_size == 0:
+        raise RuntimeError("Lightweight replay preview was not created.")
 
 
 def load_approved_backgrounds(catalog_path: Path = BACKGROUND_CATALOG) -> list[dict]:
@@ -1742,6 +1757,12 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         concat = work / "segments.txt"
         output = output_dir / f"{part_id}_REVIEW_ONLY.mp4"
         transition_info = assemble_review_segments(segments, audio_files, concat, output, work)
+        is_short_surah_replay = (
+            batch.get("batch_mode") == REPLAY_MODE
+            and candidate.get("replay_mode") == REPLAY_MODE
+            and item.get("replay_mode") == REPLAY_MODE
+            and item.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+        )
         allow_long_semantic_passage = (
             item.get("selected_reciter") == "Yasser Al-Dosari"
             and numbers == item.get("requested_verses")
@@ -1761,8 +1782,15 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
                 )
             )
         )
-        info = probe(output, allow_long_semantic_passage=allow_long_semantic_passage)
-        if output.is_file() and output.stat().st_size > TELEGRAM_MAX_VIDEO_BYTES:
+        if is_short_surah_replay:
+            lightweight_output = output_dir / f"{part_id}_LIGHT_REVIEW.mp4"
+            create_lightweight_replay_preview(output, lightweight_output)
+            output.unlink()
+            output = lightweight_output
+            info = probe(output, allow_long_semantic_passage=True, expected_dimensions=(360, 640))
+        else:
+            info = probe(output, allow_long_semantic_passage=allow_long_semantic_passage)
+        if not is_short_surah_replay and output.is_file() and output.stat().st_size > TELEGRAM_MAX_VIDEO_BYTES:
             actual_size = output.stat().st_size
             output.unlink()
             deferred_candidates.append({
