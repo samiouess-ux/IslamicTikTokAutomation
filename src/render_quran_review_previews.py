@@ -1527,11 +1527,26 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         audio_files = []
         used_background_ids = set()
         used_background_categories = set()
+        replay_surah_number = int(candidate.get("surah_number", 0))
+        replay_ayah_count = YASSER_SHORT_SURAH_REPLAY_ALLOWLIST.get(replay_surah_number, (None, None))[1]
         reviewed_yasser_semantic = (
             item.get("selected_reciter") == "Yasser Al-Dosari"
             and isinstance(item.get("semantic_boundary_id"), str)
             and bool(item.get("semantic_boundary_id", "").strip())
             and item.get("semantic_boundary_manifest_version") == 1
+            and numbers == item.get("requested_verses")
+        ) or (
+            batch.get("batch_mode") == REPLAY_MODE
+            and batch.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+            and candidate.get("replay_mode") == REPLAY_MODE
+            and candidate.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+            and item.get("replay_mode") == REPLAY_MODE
+            and item.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+            and item.get("selected_reciter") == "Yasser Al-Dosari"
+            and replay_ayah_count is not None
+            and candidate.get("expected_ayah_count") == replay_ayah_count
+            and len(candidate.get("verses", [])) == replay_ayah_count
+            and numbers == list(range(1, replay_ayah_count + 1))
             and numbers == item.get("requested_verses")
         )
         video_maxrate = "6M"
