@@ -63,7 +63,6 @@ A candidate remains `pending_review`. It cannot enter production selection merel
 - Gate F: explicit user approval before any production integration. No Cron, production render, Telegram delivery, or TikTok publishing is triggered by this branch.
 
 
-
 ## Additional corpus candidate found (not approved)
 
 A separate public repository advertises 745 Arabic-labelled thematic segments covering all 114 surahs: `mohammed-2-5/islamic-library-data/quran/quran_segments.json`. A structural check of the fetched JSON found 114 surahs, 745 ranges, no missing surahs, no range gaps, and no overlaps when compared with each row's stated ayah count. The labels and descriptions are authored dataset content; the repository README does not document a scholarly boundary methodology or per-range tafsir citations, and the repository API reports no declared repository license. Therefore this is a research lead only: do not copy its descriptions into this project, do not treat its ranges as religiously approved, and do not enable them for production without provenance/licensing review and verse-by-verse scholarly validation.
@@ -73,7 +72,6 @@ A read-only comparison against the current delivery and deferred ledgers yielded
 The corpus is useful as a cross-check against the Ibn Kathir passage index, not as a replacement for it. Keep source gaps visible and require human review of every selected range.
 
 
-
 ## Independent thematic-boundary reference discovered
 
 The Qur'an QA 2023 research group publishes a Qur'anic Passage Collection (QPC) with 1,266 topical passages across all 114 surahs. Its dataset page states that the segmentation follows *Mushaf Al-Tafseel Al-Mawdoo'ee* (M. N. Swar, 2007), a printed thematic mushaf. The shared-task materials acknowledge Qur'an specialists and tafsir scholar Dr. Ahmad Shukri for scholarly advice during annotation of answers; this acknowledgement must not be misrepresented as proof that he reviewed or approved every QPC passage boundary. QPC is a topical segmentation reference, not a universal or binding recitation-boundary standard. The published GitLab project declares CC BY-NC-ND 4.0. This makes QPC a useful independent comparison, but this project must not copy, transform, bundle, or redistribute its passage file without separate permission. Use only public methodological descriptions to guide research, and retain independent source citations and human review decisions. Research also notes that thematic paragraphing can differ between translators/editions; therefore, disagreements between sources must remain visible rather than being silently resolved by automation.
@@ -81,13 +79,11 @@ The Qur'an QA 2023 research group publishes a Qur'anic Passage Collection (QPC) 
 A second research lead is the QSU dataset (2026), which reports 11,242 semantic units based on Waqf wa Ibtida' and word-level boundaries, but it is CC BY-NC 3.0 and uses a South Asian Taj Mushaf for verse-end waqf marks alongside Madina Mushaf intra-verse boundaries. It is not directly interchangeable with our Hafs ayah-level video segmentation and is not eligible for commercial redistribution without permission. Do not ingest it into production.
 
 
-
 ## Independent structural research corpus (cross-check only)
 
 A 2026 Qur'anic Structural Research Corpus by Syed Raheel Shahzad is mirrored on Hugging Face under CC BY 4.0 and has an archival Figshare collection (DOI 10.6084/m9.figshare.c.8755176). Its passage-architecture layer records 556 inherited rukūʿ units, 442 internal boundary positions, 5,304 boundary-evidence records, and 1,766 nearby alternative-boundary controls. It explicitly preserves source-specific rukūʿ variants rather than treating one system as universal. This is potentially useful for identifying alternate boundary hypotheses in the 90 partial-overlap cases.
 
 Critical limitations from the dataset card: the corpus is single-coder, has no independent recoding or inter-coder reliability, has not been externally validated, and explicitly says it does not provide interpretation of meaning. Direct inspection of the published boundary-evidence matrix adds a decisive limitation: speaker shift, addressee shift, topic completion, rhetorical closure, narrative turn, ʿamūd contribution, and counterevidence are marked UNCODED in the displayed records; nearby alternative boundaries are registered as UNSCORED. The 556-rukūʿ registry itself labels every inherited unit as not automatically semantically validated. Therefore this corpus is useful for locating historical boundary hypotheses and documenting source variants, but it is not an authoritative tafsir source and cannot approve a video passage. Do not treat the 442 internal positions as reviewed semantic cuts. If examined further, retain the evidence notes, alternative readings, source register, confidence scope, and negative controls together; do not extract a bare boundary list. Verify each proposed range independently against reliable tafsir/context and require qualified human review. CC BY 4.0 attribution is required for any permitted reuse.
-
 
 
 ## Rukūʿ research and source-convention comparison
@@ -130,3 +126,15 @@ The current deferred ledger contains 18:19, originally deferred on 2026-11-20 be
 ### Current implementation boundary
 
 The Yasser preparation path now retains a complete approved manifest range instead of partitioning it by the old 60-second audio budget. The renderer and delivery-attempt validator separately require matching semantic-boundary metadata and the complete ayah range; the Telegram file-size budget remains the practical delivery constraint. This behavior is still review-branch code and has not been proven by a scheduled end-to-end Telegram delivery. Do not describe it as production-ready.
+
+## Manifest-to-ledger audit (2026-12-08)
+
+A fresh read-only check of the current Yasser manifest against the branch's delivery and deferred ledgers found 9 manifest entries: all 9 are `pending_review`, and none is selected or production-eligible. All 9 ranges are currently clear of the 603 delivered ayah references and the one deferred reference (18:19). This establishes only ledger compatibility; it does not validate the religious correctness of the proposed boundaries.
+
+The nine entries are:
+- Ash-Sharh 94:1–8
+- Al-Mumtahanah 60:1–3, 4–6, 7–9, 10–11, 12, and 13
+- Al-Bayyinah 98:5–8
+- Ya-Sin 36:8–12
+
+No new passage was approved, no Quran text was changed, and no delivery ledger was modified. The next corpus-wide task remains to investigate the 90 partial-overlap cases against independent, legally usable source references while retaining each source's exact boundary convention and leaving unsupported cases blocked.
