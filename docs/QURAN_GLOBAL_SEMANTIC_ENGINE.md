@@ -526,3 +526,42 @@ Telegram output was changed.
 Source: Quran Ponder, Tafsir Ibn Kathir index, including entries for
 surahs 82–91:
 https://quranponder.com/ponder/tafsir/ibn-kathir/
+
+
+## Ibn Kathir index cross-check — surahs 92–101 (2026-12-08)
+
+A read-only comparison was made against the Quran Ponder Ibn Kathir index
+after recalculating next untouched positions from the current review-branch
+ledgers (603 delivered ayah references; deferred reference 18:19).
+
+| Surah | Next untouched position | Ibn Kathir index grouping | Audit result |
+|---|---:|---|---|
+| 92 Al-Layl | 13 | 92:1–21 | Blocked: grouping starts earlier |
+| 93 Ad-Duha | 9 | 93:1–11 | Blocked: grouping starts earlier |
+| 94 Ash-Sharh | 1 | 94:1–8 | Exact-start candidate; existing manifest entry remains pending review |
+| 95 At-Tin | 7 | 95:1–8 | Blocked: grouping starts earlier |
+| 96 Al-'Alaq | 10 | 96:1–19 | Blocked: grouping starts earlier |
+| 97 Al-Qadr | Surah complete | 97:1–5 | Fully delivered; no next ayah |
+| 98 Al-Bayyinah | 5 | 98:1–8 | Blocked: grouping starts earlier |
+| 99 Az-Zalzalah | Surah complete | 99:1–8 | Fully delivered; no next ayah |
+| 100 Al-'Adiyat | 11 | 100:1–11 | Blocked: grouping starts earlier |
+| 101 Al-Qari'ah | Surah complete | 101:1–11 | Fully delivered; no next ayah |
+
+Six positions (92:13, 93:9, 95:7, 96:10, 98:5, 100:11) lie inside
+index groupings whose opening ayah has already been delivered. Keep all six
+blocked; do not create a new boundary at the next untouched ayah or jump
+to a later passage. Surahs 97, 99, and 101 are fully delivered and must not
+be selected or resent.
+
+Surah 94 is the one exact-start match: the next untouched ayah is 94:1 and
+the index groups 94:1–8. This corroborates the start and whole-surah range
+as a research lead, but the existing manifest entry remains pending human
+review. Do not approve it automatically.
+
+These are source-index findings, not religious approval or final rulings
+on semantic boundaries. No candidate was added or approved. No Quran
+text, manifest, delivery/deferred ledger, production branch, Cron, or
+Telegram output was changed.
+
+Source: Quran Ponder, Tafsir Ibn Kathir index, entries for surahs 92–101:
+https://quranponder.com/ponder/tafsir/ibn-kathir/
