@@ -138,3 +138,40 @@ The nine entries are:
 - Ya-Sin 36:8–12
 
 No new passage was approved, no Quran text was changed, and no delivery ledger was modified. The next corpus-wide task remains to investigate the 90 partial-overlap cases against independent, legally usable source references while retaining each source's exact boundary convention and leaving unsupported cases blocked.
+
+## External thematic-segment cross-check (2026-12-08)
+
+A read-only comparison was performed against the public research lead
+`mohammed-2-5/islamic-library-data/quran/quran_segments.json`
+(file blob SHA `9219b6c66b11378823a60a11e8b3318e8405a9eb`). The file declares
+745 segments across 114 surahs. This is **not** an approved canonical source:
+the repository does not provide adequate per-boundary tafsir provenance or a
+clear license for the segment map, and its thematic labels are not a substitute
+for qualified review. Do not ingest, redistribute, or use it to approve a
+production boundary.
+
+Compared read-only with the current delivery and deferred ledgers on this
+review branch (603 delivered ayah references; one deferred reference, 18:19):
+
+- 15 surahs are fully accounted for.
+- 90 surahs have a next untouched ayah that falls inside an external segment
+  whose start is earlier than that ayah. These are blocked; do not jump to the
+  next external segment or infer a replacement boundary.
+- 9 surahs have an external segment beginning exactly at the next untouched
+  ayah. These are research leads only, pending independent source validation
+  and human review.
+- No source gaps were reported by this external map, but complete numerical
+  coverage does not establish semantic correctness, scholarly provenance, or
+  reuse rights.
+
+The nine exact-start leads are 12:4, 18:32, 33:1, 60:1, 68:8, 83:7, 84:7,
+93:9, and 94:1. These references are **not** approved passage ranges. The
+external map's corresponding end boundaries must not be copied into the live
+manifest. This read-only audit made no changes to either ledger, the live
+manifest, Quran text, production branch, Cron, or Telegram delivery.
+
+Next research step: resolve the 90 blocked cases using independently citable,
+legally reusable scholarly references, one surah at a time. Where no reliable
+source establishes a complete passage beginning exactly at the next untouched
+ayah, keep that surah blocked. No model-generated boundary is eligible for
+approval.
