@@ -715,6 +715,97 @@ class ReviewPreviewRendererTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "exceeds the absolute 60-second maximum"):
                 probe(path)
 
+
+    @patch("render_quran_review_previews.download_background", side_effect=lambda url, dest: dest.write_bytes(b"x" * 100001))
+    @patch("render_quran_review_previews.subprocess.check_output", return_value='{"format":{"duration":"25.0"},"streams":[{"codec_name":"h264"}]}')
+    @patch("render_quran_review_previews.probe", return_value={
+        "duration_seconds": 82.0, "width": 1080, "height": 1920,
+        "video_codec": "h264", "audio_codec": "mp3",
+    })
+    @patch("render_quran_review_previews.make_frame")
+    @patch("render_quran_review_previews.make_intro_frame")
+    @patch("render_quran_review_previews.subprocess.run")
+    @patch("render_quran_review_previews.font_file", return_value="/tmp/font.ttf")
+    @patch("render_quran_review_previews.audio_duration_seconds", return_value=25.0)
+    @patch("render_quran_review_previews.load_approved_backgrounds", return_value=[
+        {"id": "replay-test-background", "direct_video_url": "https://videos.pexels.com/video-files/test.mp4",
+         "duration_seconds": 25.0, "background_type": "moving_video", "tags": ["nature"]},
+    ])
+    @patch("render_quran_review_previews.load_approved_photo_backgrounds", return_value=[])
+    @patch("render_quran_review_previews.calculate_semantic_video_maxrate_kbps", return_value=1200)
+    def test_renders_complete_yasser_short_surah_replay_over_60_seconds(
+        self, _bitrate, _photos, _moving_backgrounds, _audio_duration, _font,
+        run, make_intro_frame, make_frame, _probe, _check_output, _download
+    ):
+        from build_yasser_short_surah_replay import (
+            REPLAY_MODE, REPLAY_ALLOWLIST_VERSION,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            verses = []
+            processed = {}
+            for number in range(1, 6):
+                audio = root / f"97-{number}.mp3"
+                audio.write_bytes(b"whole ayah")
+                processed[str(number)] = str(audio)
+                verses.append({
+                    "ayah": number,
+                    "arabic_uthmani": f"نص الآية {number}",
+                    "english_saheeh_international": f"Verse {number}",
+                })
+            candidate = {
+                "candidate_id": "yasser_short_replay_s097_v1",
+                "surah_number": 97,
+                "expected_ayah_count": 5,
+                "replay_mode": REPLAY_MODE,
+                "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+                "verses": verses,
+            }
+            batch = {
+                "batch_status": "review_candidates_only",
+                "batch_mode": REPLAY_MODE,
+                "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+                "passages": [candidate],
+            }
+            audio_report = {
+                "rendering_allowed": False,
+                "telegram_delivery": False,
+                "auto_publish": False,
+                "items": [{
+                    "candidate_id": candidate["candidate_id"],
+                    "source_candidate_id": candidate["candidate_id"],
+                    "status": "audio_prepared_requires_review",
+                    "requested_verses": [1, 2, 3, 4, 5],
+                    "selected_verses": [1, 2, 3, 4, 5],
+                    "duration_seconds": 82.0,
+                    "audio_file": str(root / "surah.mp3"),
+                    "processed_audio_files": processed,
+                    "selected_reciter": "Yasser Al-Dosari",
+                    "replay_mode": REPLAY_MODE,
+                    "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+                }],
+            }
+            audio_report["items"][0]["audio_file"] = str(root / "surah.mp3")
+            Path(audio_report["items"][0]["audio_file"]).write_bytes(b"whole surah audio")
+            batch_path, report_path = root / "batch.json", root / "audio.json"
+            batch_path.write_text(json.dumps(batch), encoding="utf-8")
+            report_path.write_text(json.dumps(audio_report), encoding="utf-8")
+            result = render(
+                batch_path, report_path, root / "preview",
+                minimum_previews=1,
+                visual_history_path=root / "empty_visual_history.json",
+            )
+            self.assertEqual(result["preview_count"], 1)
+            preview = result["items"][0]
+            self.assertEqual(preview["verses"], [1, 2, 3, 4, 5])
+            self.assertEqual(preview["replay_mode"], REPLAY_MODE)
+            self.assertEqual(preview["replay_allowlist_version"], REPLAY_ALLOWLIST_VERSION)
+            self.assertEqual(preview["duration_seconds"], 82.0)
+            self.assertTrue(preview["review_only"])
+            self.assertFalse(preview["telegram_delivery"])
+            self.assertFalse(preview["auto_publish"])
+
+
     @patch("render_quran_review_previews.subprocess.check_output", return_value=json.dumps({
         "format": {"duration": "72.5"},
         "streams": [
