@@ -5,7 +5,11 @@ on:
     branches: [feature/telegram-review-notifications]
     paths:
       - "src/prepare_quran_review_batch_audio.py"
+      - "src/quran_passage_boundaries.py"
+      - "src/render_quran_review_previews.py"
       - "tests/test_prepare_quran_review_batch_audio.py"
+      - "tests/test_quran_passage_boundaries.py"
+      - "tests/test_render_quran_review_previews.py"
       - "src/build_quran_review_batch.py"
       - "tests/test_build_quran_review_batch.py"
       - ".github/workflows/quran-batch-engine-tests.yml"
@@ -68,6 +72,7 @@ jobs:
           python -m py_compile \
             src/build_quran_review_batch.py \
             src/prepare_quran_review_batch_audio.py \
+            src/quran_passage_boundaries.py \
             src/quran_audio_parts.py \
             src/build_quran_draft_manifests.py \
             src/render_quran_review_previews.py \
@@ -90,6 +95,7 @@ jobs:
             tests/test_background_reel.py \
             tests/test_render_quran_review_batch.py \
             tests/test_prepare_quran_review_batch_audio.py \
+            tests/test_quran_passage_boundaries.py \
             tests/test_quran_audio_parts.py \
             tests/test_build_quran_draft_manifests.py \
             tests/test_render_quran_review_previews.py \
