@@ -254,7 +254,9 @@ jobs:
           python - <<'PY'
           import json
           import os
+          import sys
           from pathlib import Path
+          sys.path.insert(0, "src")
           batch = json.loads(Path("output/quran_review_batch.json").read_text(encoding="utf-8"))
           from record_quran_delivery import MAHER, YASSER
           selected = YASSER if os.environ["SELECTED_RECITER"] == "yasser" else MAHER
