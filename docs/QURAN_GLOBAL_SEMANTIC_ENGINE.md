@@ -80,6 +80,14 @@ The Qur'an QA 2023 research group publishes a Qur'anic Passage Collection (QPC) 
 
 A second research lead is the QSU dataset (2026), which reports 11,242 semantic units based on Waqf wa Ibtida' and word-level boundaries, but it is CC BY-NC 3.0 and uses a South Asian Taj Mushaf for verse-end waqf marks alongside Madina Mushaf intra-verse boundaries. It is not directly interchangeable with our Hafs ayah-level video segmentation and is not eligible for commercial redistribution without permission. Do not ingest it into production.
 
+
+
+## Independent structural research corpus (cross-check only)
+
+A 2026 Qur'anic Structural Research Corpus by Syed Raheel Shahzad is mirrored on Hugging Face under CC BY 4.0 and has an archival Figshare collection (DOI 10.6084/m9.figshare.c.8755176). Its passage-architecture layer records 556 inherited rukūʿ units, 442 internal boundary positions, 5,304 boundary-evidence records, and 1,766 nearby alternative-boundary controls. It explicitly preserves source-specific rukūʿ variants rather than treating one system as universal. This is potentially useful for identifying alternate boundary hypotheses in the 90 partial-overlap cases.
+
+Critical limitations from the dataset card: the corpus is single-coder, has no independent recoding or inter-coder reliability, has not been externally validated, and explicitly says it does not provide interpretation of meaning. Therefore it is not an authoritative tafsir source and cannot by itself approve a video passage. If examined further, retain the evidence notes, alternative readings, source register, confidence scope, and negative controls together; do not extract a bare boundary list. Treat it as a research cross-check only, then verify each proposed range against reliable tafsir/context and require human review. CC BY 4.0 attribution is required for any permitted reuse.
+
 ## Research interpretation rule
 
 A topical passage boundary, a waqf/ibtida' recitation boundary, a tafsir discussion unit, and a translation paragraph boundary are related but distinct kinds of evidence. They must not be treated as interchangeable. A candidate range should record which kind of evidence supports it; where sources disagree, keep it pending and require qualified human review. The QPC and QSU datasets are research cross-checks only under their stated licenses, not production data sources for this project.
