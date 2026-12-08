@@ -1931,7 +1931,8 @@ def main() -> None:
     print(json.dumps(render(args.batch, args.audio_report, args.output_dir,
                             minimum_previews=args.minimum_previews,
                             background_rotation_index=rotation_index,
-                            visual_history_path=args.visual_history,\n                            full_quality_replay=args.full_quality_replay), ensure_ascii=False, indent=2))
+                            visual_history_path=args.visual_history,
+                            full_quality_replay=args.full_quality_replay), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
