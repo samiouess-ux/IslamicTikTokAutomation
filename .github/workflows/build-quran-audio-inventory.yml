@@ -277,8 +277,10 @@ jobs:
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
         run: |
           selected_reciter="$(python - <<'PY'
+          import sys
           from pathlib import Path
-          from src.prepare_quran_review_batch_audio import select_auto_reciter
+          sys.path.insert(0, "src")
+          from prepare_quran_review_batch_audio import select_auto_reciter
           print(select_auto_reciter(Path("data/quran_delivery_history.json")))
           PY
           )"
