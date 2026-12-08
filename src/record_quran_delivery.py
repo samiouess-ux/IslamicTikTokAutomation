@@ -126,6 +126,10 @@ def main() -> None:
         selected_reciter=audio_item.get("selected_reciter", "Maher Al-Muaiqly"),
         semantic_boundary_id=audio_item.get("semantic_boundary_id"),
         semantic_boundary_manifest_version=audio_item.get("semantic_boundary_manifest_version"),
+        allow_other_reciter_replay=(
+            audio_item.get("replay_mode") == REPLAY_MODE
+            and audio_item.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+        ),
     )
     save_history(history, args.history)
     print(f"Recorded {len(selected)} actually delivered ayahs in persistent history.")
