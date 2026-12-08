@@ -565,3 +565,37 @@ Telegram output was changed.
 
 Source: Quran Ponder, Tafsir Ibn Kathir index, entries for surahs 92–101:
 https://quranponder.com/ponder/tafsir/ibn-kathir/
+
+
+## Ibn Kathir index cross-check — surahs 102–111 (2026-12-08)
+
+A read-only comparison was made against the Quran Ponder Ibn Kathir index
+after recalculating next untouched positions from the current review-branch
+ledgers (603 delivered ayah references; deferred reference 18:19).
+
+| Surah | Next untouched position | Ibn Kathir index grouping | Audit result |
+|---|---:|---|---|
+| 102 At-Takathur | 8 | 102:1–8 | Blocked: next ayah remains inside the indexed passage |
+| 103 Al-'Asr | Surah complete | 103:1–3 | Fully delivered; no next ayah |
+| 104 Al-Humazah | 9 | 104:1–9 | Blocked: next ayah remains inside the indexed passage |
+| 105 Al-Fil | Surah complete | 105:1–5 | Fully delivered; no next ayah |
+| 106 Quraysh | Surah complete | 106:1–4 | Fully delivered; no next ayah |
+| 107 Al-Ma'un | 2 | 107:1–7 | Blocked: grouping starts earlier |
+| 108 Al-Kawthar | Surah complete | 108:1–3 | Fully delivered; no next ayah |
+| 109 Al-Kafirun | Surah complete | 109:1–6 | Fully delivered; no next ayah |
+| 110 An-Nasr | Surah complete | 110:1–3 | Fully delivered; no next ayah |
+| 111 Al-Masad | Surah complete | 111:1–5 | Fully delivered; no next ayah |
+
+Three positions (102:8, 104:9, 107:2) remain inside indexed passages
+whose opening ayah has already been delivered. Keep them blocked; do not
+treat the final ayah of an already-started full-surah passage as a new
+standalone selection, and do not create a boundary at 107:2.
+
+The other seven surahs in this batch are fully delivered and must not be
+selected or resent. This is a source-index comparison, not religious
+approval or a final ruling on semantic boundaries. No candidate was
+added or approved. No Quran text, manifest, delivery/deferred ledger,
+production branch, Cron, or Telegram output was changed.
+
+Source: Quran Ponder, Tafsir Ibn Kathir index, entries for surahs 102–111:
+https://quranponder.com/ponder/tafsir/ibn-kathir/
