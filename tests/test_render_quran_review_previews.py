@@ -719,7 +719,7 @@ class ReviewPreviewRendererTests(unittest.TestCase):
     @patch("render_quran_review_previews.download_background", side_effect=lambda url, dest: dest.write_bytes(b"x" * 100001))
     @patch("render_quran_review_previews.subprocess.check_output", return_value='{"format":{"duration":"25.0"},"streams":[{"codec_name":"h264"}]}')
     @patch("render_quran_review_previews.probe", return_value={
-        "duration_seconds": 82.0, "width": 1080, "height": 1920,
+        "duration_seconds": 82.0, "width": 360, "height": 640,
         "video_codec": "h264", "audio_codec": "mp3",
     })
     @patch("render_quran_review_previews.make_frame")
@@ -841,12 +841,28 @@ class ReviewPreviewRendererTests(unittest.TestCase):
             self.assertEqual(preview["replay_mode"], REPLAY_MODE)
             self.assertEqual(preview["replay_allowlist_version"], REPLAY_ALLOWLIST_VERSION)
             self.assertEqual(preview["duration_seconds"], 82.0)
-            self.assertEqual((preview["width"], preview["height"]), (1080, 1920))
+            self.assertEqual((preview["width"], preview["height"]), (360, 640))
             self.assertTrue(preview["file"].endswith("_LIGHT_REVIEW.mp4"))
             self.assertTrue(preview["review_only"])
             self.assertFalse(preview["telegram_delivery"])
             self.assertFalse(preview["auto_publish"])
 
+
+    @patch("render_quran_review_previews.subprocess.run")
+    def test_lightweight_replay_preview_preserves_audio_and_scales_to_360x640(self, run):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "full.mp4"
+            destination = Path(tmp) / "light.mp4"
+            source.write_bytes(b"full")
+            def create_output(command, check):
+                Path(command[-1]).write_bytes(b"compact")
+            run.side_effect = create_output
+            renderer.create_lightweight_replay_preview(source, destination)
+            command = run.call_args.args[0]
+            self.assertIn("scale=360:640:flags=lanczos,setsar=1", command)
+            self.assertIn("copy", command)
+            self.assertIn("0:a:0", command)
+            self.assertTrue(destination.is_file())
 
     @patch("render_quran_review_previews.subprocess.check_output", return_value=json.dumps({
         "format": {"duration": "72.5"},
