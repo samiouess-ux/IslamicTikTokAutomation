@@ -75,7 +75,7 @@ def validate_source(source: Any) -> dict[int, dict[str, Any]]:
         if not isinstance(passages, list) or not passages:
             raise AuditError(f"Surah {number} has no passages")
 
-        cursor = 1
+        previous_end = 0
         normalized = []
         for passage in passages:
             if not isinstance(passage, dict):
@@ -84,16 +84,14 @@ def validate_source(source: Any) -> dict[int, dict[str, Any]]:
             locator = passage.get("source_locator")
             if any(isinstance(x, bool) or not isinstance(x, int) for x in (start, end)):
                 raise AuditError(f"Non-integer passage range in surah {number}")
-            if start != cursor or end < start or end > count:
+            if start <= previous_end or end < start or end > count:
                 raise AuditError(
-                    f"Surah {number}: expected passage to start at {cursor}, got {start}-{end}"
+                    f"Surah {number}: overlapping or invalid passage range {start}-{end}"
                 )
             if not isinstance(locator, str) or not locator.strip():
                 raise AuditError(f"Surah {number} passage {start}-{end} lacks source_locator")
             normalized.append((start, end, locator.strip()))
-            cursor = end + 1
-        if cursor != count + 1:
-            raise AuditError(f"Surah {number}: source ends at {cursor - 1}, expected {count}")
+            previous_end = end
         by_surah[number] = {"ayah_count": count, "passages": normalized}
 
     missing = sorted(set(range(1, SURAH_TOTAL + 1)) - set(by_surah))
@@ -155,6 +153,19 @@ def audit(source: Any, delivered: set[str], deferred: set[str]) -> dict[str, Any
                                         "source_locator": locator}
                             note = "Source-aligned candidate only; human review is still required"
 
+        source_ranges = row["passages"]
+        coverage_gaps = []
+        coverage_cursor = 1
+        for gap_start, gap_end, _ in source_ranges:
+            if gap_start > coverage_cursor:
+                coverage_gaps.append({"start_ayah": coverage_cursor, "end_ayah": gap_start - 1})
+            coverage_cursor = gap_end + 1
+        if coverage_cursor <= count:
+            coverage_gaps.append({"start_ayah": coverage_cursor, "end_ayah": count})
+        if coverage_gaps and status == "fully_accounted_for":
+            status = "source_incomplete"
+            note = "Passage index does not cover every ayah in this surah"
+
         results.append({
             "surah_number": surah,
             "ayah_count": count,
@@ -163,6 +174,7 @@ def audit(source: Any, delivered: set[str], deferred: set[str]) -> dict[str, Any
             "next_untouched_ayah": next_ayah,
             "status": status,
             "candidate": selected,
+            "source_coverage_gaps": coverage_gaps,
             "note": note,
         })
 
@@ -178,6 +190,7 @@ def audit(source: Any, delivered: set[str], deferred: set[str]) -> dict[str, Any
             "blocked_mid_passage": sum(x["status"] == "blocked_mid_passage" for x in results),
             "blocked_deferred_ayah": sum(x["status"] == "blocked_deferred_ayah" for x in results),
             "fully_accounted_for": sum(x["status"] == "fully_accounted_for" for x in results),
+            "surahs_with_source_gaps": sum(bool(x["source_coverage_gaps"]) for x in results),
         },
         "warning": "No candidate in this report is approved for production use.",
     }
