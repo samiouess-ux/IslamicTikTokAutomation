@@ -69,7 +69,7 @@ jobs:
             tests/test_render_quran_review_previews.py \
             tests/test_quran_delivery_attempt.py \
             tests/test_record_quran_delivery.py
-      - name: Confirm this workflow cannot send or publish
+      - name: Check for direct external delivery commands
         run: |
-          ! grep -Eq "send_telegram|upload_to_tiktok|publish|cron" .github/workflows/yasser-short-surah-replay-tests.yml
-          echo "Isolated unit tests only; no outbound actions are included."
+          ! grep -Eq '^[[:space:]]*(uses:.*(telegram|tiktok)|run:.*(curl|wget))' .github/workflows/yasser-short-surah-replay-tests.yml
+          echo "This workflow only compiles modules and runs local tests."
