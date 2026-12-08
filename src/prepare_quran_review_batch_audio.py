@@ -26,6 +26,10 @@ from requests.auth import HTTPBasicAuth
 from remotezip import RemoteZip
 from quran_audio_parts import partition_contiguous_ayahs
 from quran_passage_boundaries import PassageBoundaryError, PassageBoundaryPending, select_reviewed_passage
+from build_yasser_short_surah_replay import (
+    REPLAY_MODE, REPLAY_ALLOWLIST_VERSION, YASSER_SHORT_SURAH_REPLAY_ALLOWLIST,
+)
+from reciter_delivery_history import may_replay_for_reciter
 
 QF_AUTH_URL = "https://oauth2.quran.foundation"
 QF_API_BASE = "https://apis.quran.foundation/content/api/v4"
@@ -644,7 +648,7 @@ def select_auto_reciter(history_path: Path) -> str:
     return "maher" if "yasser" in previous or "yasir" in previous else "yasser"
 
 
-def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, target_count: int = 3, reciter: str = "maher", history_path: Path | None = None, passage_manifest_path: Path | None = None) -> dict:
+def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, target_count: int = 3, reciter: str = "maher", history_path: Path | None = None, passage_manifest_path: Path | None = None, short_surah_replay: bool = False) -> dict:
     batch = json.loads(batch_path.read_text(encoding="utf-8"))
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
     if not isinstance(target_count, int) or target_count < 1:
@@ -662,7 +666,14 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
     if reciter not in {"maher", "yasser", "auto"}:
         raise ValueError("reciter must be one of: auto, maher, yasser.")
     if reciter == "auto":
+        if short_surah_replay:
+            raise ValueError("Short-surah replay requires an explicitly selected Yasser reciter.")
         reciter = select_auto_reciter(history_path or Path("data/quran_delivery_history.json"))
+    if short_surah_replay and (reciter != "yasser" or batch.get("batch_mode") != REPLAY_MODE
+                               or batch.get("replay_allowlist_version") != REPLAY_ALLOWLIST_VERSION):
+        raise ValueError("Dedicated short-surah replay mode requires its exact Yasser batch marker and allowlist version.")
+    if not short_surah_replay and batch.get("batch_mode") == REPLAY_MODE:
+        raise ValueError("A Yasser short-surah replay batch requires the dedicated replay mode flag.")
     if reciter == "yasser" and not (
         os.environ.get("QF_CLIENT_ID", "").strip()
         and os.environ.get("QF_CLIENT_SECRET", "").strip()
@@ -674,11 +685,13 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
     yasser_manifest = None
     delivered_references: set[str] = set()
     deferred_references: set[str] = set()
+    history_data = {"schema_version": 1, "ayah_references": [], "deliveries": []}
     if reciter == "yasser":
-        manifest_path = passage_manifest_path or Path("data/quran_passage_boundaries.yasser.json")
-        if not manifest_path.is_file():
-            raise PassageBoundaryPending(f"Yasser semantic passage manifest is missing: {manifest_path}")
-        yasser_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not short_surah_replay:
+            manifest_path = passage_manifest_path or Path("data/quran_passage_boundaries.yasser.json")
+            if not manifest_path.is_file():
+                raise PassageBoundaryPending(f"Yasser semantic passage manifest is missing: {manifest_path}")
+            yasser_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         history_file = history_path or Path("data/quran_delivery_history.json")
         if history_file.is_file():
             history_data = json.loads(history_file.read_text(encoding="utf-8"))
@@ -706,7 +719,52 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             surah = int(candidate["surah_number"])
             candidate_verses = list(candidate["verses"])
             requested_verses = [int(verse["ayah"]) for verse in candidate_verses]
-            if reciter == "yasser":
+            reviewed = None
+            if reciter == "yasser" and short_surah_replay:
+                allowlist_entry = YASSER_SHORT_SURAH_REPLAY_ALLOWLIST.get(surah)
+                expected_count = candidate.get("expected_ayah_count")
+                expected_numbers = list(range(1, expected_count + 1)) if isinstance(expected_count, int) else []
+                expected_refs = [f"{surah}:{number}" for number in expected_numbers]
+                candidate_refs = [str(verse.get("reference", "")) for verse in candidate_verses]
+                if (
+                    allowlist_entry is None
+                    or candidate.get("replay_mode") != REPLAY_MODE
+                    or candidate.get("replay_allowlist_version") != REPLAY_ALLOWLIST_VERSION
+                    or candidate.get("selected_reciter") != "Yasser Al-Dosari"
+                    or expected_count != allowlist_entry[1]
+                    or requested_verses != expected_numbers
+                    or candidate_refs != expected_refs
+                ):
+                    raise PassageBoundaryError(
+                        f"Candidate {candidate.get('candidate_id')} is not an exact complete allowlisted short surah."
+                    )
+                if any(reference in deferred_references for reference in expected_refs):
+                    results.append({
+                        "candidate_id": candidate["candidate_id"],
+                        "source_candidate_id": candidate["candidate_id"],
+                        "surah_number": surah,
+                        "status": "deferred_yasser_short_surah_contains_deferred_ayah",
+                        "requested_verses": requested_verses,
+                        "selected_verses": [],
+                        "remaining_verses": requested_verses,
+                        "blocked_ayah": next(reference for reference in expected_refs if reference in deferred_references),
+                        "passage_complete": False,
+                        "duration_seconds": 0,
+                        "audio_file": None,
+                        "audio_approved": False,
+                        "rendering_allowed": False,
+                        "telegram_delivery": False,
+                        "auto_publish": False,
+                    })
+                    continue
+                if not may_replay_for_reciter(
+                    history_data, expected_refs, "Yasser Al-Dosari",
+                    allow_other_reciter_replay=True,
+                ):
+                    raise PassageBoundaryError(
+                        f"Yasser replay candidate {surah} overlaps Yasser's own or unattributed delivery history."
+                    )
+            elif reciter == "yasser":
                 try:
                     reviewed = select_reviewed_passage(
                         yasser_manifest,
@@ -928,8 +986,11 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 "blocked_ayah_duration_seconds": processed_durations.get(requested_verses[last_position]) if last_position < len(requested_verses) else None,
                 "passage_complete": last_position == len(requested_verses),
                 "continuation_policy": "retry_same_first_unconfirmed_ayahs_until_confirmed_delivery",
-                "semantic_boundary_id": reviewed.boundary_id if reciter == "yasser" else None,
-                "semantic_boundary_manifest_version": 1 if reciter == "yasser" else None,
+                "semantic_boundary_id": reviewed.boundary_id if reviewed is not None else None,
+                "semantic_boundary_manifest_version": 1 if reviewed is not None else None,
+                "replay_mode": REPLAY_MODE if short_surah_replay else None,
+                "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION if short_surah_replay else None,
+                "expected_ayah_count": len(requested_verses) if short_surah_replay else None,
                 "verse_durations_seconds": {n: durations[n] for n in selected},
                 "processed_verse_durations_seconds": {n: processed_durations[n] for n in selected},
                 "edge_silence_removed_seconds": {str(n): removed_edge_silence[str(n)] for n in selected},
@@ -964,6 +1025,8 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
         "maximum_complete_ayah_part_seconds": None if reciter == "yasser" else EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
         "selected_reciter": "Yasser Al-Dosari" if reciter == "yasser" else "Maher Al-Muaiqly",
         "reciter_key": reciter,
+        "replay_mode": REPLAY_MODE if short_surah_replay else None,
+        "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION if short_surah_replay else None,
         "recitation": "Hafs",
         "audio_provider_attribution": "Quran Foundation" if reciter == "yasser" else "King Fahd Complex",
         "audio_processing": (
@@ -992,10 +1055,12 @@ def main() -> None:
     parser.add_argument("--reciter", choices=("auto", "maher", "yasser"), default="maher")
     parser.add_argument("--history", type=Path, default=Path("data/quran_delivery_history.json"))
     parser.add_argument("--passage-manifest", type=Path, default=Path("data/quran_passage_boundaries.yasser.json"))
+    parser.add_argument("--yasser-short-surah-replay", action="store_true", help="Enable only the isolated allowlisted complete-surah replay path.")
     args = parser.parse_args()
     report = prepare_batch(
         args.batch, args.inventory, args.output_dir, args.target_count,
         reciter=args.reciter, history_path=args.history, passage_manifest_path=args.passage_manifest,
+        short_surah_replay=args.yasser_short_surah_replay,
     )
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
