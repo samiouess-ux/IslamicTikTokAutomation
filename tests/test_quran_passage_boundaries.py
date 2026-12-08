@@ -98,9 +98,10 @@ class PassageBoundaryTests(unittest.TestCase):
     def test_live_ash_sharh_candidate_remains_pending_and_unselectable(self):
         manifest_path = Path(__file__).resolve().parents[1] / "data" / "quran_passage_boundaries.yasser.json"
         live_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        self.assertEqual(len(live_manifest["passages"]), 1)
-        candidate = live_manifest["passages"][0]
-        self.assertEqual((candidate["surah_number"], candidate["start_ayah"], candidate["end_ayah"]), (94, 1, 8))
+        candidates = [p for p in live_manifest["passages"] if p["surah_number"] == 94]
+        self.assertEqual(len(candidates), 1)
+        candidate = candidates[0]
+        self.assertEqual((candidate["start_ayah"], candidate["end_ayah"]), (1, 8))
         self.assertEqual(candidate["status"], "pending_review")
         self.assertTrue(candidate["sources"])
         self.assertFalse(candidate["reviewer"])
