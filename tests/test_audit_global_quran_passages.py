@@ -53,7 +53,7 @@ class GlobalQuranPassageAuditTests(unittest.TestCase):
         with self.assertRaises(AuditError):
             audit(source, set(), set())
 
-    def test_rejects_gap_or_overlap_in_passage_map(self):
+    def test_rejects_overlapping_passage_ranges(self):
         source = complete_source()
         source["surahs"][0]["passages"] = [
             {"start_ayah": 1, "end_ayah": 1, "source_locator": "1:1"},
@@ -71,6 +71,18 @@ class GlobalQuranPassageAuditTests(unittest.TestCase):
         row = report["surahs"][0]
         self.assertEqual(row["source_coverage_gaps"], [{"start_ayah": 2, "end_ayah": 2}])
         self.assertEqual(row["status"], "candidate_pending_review")
+
+    def test_does_not_skip_an_unmapped_source_gap(self):
+        source = complete_source()
+        source["surahs"][0]["passages"] = [
+            {"start_ayah": 1, "end_ayah": 1, "source_locator": "1:1"},
+            {"start_ayah": 3, "end_ayah": 3, "source_locator": "1:3"},
+        ]
+        report = audit(source, {"1:1"}, set())
+        row = report["surahs"][0]
+        self.assertEqual(row["next_untouched_ayah"], 2)
+        self.assertEqual(row["status"], "source_gap")
+        self.assertIsNone(row["candidate"])
 
     def test_rejects_delivered_and_deferred_overlap(self):
         with self.assertRaises(AuditError):
