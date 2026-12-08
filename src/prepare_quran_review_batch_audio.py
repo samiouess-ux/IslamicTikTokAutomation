@@ -1,9 +1,9 @@
 """Prepare audio for every distinct-surah review candidate in one batch.
 
-Downloads exact official verse files, trims only detected leading/trailing
-silence with a safety margin, and stream-copies the MP3 recitation. Internal
-recitation and whole-ayah order remain untouched. This is a review package,
-not production approval or publication.
+Prepares exact whole-ayah audio. Yasser requires a human-reviewed semantic
+passage manifest and is never cut by duration; Maher retains the existing
+duration-based partition path. This is a review package, not production
+approval or publication.
 """
 from __future__ import annotations
 
@@ -803,9 +803,8 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                     removed_edge_silence[str(number)] = round(source_duration - processed_duration, 3)
                     processed_audio_files[str(number)] = str(processed_target)
 
-            # A failed Yasser CTC boundary may leave only the first ayah in the
-            # verified prefix. Never turn that partial prefix into a one-ayah video:
-            # defer the whole candidate and retry it intact on the next batch.
+            # A failed Yasser CTC boundary may leave only a partial verified
+            # passage. Never render that partial passage; defer the whole range.
             if reciter == "yasser" and not yasser_prefix_is_deliverable(processed_durations):
                 results.append({
                     "candidate_id": candidate["candidate_id"],
@@ -836,10 +835,8 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                     first_audio, silence_path, YASSER_INTER_VERSE_GAP_SECONDS
                 )
 
-            # Yasser preparation returns only the contiguous prefix that
-            # passed its timestamp pre-screen and actual decoded-duration cap.
-            # Feed that prefix to the existing shared partitioner; Maher's
-            # complete candidate list and all shared partition rules stay intact.
+            # Yasser keeps the complete approved semantic range; Maher continues
+            # through the existing shared duration partitioner unchanged.
             if reciter == "yasser":
                 # The approved manifest defines the entire passage. Duration is
                 # not a semantic cut criterion; retain every ayah in that range.
