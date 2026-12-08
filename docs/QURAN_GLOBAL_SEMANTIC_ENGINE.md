@@ -62,6 +62,16 @@ A candidate remains `pending_review`. It cannot enter production selection merel
 - Gate E: separate end-to-end test-only workflow verification.
 - Gate F: explicit user approval before any production integration. No Cron, production render, Telegram delivery, or TikTok publishing is triggered by this branch.
 
+
+
+## Additional corpus candidate found (not approved)
+
+A separate public repository advertises 745 Arabic-labelled thematic segments covering all 114 surahs: `mohammed-2-5/islamic-library-data/quran/quran_segments.json`. A structural check of the fetched JSON found 114 surahs, 745 ranges, no missing surahs, no range gaps, and no overlaps when compared with each row's stated ayah count. The labels and descriptions are authored dataset content; the repository README does not document a scholarly boundary methodology or per-range tafsir citations, and the repository API reports no declared repository license. Therefore this is a research lead only: do not copy its descriptions into this project, do not treat its ranges as religiously approved, and do not enable them for production without provenance/licensing review and verse-by-verse scholarly validation.
+
+A read-only comparison against the current delivery and deferred ledgers yielded 8 structurally eligible next-passage candidates, 90 blocked because the next untouched ayah falls inside a passage that begins earlier, 1 blocked by a deferred ayah, and 15 surahs already complete. These are not approvals. Examples that match existing semantic work include the full Al-Fajr 89:21–30 passage and full Ash-Sharh 94:1–8; the current ledger already records the Al-Fajr verses as delivered, so they must not be resent. The index also correctly shows why a passage that starts at 1 cannot be resumed from ayah 8 in Al-Kahf or ayah 7 in Ya-Sin without a fresh reviewed boundary.
+
+The corpus is useful as a cross-check against the Ibn Kathir passage index, not as a replacement for it. Keep source gaps visible and require human review of every selected range.
+
 ## Current limitation
 
 Quran Ponder's Ibn Kathir index advertises 556 passages across every surah, but the published index does not currently provide complete verse coverage in at least three places: 43:16–25, 78:6–16 and 87:6–13. Those ranges must be researched from a reliable source and reviewed; they must not be filled by guessing. The existing PR #24 manifest is a small reviewed-candidate prototype, not a complete 114-surah passage corpus. The audit tool is the reusable corpus-wide foundation; it must not be described as a completed whole-Quran semantic dataset until the pinned source data is populated and passes full coverage validation.
