@@ -196,9 +196,6 @@ class QuranBatchAudioTests(unittest.TestCase):
             def fake_run(command, **kwargs):
                 Path(command[-1]).write_bytes(b"combined")
                 return None
-            def fake_silence(reference, output, duration):
-                output.write_bytes(b"silence")
-                return 0.65
             with (
                 patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
                 patch.object(module, "prepare_yasser_verse_files", side_effect=[
@@ -207,7 +204,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                      {"1": str(good_audio), "2": str(good_audio)}, {}, {}),
                 ]),
                 patch.object(module, "probe", return_value=10.0),
-                patch.object(module, "create_yasser_inter_verse_silence", side_effect=fake_silence),
+                patch.object(module, "create_yasser_inter_verse_silence") as make_silence,
                 patch.object(module.subprocess, "run", side_effect=fake_run),
             ):
                 report = module.prepare_batch(
@@ -219,11 +216,12 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertEqual(report["items"][0]["remaining_verses"], [13, 14])
             self.assertEqual(report["items"][1]["source_candidate_id"], "valid-next")
             self.assertEqual(report["items"][1]["selected_verses"], [1, 2])
-            self.assertEqual(report["items"][1]["inter_verse_silence_seconds"], 0.65)
+            self.assertEqual(report["items"][1]["inter_verse_silence_seconds"], 0.0)
+            make_silence.assert_not_called()
             concat_list = Path(report["items"][1]["audio_file"]).parent / "concat.txt"
             concat_entries = concat_list.read_text(encoding="utf-8").splitlines()
-            self.assertEqual(len(concat_entries), 3)
-            self.assertIn("yasser_inter_verse_silence.mp3", concat_entries[1])
+            self.assertEqual(len(concat_entries), 2)
+            self.assertNotIn("yasser_inter_verse_silence.mp3", concat_list.read_text(encoding="utf-8"))
             self.assertFalse(report["items"][0]["telegram_delivery"])
 
     def test_yasser_silence_matches_source_sample_rate_and_channels(self):

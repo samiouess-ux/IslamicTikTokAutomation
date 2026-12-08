@@ -51,7 +51,7 @@ def probe(path: Path) -> float:
     return value
 
 
-YASSER_INTER_VERSE_GAP_SECONDS = 0.65
+YASSER_INTER_VERSE_GAP_SECONDS = 0.0
 
 
 def create_yasser_inter_verse_silence(reference_audio: Path, output: Path,
@@ -771,7 +771,9 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
 
             inter_verse_gap_seconds = 0.0
             silence_path = None
-            if reciter == "yasser":
+            # Preserve Yasser's extracted recitation as a continuous sequence.
+            # Do not insert artificial silence between ayahs.
+            if reciter == "yasser" and YASSER_INTER_VERSE_GAP_SECONDS > 0:
                 silence_path = candidate_dir / "yasser_inter_verse_silence.mp3"
                 first_audio = Path(processed_audio_files[str(requested_verses[0])])
                 inter_verse_gap_seconds = create_yasser_inter_verse_silence(
@@ -831,7 +833,7 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             concat_files = []
             for index, audio_path in enumerate(files):
                 concat_files.append(audio_path)
-                if reciter == "yasser" and index < len(files) - 1:
+                if silence_path is not None and index < len(files) - 1:
                     concat_files.append(silence_path)
             list_file = part_dir / "concat.txt"
             list_file.write_text(
