@@ -72,9 +72,17 @@ def build_yasser_short_surah_replay_batch(
         raise ValueError("Joined Quran catalog is incomplete or has a mismatched verse count.")
     if isinstance(count, bool) or not isinstance(count, int) or count < 1:
         raise ValueError("count must be a positive integer.")
-    deferred = {str(reference) for reference in deferred_ayah_references}
-    if any(not isinstance(reference, str) or ":" not in reference for reference in deferred):
-        raise ValueError("Deferred ayah references must be surah:ayah strings.")
+    raw_deferred = list(deferred_ayah_references)
+    if any(
+        not isinstance(reference, str)
+        or len(reference.split(":")) != 2
+        or not all(part.isdigit() for part in reference.split(":"))
+        for reference in raw_deferred
+    ):
+        raise ValueError("Deferred ayah references must be numeric surah:ayah strings.")
+    deferred = set(raw_deferred)
+    if history.get("schema_version") != 1:
+        raise ValueError("Quran delivery history schema version is unsupported.")
 
     eligible: list[tuple[int, list[dict[str, Any]]]] = []
     blocked: dict[str, str] = {}
