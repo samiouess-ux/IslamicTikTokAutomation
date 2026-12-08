@@ -1235,6 +1235,25 @@
         "save"
       ],
       "confirmed_at_utc": "2026-12-07T09:48:51.776359+00:00"
+    },
+    {
+      "candidate_id": "quran_s089_014_030_part_001",
+      "hashtags_ar": [
+        "#طمأنينة_القلب",
+        "#تدبر_القرآن",
+        "#الشكر_والنعم"
+      ],
+      "hashtags_en": [
+        "#IslamicContent",
+        "#GratitudeToAllah"
+      ],
+      "hook_ids": [
+        "meaning"
+      ],
+      "cta_ids": [
+        "daily"
+      ],
+      "confirmed_at_utc": "2026-12-08T05:56:41.514896+00:00"
     }
   ]
 }
