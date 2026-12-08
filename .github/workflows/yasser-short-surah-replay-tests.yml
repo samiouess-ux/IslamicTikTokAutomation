@@ -69,4 +69,4 @@ jobs:
       - name: Confirm this workflow cannot send or publish
         run: |
           ! grep -Eq "send_telegram|upload_to_tiktok|publish|cron" .github/workflows/yasser-short-surah-replay-tests.yml
-          echo "Replay safety tests only; no production render, Telegram, Cron, or publishing."
+          echo "Isolated unit tests only; no outbound actions are included."
