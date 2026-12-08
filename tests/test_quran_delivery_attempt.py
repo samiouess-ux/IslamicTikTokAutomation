@@ -196,6 +196,112 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
             finalize_attempt(self.pending, self.history, self.batch, self.audio, "wrong")
         self.assertTrue(self.pending.exists())
 
+
+    def configure_full_surah_replay(self):
+        from build_yasser_short_surah_replay import (
+            REPLAY_MODE, REPLAY_ALLOWLIST_VERSION,
+        )
+        refs = [f"97:{n}" for n in range(1, 6)]
+        source = {
+            "candidate_id": "yasser_short_replay_s097_v1",
+            "surah_number": 97,
+            "expected_ayah_count": 5,
+            "replay_mode": REPLAY_MODE,
+            "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+            "verses": [{"ayah": n, "reference": f"97:{n}"} for n in range(1, 6)],
+        }
+        self.source_candidate_id = source["candidate_id"]
+        self.candidate_id = source["candidate_id"] + "_part_001"
+        self.batch.write_text(json.dumps({
+            "batch_status": "review_candidates_only",
+            "batch_mode": REPLAY_MODE,
+            "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+            "passages": [source],
+        }), encoding="utf-8")
+        audio_item = {
+            "candidate_id": self.candidate_id,
+            "source_candidate_id": self.source_candidate_id,
+            "status": "audio_prepared_requires_exact_recording_listen_and_user_review",
+            "selected_verses": [1, 2, 3, 4, 5],
+            "requested_verses": [1, 2, 3, 4, 5],
+            "duration_seconds": 82.0,
+            "selected_reciter": "Yasser Al-Dosari",
+            "replay_mode": REPLAY_MODE,
+            "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+        }
+        self.audio.write_text(json.dumps({"items": [audio_item]}), encoding="utf-8")
+        self.preview.write_text(json.dumps({
+            "preview_count": 1,
+            "auto_publish": False,
+            "items": [{
+                "candidate_id": self.candidate_id,
+                "source_candidate_id": self.source_candidate_id,
+                "file": "preview.mp4",
+                "duration_seconds": 82.0,
+                "review_only": True,
+                "selected_reciter": "Yasser Al-Dosari",
+                "verses": [1, 2, 3, 4, 5],
+                "replay_mode": REPLAY_MODE,
+                "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+            }],
+        }), encoding="utf-8")
+        self.history.write_text(json.dumps({
+            "schema_version": 1,
+            "ayah_references": refs,
+            "deliveries": [{
+                "candidate_id": "maher-qadr",
+                "surah_number": 97,
+                "selected_verses": [1, 2, 3, 4, 5],
+                "selected_reciter": "Maher Al-Muaiqly",
+                "ayah_references": refs,
+            }],
+        }), encoding="utf-8")
+
+    def test_complete_yasser_short_surah_replay_reserves_full_range_over_60_seconds(self):
+        self.configure_full_surah_replay()
+        pending = self.reserve()
+        self.assertEqual(pending["selected_verses"], [1, 2, 3, 4, 5])
+        self.assertEqual(pending["replay_mode"], "yasser_short_surah_full_replay")
+        self.assertEqual(len(pending["ayah_references"]), 5)
+
+    def test_finalize_records_replay_reciter_without_duplicating_aggregate_union(self):
+        self.configure_full_surah_replay()
+        self.reserve()
+        result = finalize_attempt(
+            self.pending, self.history, self.batch, self.audio, self.candidate_id
+        )
+        self.assertEqual(len(result["ayah_references"]), 5)
+        self.assertEqual(len(result["deliveries"]), 2)
+        self.assertEqual(result["deliveries"][0]["selected_reciter"], "Maher Al-Muaiqly")
+        self.assertEqual(result["deliveries"][1]["selected_reciter"], "Yasser Al-Dosari")
+        self.assertFalse(self.pending.exists())
+
+    def test_confirmed_replay_pending_reconciles_against_yasser_history(self):
+        self.configure_full_surah_replay()
+        from build_yasser_short_surah_replay import (
+            REPLAY_MODE, REPLAY_ALLOWLIST_VERSION,
+        )
+        refs = [f"97:{n}" for n in range(1, 6)]
+        self.pending.write_text(json.dumps({
+            "status": "telegram_confirmed",
+            "candidate_id": "reconciled-yasser-qadr",
+            "surah_number": 97,
+            "selected_verses": [1, 2, 3, 4, 5],
+            "selected_reciter": "Yasser Al-Dosari",
+            "replay_mode": REPLAY_MODE,
+            "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+            "expected_ayah_count": 5,
+            "ayah_references": refs,
+            "telegram_message_id": 987,
+            "telegram_confirmed_at_utc": "2026-12-08T10:00:00+00:00",
+        }), encoding="utf-8")
+        guard_no_pending(self.pending, self.history)
+        history = json.loads(self.history.read_text(encoding="utf-8"))
+        self.assertEqual(history["ayah_references"], refs)
+        self.assertEqual(len(history["deliveries"]), 2)
+        self.assertEqual(history["deliveries"][-1]["replay_mode"], REPLAY_MODE)
+        self.assertFalse(self.pending.exists())
+
     def test_reservation_rejects_already_delivered_ayahs(self):
         self.history.write_text(json.dumps({
             "schema_version": 1, "ayah_references": ["11:1"], "deliveries": []
