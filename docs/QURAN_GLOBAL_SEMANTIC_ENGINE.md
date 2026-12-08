@@ -29,12 +29,11 @@ The canonical source file will be `data/quran_semantic_passages.source.json`:
 }
 ```
 
-The source must cover all 114 surahs and every ayah exactly once in ordered, non-overlapping passages. A source record is not automatically religious approval: source provenance and human review remain separate.
+The canonical corpus must ultimately cover all 114 surahs and every ayah exactly once in ordered, non-overlapping passages. During source research, partial maps are allowed only so the auditor can expose exact uncovered ranges; they are never considered complete or production-eligible. A source record is not automatically religious approval: source provenance and human review remain separate.
 
 ## Corpus audit
 
-`src/audit_global_quran_passages.py` validates the whole 114-surah input and compares it with `data/quran_delivery_history.json` and `data/quran_deferred_ayahs.json`. For each surah it reports:
-- source coverage validity (missing surah, missing ayah, overlap, invalid range);
+`src/audit_global_quran_passages.py` validates the whole 114-surah input and compares it with `data/quran_delivery_history.json` and `data/quran_deferred_ayahs.json`. It rejects missing surahs, overlaps and invalid ranges, and reports each uncovered ayah interval explicitly. A source gap at the next untouched ayah blocks selection; later passages are never skipped over that gap. For each surah it reports:
 - delivered and deferred ayahs;
 - the next untouched ayah;
 - whether a source passage starts exactly there;
@@ -46,7 +45,7 @@ A candidate remains `pending_review`. It cannot enter production selection merel
 ## Safety invariants
 
 1. All 114 surahs are audited in one run.
-2. Every ayah is accounted for by the pinned source passage map; no silent gaps or overlaps.
+2. The final pinned source map must account for every ayah; during ingestion, every source gap is explicit and blocks selection, never silently bridged.
 3. Already delivered or deferred ayahs are never selected again.
 4. No passage is shortened, extended, reordered, or split to satisfy a video duration.
 5. A passage beginning before the next untouched ayah is blocked; the engine never skips the already-published opening verses to start mid-passage.
@@ -65,4 +64,4 @@ A candidate remains `pending_review`. It cannot enter production selection merel
 
 ## Current limitation
 
-The existing PR #24 manifest is a small reviewed-candidate prototype, not a complete 114-surah passage corpus. The audit tool is the reusable corpus-wide foundation; it must not be described as a completed whole-Quran semantic dataset until the pinned source data is populated and passes full coverage validation.
+Quran Ponder's Ibn Kathir index advertises 556 passages across every surah, but the published index does not currently provide complete verse coverage in at least three places: 43:16–25, 78:6–16 and 87:6–13. Those ranges must be researched from a reliable source and reviewed; they must not be filled by guessing. The existing PR #24 manifest is a small reviewed-candidate prototype, not a complete 114-surah passage corpus. The audit tool is the reusable corpus-wide foundation; it must not be described as a completed whole-Quran semantic dataset until the pinned source data is populated and passes full coverage validation.
