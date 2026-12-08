@@ -594,8 +594,10 @@ class QuranBatchAudioTests(unittest.TestCase):
             manifest_path.write_text(json.dumps({"schema_version": 1, "passages": []}), encoding="utf-8")
             history_path.write_text(json.dumps({"ayah_references": []}), encoding="utf-8")
 
-            with patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}), \\
-                 patch.object(module, "prepare_yasser_verse_files") as prepare_audio:
+            with (
+                patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
+                patch.object(module, "prepare_yasser_verse_files") as prepare_audio,
+            ):
                 report = module.prepare_batch(
                     batch_path, inventory_path, root / "out",
                     target_count=1, reciter="yasser", history_path=history_path,
