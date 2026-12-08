@@ -261,3 +261,39 @@ This index is an abridged English presentation of Ibn Kathir, not an absolute
 boundary ruling. Its grouping convention is evidence for this audit only.
 No Quran text, manifest, delivery/deferred ledger, production branch, Cron,
 or Telegram output was changed by this comparison.
+
+
+## Ibn Kathir index cross-check — next blocked batch (2026-12-08)
+
+A third read-only comparison was made against the same Quran Ponder Ibn
+Kathir index. The current delivery/deferred state remains 603 delivered ayah
+references and one deferred reference (18:19). The next untouched positions
+in surahs 22–31 are:
+
+| Surah | Next untouched ayah | Ibn Kathir index grouping |
+|---|---:|---:|
+| 22 Al-Hajj | 3 | 22:1–10 |
+| 23 Al-Mu'minun | 7 | 23:1–22 |
+| 24 An-Nur | 3 | 24:1–10 |
+| 25 Al-Furqan | 4 | 25:1–9 |
+| 26 Ash-Shu'ara | 5 | 26:1–9 |
+| 27 An-Naml | 4 | 27:1–14 |
+| 28 Al-Qasas | 4 | 28:1–13 |
+| 29 Al-'Ankabut | 4 | 29:1–13 |
+| 30 Ar-Rum | 4 | 30:1–10 |
+| 31 Luqman | 6 | 31:1–11 |
+
+For all ten surahs, the next untouched ayah lies inside an Ibn Kathir index
+passage whose start has already been delivered. Keep all ten positions
+blocked: do not create a new start at the next untouched ayah, skip to a later
+passage, or infer a substitute boundary. In particular, the previous delivery
+of 31:1–5 does not make 31:6 a new independent start under this source's
+31:1–11 grouping.
+
+This is an index-level source comparison, not an absolute boundary ruling or
+religious approval. No manifest entry was added or approved. No Quran text,
+delivery/deferred ledger, production branch, Cron, or Telegram output was
+changed by this research.
+
+Source: Quran Ponder, Tafsir Ibn Kathir index (556 grouped passages):
+https://quranponder.com/ponder/tafsir/ibn-kathir/
