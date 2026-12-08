@@ -100,7 +100,7 @@ jobs:
           assert report.get("selected_reciter") == "Yasser Al-Dosari"
           assert report.get("recitation") == "Hafs"
           assert report.get("replay_mode") == "yasser_short_surah_full_replay"
-          assert report.get("audio_prepared_count",0) > 0
+          assert report.get("audio_prepared_count",0) == 13
           assert report.get("rendering_allowed") is False
           assert report.get("telegram_delivery") is False
           assert report.get("auto_publish") is False
@@ -108,17 +108,20 @@ jobs:
               if item.get("status","").startswith("audio_prepared"):
                   assert item.get("passage_complete") is True, item.get("candidate_id")
                   assert item.get("selected_verses") == item.get("requested_verses"), item.get("candidate_id")
-          print(f"PASS: {report['audio_prepared_count']} complete Yasser audio passages validated; {len(report.get('items',[]))-report['audio_prepared_count']} deferred intact.")
+                  audio=Path(item["audio_file"])
+                  assert audio.is_file() and audio.stat().st_size > 0, item.get("candidate_id")
+          print(f"PASS: {report['audio_prepared_count']} complete Yasser audio passages are ready for listening review; no video rendering or delivery.")
           PY
-      - name: Upload validation report only
+      - name: Upload audio-only review package and validation report
         uses: actions/upload-artifact@v4
         with:
-          name: yasser-ayah-audio-validation-report
+          name: yasser-13-surah-audio-review
           path: |
+            output/yasser_replay_audio/**/*.mp3
             output/yasser_replay_audio_report.json
             output/yasser_short_surah_replay_batch.json
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
       - name: Remove temporary audio and catalogs
         if: always()
         run: rm -rf output
