@@ -18,6 +18,22 @@ from render_quran_review_previews import (render, SURAH_NAMES, fit_translation_l
 
 
 class ReviewPreviewRendererTests(unittest.TestCase):
+    def test_semantic_video_bitrate_budget_scales_with_duration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            audio = Path(tmp) / "passage.mp3"
+            audio.write_bytes(b"a" * (2 * 1024 * 1024))
+            short_rate = renderer.calculate_semantic_video_maxrate_kbps(60.0, [audio])
+            long_rate = renderer.calculate_semantic_video_maxrate_kbps(90.0, [audio])
+            self.assertLess(long_rate, short_rate)
+            self.assertLessEqual(short_rate, 6000)
+
+    def test_semantic_video_bitrate_budget_fails_closed_if_telegram_size_is_impossible(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            audio = Path(tmp) / "passage.mp3"
+            audio.write_bytes(b"a" * (2 * 1024 * 1024))
+            with self.assertRaisesRegex(RuntimeError, "refusing to split or truncate"):
+                renderer.calculate_semantic_video_maxrate_kbps(600.0, [audio])
+
     def test_photo_background_filter_has_continuous_zoom_and_pan(self):
         photo_filter = renderer.photo_motion_filter()
         self.assertIn("zoompan=", photo_filter)
