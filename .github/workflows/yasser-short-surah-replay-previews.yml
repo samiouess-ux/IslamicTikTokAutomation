@@ -112,7 +112,7 @@ jobs:
           report = json.loads(Path("output/yasser_replay_audio_report.json").read_text(encoding="utf-8"))
           if report.get("selected_reciter") != "Yasser Al-Dosari":
               raise SystemExit("The replay audio must use Yasser Al-Dosari.")
-          if report.get("replay_mode") != "yasser_short_surah_replay_v1":
+          if report.get("replay_mode") != "yasser_short_surah_full_replay":
               raise SystemExit("The dedicated replay mode marker is missing.")
           if report.get("audio_prepared_count") < 1:
               raise SystemExit("No complete replay audio candidate was prepared.")
