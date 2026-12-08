@@ -18,6 +18,22 @@ from render_quran_review_previews import (render, SURAH_NAMES, fit_translation_l
 
 
 class ReviewPreviewRendererTests(unittest.TestCase):
+    def test_semantic_video_bitrate_budget_scales_with_duration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            audio = Path(tmp) / "passage.mp3"
+            audio.write_bytes(b"a" * (2 * 1024 * 1024))
+            short_rate = renderer.calculate_semantic_video_maxrate_kbps(60.0, [audio])
+            long_rate = renderer.calculate_semantic_video_maxrate_kbps(90.0, [audio])
+            self.assertLess(long_rate, short_rate)
+            self.assertLessEqual(short_rate, 6000)
+
+    def test_semantic_video_bitrate_budget_fails_closed_if_telegram_size_is_impossible(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            audio = Path(tmp) / "passage.mp3"
+            audio.write_bytes(b"a" * (2 * 1024 * 1024))
+            with self.assertRaisesRegex(RuntimeError, "refusing to split or truncate"):
+                renderer.calculate_semantic_video_maxrate_kbps(600.0, [audio])
+
     def test_photo_background_filter_has_continuous_zoom_and_pan(self):
         photo_filter = renderer.photo_motion_filter()
         self.assertIn("zoompan=", photo_filter)
@@ -479,6 +495,57 @@ class ReviewPreviewRendererTests(unittest.TestCase):
         {"id": "pexels-sunset-sky-35477402", "direct_video_url": "https://videos.pexels.com/video-files/test-3.mp4", "duration_seconds": 25.0, "background_type": "moving_video", "tags": ["sunset"]},
     ])
     @patch("render_quran_review_previews.load_approved_photo_backgrounds", return_value=[])
+    def test_unfittable_yasser_passage_is_deferred_and_next_candidate_is_rendered(
+        self, _photos, _moving_backgrounds, _audio_duration, _font, run, make_intro_frame, make_frame, _probe, _check_output, _download
+    ):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch, report = self.fixtures(root)
+            batch_data = json.loads(batch.read_text(encoding="utf-8"))
+            report_data = json.loads(report.read_text(encoding="utf-8"))
+            for item in report_data["items"]:
+                item.update({
+                    "selected_reciter": "Yasser Al-Dosari",
+                    "semantic_boundary_id": "reviewed-test-boundary",
+                    "semantic_boundary_manifest_version": 1,
+                })
+            report.write_text(json.dumps(report_data), encoding="utf-8")
+            with patch(
+                "render_quran_review_previews.calculate_semantic_video_maxrate_kbps",
+                side_effect=[
+                    RuntimeError("Full semantic passage cannot fit Telegram's 50 MiB upload limit; refusing to split or truncate it."),
+                    1200,
+                ],
+            ):
+                result = render(
+                    batch, report, root / "out", minimum_previews=1,
+                    visual_history_path=root / "empty_visual_history.json",
+                )
+            self.assertEqual(result["preview_count"], 1)
+            self.assertEqual(len(result["deferred_candidates"]), 1)
+            deferred = result["deferred_candidates"][0]
+            self.assertEqual(deferred["status"], "deferred_yasser_telegram_size_limit")
+            self.assertEqual(deferred["verses"], [81, 82, 83])
+            self.assertEqual(result["items"][0]["surah_number"], 88)
+            self.assertEqual(result["items"][0]["verses"], [21, 22, 23])
+
+    @patch("render_quran_review_previews.download_background", side_effect=lambda url, dest: dest.write_bytes(b"x" * 100001))
+    @patch("render_quran_review_previews.subprocess.check_output", return_value='{"format":{"duration":"25.0"},"streams":[{"codec_name":"h264"}]}')
+    @patch("render_quran_review_previews.probe", return_value={
+        "duration_seconds": 28.0, "width": 1080, "height": 1920,
+        "video_codec": "h264", "audio_codec": "mp3",
+    })
+    @patch("render_quran_review_previews.make_frame")
+    @patch("render_quran_review_previews.make_intro_frame")
+    @patch("render_quran_review_previews.subprocess.run")
+    @patch("render_quran_review_previews.font_file", return_value="/tmp/font.ttf")
+    @patch("render_quran_review_previews.audio_duration_seconds", return_value=25.0)
+    @patch("render_quran_review_previews.load_approved_backgrounds", return_value=[
+        {"id": "pexels-mountain-bridge-5903759", "direct_video_url": "https://videos.pexels.com/video-files/test-1.mp4", "duration_seconds": 25.0, "background_type": "moving_video", "tags": ["mountain"]},
+        {"id": "pexels-river-forest-test", "direct_video_url": "https://videos.pexels.com/video-files/test-2.mp4", "duration_seconds": 25.0, "background_type": "moving_video", "tags": ["river"]},
+        {"id": "pexels-sunset-sky-35477402", "direct_video_url": "https://videos.pexels.com/video-files/test-3.mp4", "duration_seconds": 25.0, "background_type": "moving_video", "tags": ["sunset"]},
+    ])
+    @patch("render_quran_review_previews.load_approved_photo_backgrounds", return_value=[])
     def test_renders_multiple_complete_distinct_review_previews(
         self, _photos, _moving_backgrounds, _audio_duration, _font, run, make_intro_frame, make_frame, _probe, _check_output, _download
     ):
@@ -647,6 +714,20 @@ class ReviewPreviewRendererTests(unittest.TestCase):
             path.write_bytes(b"video")
             with self.assertRaisesRegex(RuntimeError, "exceeds the absolute 60-second maximum"):
                 probe(path)
+
+    @patch("render_quran_review_previews.subprocess.check_output", return_value=json.dumps({
+        "format": {"duration": "72.5"},
+        "streams": [
+            {"codec_name": "h264", "width": 1080, "height": 1920},
+            {"codec_name": "mp3"}
+        ],
+    }))
+    def test_probe_accepts_long_video_only_with_reviewed_semantic_passage_flag(self, _check):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "preview.mp4"
+            path.write_bytes(b"video")
+            info = probe(path, allow_long_semantic_passage=True)
+            self.assertEqual(info["duration_seconds"], 72.5)
 
     @patch("render_quran_review_previews.subprocess.check_output", return_value=json.dumps({
         "format": {"duration": "46.733"},

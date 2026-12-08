@@ -184,13 +184,33 @@ class QuranBatchAudioTests(unittest.TestCase):
                 "auto_publish": False,
                 "passages": [
                     {"candidate_id": "bad-timestamps", "surah_number": 60, "verses": [{"ayah": 13}, {"ayah": 14}]},
-                    {"candidate_id": "valid-next", "surah_number": 61, "verses": [{"ayah": 1}, {"ayah": 2}]},
+                    {"candidate_id": "valid-next", "surah_number": 68, "verses": [{"ayah": 8}, {"ayah": 9}]},
                 ],
             }
             inventory = {"mapped_verse_count": 6236, "verses": {}}
             batch_path, inventory_path = root / "batch.json", root / "inventory.json"
+            manifest_path = root / "semantic-boundaries.json"
             batch_path.write_text(json.dumps(batch), encoding="utf-8")
             inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            manifest_path.write_text(json.dumps({
+                "schema_version": 1,
+                "passages": [
+                    {
+                        "boundary_id": "surah-60-13-14",
+                        "surah_number": 60, "start_ayah": 13, "end_ayah": 14,
+                        "status": "approved", "rationale": "Test fixture only.",
+                        "sources": ["test-source"], "reviewer": "test-reviewer",
+                        "review_date": "2026-12-08",
+                    },
+                    {
+                        "boundary_id": "surah-68-8-9",
+                        "surah_number": 68, "start_ayah": 8, "end_ayah": 9,
+                        "status": "approved", "rationale": "Test fixture only.",
+                        "sources": ["test-source"], "reviewer": "test-reviewer",
+                        "review_date": "2026-12-08",
+                    },
+                ],
+            }), encoding="utf-8")
             good_audio = root / "valid.mp3"
             good_audio.write_bytes(b"complete-audio")
             def fake_run(command, **kwargs):
@@ -203,22 +223,23 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
                 patch.object(module, "prepare_yasser_verse_files", side_effect=[
                     module.YasserTimestampValidationError("ayah interval exceeds chapter duration"),
-                    ({1: 5.0, 2: 5.0}, {"1": 5.0, "2": 5.0},
-                     {"1": str(good_audio), "2": str(good_audio)}, {}, {}),
+                    ({8: 5.0, 9: 5.0}, {"8": 5.0, "9": 5.0},
+                     {"8": str(good_audio), "9": str(good_audio)}, {}, {}),
                 ]),
                 patch.object(module, "probe", return_value=10.0),
                 patch.object(module, "create_yasser_inter_verse_silence", side_effect=fake_silence),
                 patch.object(module.subprocess, "run", side_effect=fake_run),
             ):
                 report = module.prepare_batch(
-                    batch_path, inventory_path, root / "out", target_count=1, reciter="yasser"
+                    batch_path, inventory_path, root / "out", target_count=1, reciter="yasser",
+                    passage_manifest_path=manifest_path,
                 )
             self.assertEqual(report["audio_prepared_count"], 1)
             self.assertEqual(report["items"][0]["status"], "deferred_yasser_invalid_provider_timestamps")
             self.assertEqual(report["items"][0]["selected_verses"], [])
             self.assertEqual(report["items"][0]["remaining_verses"], [13, 14])
             self.assertEqual(report["items"][1]["source_candidate_id"], "valid-next")
-            self.assertEqual(report["items"][1]["selected_verses"], [1, 2])
+            self.assertEqual(report["items"][1]["selected_verses"], [8, 9])
             self.assertEqual(report["items"][1]["inter_verse_silence_seconds"], 0.25)
             concat_list = Path(report["items"][1]["audio_file"]).parent / "concat.txt"
             concat_entries = concat_list.read_text(encoding="utf-8").splitlines()
@@ -570,6 +591,49 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertEqual(check.returncode, 0)
             self.assertNotIn("silence_start: 0", check.stderr)
             self.assertNotIn("silence_end:", check.stderr)
+
+    def test_yasser_without_reviewed_semantic_boundary_is_deferred_before_audio_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = {
+                "batch_status": "review_candidates_only",
+                "rendering_allowed": False,
+                "auto_publish": False,
+                "passages": [{
+                    "candidate_id": "yasser-candidate",
+                    "surah_number": 89,
+                    "verses": [{"ayah": 31}, {"ayah": 32}],
+                }],
+            }
+            inventory = {"mapped_verse_count": 6236, "verses": {}}
+            batch_path = root / "batch.json"
+            inventory_path = root / "inventory.json"
+            manifest_path = root / "manifest.json"
+            history_path = root / "history.json"
+            batch_path.write_text(json.dumps(batch), encoding="utf-8")
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            manifest_path.write_text(json.dumps({"schema_version": 1, "passages": []}), encoding="utf-8")
+            history_path.write_text(json.dumps({"ayah_references": []}), encoding="utf-8")
+
+            with (
+                patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
+                patch.object(module, "prepare_yasser_verse_files") as prepare_audio,
+            ):
+                report = module.prepare_batch(
+                    batch_path, inventory_path, root / "out",
+                    target_count=1, reciter="yasser", history_path=history_path,
+                    passage_manifest_path=manifest_path,
+                )
+
+            self.assertEqual(report["audio_prepared_count"], 0)
+            self.assertEqual(
+                report["items"][0]["status"],
+                "deferred_yasser_semantic_boundary_pending_review",
+            )
+            self.assertEqual(report["items"][0]["selected_verses"], [])
+            self.assertFalse(report["rendering_allowed"])
+            prepare_audio.assert_not_called()
+
 
     def test_rejects_non_review_only_batch(self):
         with tempfile.TemporaryDirectory() as tmp:

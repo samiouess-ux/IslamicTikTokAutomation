@@ -769,7 +769,7 @@ def make_intro_frame(surah_number: int, start_ayah: int, end_ayah: int,
     image.save(out)
     return "open_gold_brackets"
 
-def probe(path: Path) -> dict:
+def probe(path: Path, *, allow_long_semantic_passage: bool = False) -> dict:
     raw = subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries",
         "format=duration:stream=codec_name,width,height", "-of", "json", str(path)
@@ -784,7 +784,7 @@ def probe(path: Path) -> dict:
         raise RuntimeError(f"Original MP3 audio stream was not preserved: {path}")
     if duration <= 0:
         raise RuntimeError(f"Preview has invalid duration: {duration}")
-    if duration > 60.0:
+    if duration > 60.0 and not allow_long_semantic_passage:
         raise RuntimeError(f"Preview exceeds the absolute 60-second maximum: {duration:.3f}s")
     return {"duration_seconds": round(duration, 3), "width": 1080, "height": 1920,
             "video_codec": video["codec_name"], "audio_codec": audio["codec_name"]}
@@ -879,6 +879,32 @@ def photo_motion_filter() -> str:
         "d=1:s=2160x3840:fps=30,"
         "scale=1080:1920:flags=lanczos,setsar=1[bg];"
     )
+
+
+TELEGRAM_MAX_VIDEO_BYTES = 50 * 1024 * 1024
+SEMANTIC_VIDEO_TARGET_BYTES = 46 * 1024 * 1024
+SEMANTIC_VIDEO_MIN_BITRATE_KBPS = 900
+
+
+def calculate_semantic_video_maxrate_kbps(
+    duration_seconds: float,
+    audio_paths: list[Path],
+    target_bytes: int = SEMANTIC_VIDEO_TARGET_BYTES,
+) -> int:
+    """Budget Yasser semantic video bitrate to keep the full MP4 Telegram-sendable."""
+    if not math.isfinite(duration_seconds) or duration_seconds <= 0:
+        raise ValueError("Semantic video duration must be finite and positive.")
+    audio_bytes = sum(path.stat().st_size for path in audio_paths)
+    video_budget = target_bytes - audio_bytes - 1024 * 1024
+    if video_budget <= 0:
+        raise RuntimeError("Full semantic-passage audio alone leaves no safe Telegram video-size budget.")
+    bitrate_kbps = int(video_budget * 8 / duration_seconds / 1000)
+    if bitrate_kbps < SEMANTIC_VIDEO_MIN_BITRATE_KBPS:
+        raise RuntimeError(
+            "Full semantic passage cannot fit Telegram's 50 MiB upload limit "
+            "at the minimum safe 1080x1920 video bitrate; refusing to split or truncate it."
+        )
+    return min(6000, bitrate_kbps)
 
 
 def audio_duration_seconds(path: Path) -> float:
@@ -1390,8 +1416,8 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         raise ValueError("Only review-only batch inputs are accepted.")
     if report.get("telegram_delivery") is not False or report.get("auto_publish") is not False:
         raise ValueError("Delivery and publishing must remain disabled.")
-    # Validate all selected ayahs before rendering. The audio preparer prefers 45s
-    # but packs the full contiguous sequence while it remains within the 60s hard cap.
+    # Validate all selected ayahs before rendering. Maher retains the existing
+    # duration-partition path; Yasser requires the entire reviewed semantic range.
     candidates = {x["candidate_id"]: x for x in batch.get("passages", [])}
     report_items = report.get("items", [])
     for item in report_items:
@@ -1402,8 +1428,21 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         if not candidate:
             raise ValueError("Audio part references a missing source candidate.")
         requested = item.get("requested_verses")
+        semantic_boundary_id = item.get("semantic_boundary_id")
+        semantic_version = item.get("semantic_boundary_manifest_version")
+        has_reviewed_semantic_boundary = (
+            isinstance(semantic_boundary_id, str) and bool(semantic_boundary_id.strip())
+            and semantic_version == 1
+            and item.get("selected_reciter") == "Yasser Al-Dosari"
+        )
         candidate_numbers = [int(v["ayah"]) for v in candidate["verses"]]
-        if not isinstance(requested, list) or [int(n) for n in requested] != candidate_numbers:
+        if not isinstance(requested, list) or not requested:
+            raise ValueError("Audio requested ayahs are missing.")
+        requested_numbers = [int(n) for n in requested]
+        if has_reviewed_semantic_boundary:
+            if requested_numbers != candidate_numbers[:len(requested_numbers)]:
+                raise ValueError("Reviewed Yasser passage must be the opening contiguous range of the source candidate.")
+        elif requested_numbers != candidate_numbers:
             raise ValueError("Audio requested ayahs do not match the source candidate.")
         selected = item.get("selected_verses")
         start = candidate_numbers.index(int(selected[0])) if isinstance(selected, list) and selected and int(selected[0]) in candidate_numbers else -1
@@ -1411,10 +1450,17 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             raise ValueError("Audio-selected ayahs do not match a contiguous requested slice.")
         if start != 0:
             raise ValueError("Preview must select the opening contiguous prefix of the requested ayahs.")
+        if has_reviewed_semantic_boundary and [int(n) for n in selected] != requested_numbers:
+            raise ValueError("A reviewed Yasser semantic passage must be rendered in full; partial passage preview is forbidden.")
+        if item.get("selected_reciter") == "Yasser Al-Dosari" and not has_reviewed_semantic_boundary:
+            raise ValueError("Yasser preview requires an approved semantic boundary ID and manifest version.")
         audio_duration = item.get("duration_seconds")
         allowed_seconds = 60.0
-        if not isinstance(audio_duration, (int, float)) or audio_duration <= 0 or audio_duration > allowed_seconds:
-            raise ValueError(f"Prepared audio exceeds the {allowed_seconds:g}-second duration policy for its selected ayah count.")
+        if (not isinstance(audio_duration, (int, float)) or audio_duration <= 0
+                or (audio_duration > allowed_seconds and not has_reviewed_semantic_boundary)):
+            raise ValueError(
+                f"Prepared audio exceeds the {allowed_seconds:g}-second limit without a reviewed Yasser semantic boundary."
+            )
     output_dir.mkdir(parents=True, exist_ok=True)
     font_path = font_file()
     moving_backgrounds = load_approved_backgrounds()
@@ -1432,6 +1478,7 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             approved_backgrounds.append(photo_backgrounds[index])
     prepared_backgrounds = {}
     previews = []
+    deferred_candidates = []
     for item in report_items:
         if not item.get("status", "").startswith("audio_prepared"):
             continue
@@ -1460,6 +1507,41 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         audio_files = []
         used_background_ids = set()
         used_background_categories = set()
+        reviewed_yasser_semantic = (
+            item.get("selected_reciter") == "Yasser Al-Dosari"
+            and isinstance(item.get("semantic_boundary_id"), str)
+            and bool(item.get("semantic_boundary_id", "").strip())
+            and item.get("semantic_boundary_manifest_version") == 1
+            and numbers == item.get("requested_verses")
+        )
+        video_maxrate = "6M"
+        video_bufsize = "12M"
+        if reviewed_yasser_semantic:
+            semantic_audio_paths = [
+                Path(item["processed_audio_files"][str(int(number))])
+                for number in numbers
+            ]
+            try:
+                video_maxrate_kbps = calculate_semantic_video_maxrate_kbps(
+                    float(item["duration_seconds"]), semantic_audio_paths
+                )
+            except RuntimeError as exc:
+                # The complete ayah range is retained in the deferred record.
+                # Never shorten a reviewed semantic passage to meet Telegram's limit.
+                deferred_candidates.append({
+                    "candidate_id": part_id,
+                    "surah_number": int(candidate["surah_number"]),
+                    "verses": [int(number) for number in numbers],
+                    "selected_reciter": "Yasser Al-Dosari",
+                    "status": "deferred_yasser_telegram_size_limit",
+                    "reason": str(exc),
+                    "semantic_boundary_id": item.get("semantic_boundary_id"),
+                    "semantic_boundary_manifest_version": item.get("semantic_boundary_manifest_version"),
+                })
+                print(f"Deferred complete Yasser passage {part_id}: {exc}")
+                continue
+            video_maxrate = f"{video_maxrate_kbps}k"
+            video_bufsize = f"{video_maxrate_kbps * 2}k"
         for index, verse in enumerate(verses):
             processed_audio = item.get("processed_audio_files", {}).get(str(int(verse["ayah"])))
             audio = (Path(processed_audio) if processed_audio else
@@ -1611,7 +1693,9 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             command.extend([
                 "-filter_complex", filter_complex,
                 "-map", f"[{current}]", "-map", "1:a:0",
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-maxrate", "6M", "-bufsize", "12M",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                "-maxrate", video_maxrate,
+                "-bufsize", video_bufsize,
                 "-pix_fmt", "yuv420p", "-c:a", "copy", "-shortest",
                 "-movflags", "+faststart", str(segment)
             ])
@@ -1621,12 +1705,38 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         concat = work / "segments.txt"
         output = output_dir / f"{part_id}_REVIEW_ONLY.mp4"
         transition_info = assemble_review_segments(segments, audio_files, concat, output, work)
-        info = probe(output)
-        # The audio preparer may pass the 45s target when further contiguous whole
-        # ayahs fit; rendered complete-ayah parts must never exceed 60s.
+        allow_long_semantic_passage = (
+            item.get("selected_reciter") == "Yasser Al-Dosari"
+            and isinstance(item.get("semantic_boundary_id"), str)
+            and bool(item.get("semantic_boundary_id", "").strip())
+            and item.get("semantic_boundary_manifest_version") == 1
+            and numbers == item.get("requested_verses")
+        )
+        info = probe(output, allow_long_semantic_passage=allow_long_semantic_passage)
+        if output.is_file() and output.stat().st_size > TELEGRAM_MAX_VIDEO_BYTES:
+            actual_size = output.stat().st_size
+            output.unlink()
+            deferred_candidates.append({
+                "candidate_id": part_id,
+                "surah_number": int(candidate["surah_number"]),
+                "verses": [int(number) for number in numbers],
+                "selected_reciter": item.get("selected_reciter", ""),
+                "status": "deferred_yasser_telegram_size_limit",
+                "reason": (
+                    f"Complete preview was {actual_size} bytes, above Telegram's "
+                    "50 MiB limit; the full passage was discarded, never truncated."
+                ),
+                "semantic_boundary_id": item.get("semantic_boundary_id"),
+                "semantic_boundary_manifest_version": item.get("semantic_boundary_manifest_version"),
+            })
+            print(f"Deferred complete passage {part_id}: rendered MP4 exceeds Telegram's 50 MiB limit.")
+            continue
         preview_limit = 60.0
-        if info["duration_seconds"] > preview_limit:
-            raise RuntimeError(f"Rendered preview exceeds the {preview_limit:g}-second duration policy for its selected ayah count: {info['duration_seconds']:.3f}s")
+        if info["duration_seconds"] > preview_limit and not allow_long_semantic_passage:
+            raise RuntimeError(
+                f"Rendered preview exceeds the {preview_limit:g}-second limit without a reviewed Yasser semantic boundary: "
+                f"{info['duration_seconds']:.3f}s"
+            )
         previews.append({
             "candidate_id": part_id,
             "source_candidate_id": source_candidate_id,
@@ -1646,15 +1756,21 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             "audio_approved": False,
             "rendering_approved": False,
             "text_audio_synchronization": synchronization_method,
+            "selected_reciter": item.get("selected_reciter", ""),
+            "semantic_boundary_id": item.get("semantic_boundary_id"),
+            "semantic_boundary_manifest_version": item.get("semantic_boundary_manifest_version"),
             "telegram_delivery": False,
             "auto_publish": False,
         })
-    if len(previews) < minimum_previews:
-        raise RuntimeError(f"At least {minimum_previews} review previews are required.")
+        # One Telegram review video is sent per scheduled slot. Continue past
+        # whole passages that cannot fit, but stop as soon as one full preview fits.
+        if len(previews) >= minimum_previews:
+            break
     result = {
-        "status": "review_only_previews_rendered",
+        "status": "review_only_previews_rendered" if previews else "no_review_preview_fit_telegram_limit",
         "preview_count": len(previews),
         "items": previews,
+        "deferred_candidates": deferred_candidates,
         "production_approved": False,
         "telegram_delivery": False,
         "auto_publish": False,
@@ -1680,6 +1796,14 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         "note": "The full approved photo-and-video catalog is rotated in catalog order with persistent recent-use avoidance. Ayah scenes cut exactly at audio boundaries without crossfading text; original MP3 recitation is stream-copied. The opening surah title and ayah-range layer has a transparent background and fades out over the first 0.8 seconds beginning at 0.4 seconds, so the first complete ayah and its translation remain visible from t=0 underneath it. The approved ornament, Amiri Bold title, background, and original recitation are unchanged; the video remains review-only.",
     }
     (output_dir / "preview_report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+    # Persist the report even when every complete semantic passage is too large.
+    # The scheduled workflow can then record all such ayahs in its durable ledger
+    # before failing closed without sending a video.
+    if len(previews) < minimum_previews:
+        raise RuntimeError(
+            f"At least {minimum_previews} review previews are required; "
+            f"{len(deferred_candidates)} complete semantic passage(s) were deferred."
+        )
     return result
 
 

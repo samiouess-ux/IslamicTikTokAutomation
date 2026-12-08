@@ -133,8 +133,9 @@ def build_review_batch(
             for key in corpus
             if int(key.split(":")[0]) == surah
         )
-        # Production mode supplies the entire remaining contiguous suffix;
-        # audio preparation chooses the longest contiguous whole-ayah prefix up to 45 seconds.
+        # Production mode supplies the entire remaining contiguous suffix.
+        # Yasser audio preparation later selects a complete human-reviewed
+        # semantic range; Maher retains the existing duration-based partition.
         # The optional fixed-size argument is retained only for legacy unit tests.
         window_size = verses_per_passage
         if window_size is None:

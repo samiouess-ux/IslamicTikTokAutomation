@@ -32,15 +32,29 @@ def build_draft_manifests(batch: dict[str, Any], report: dict[str, Any], output_
         requested = audio_item.get("requested_verses")
         expected = audio_item.get("selected_verses")
         candidate_numbers = [int(v["ayah"]) for v in candidate["verses"]]
-        if not isinstance(requested, list) or [int(n) for n in requested] != candidate_numbers:
+        semantic_boundary_id = audio_item.get("semantic_boundary_id")
+        reviewed_semantic_passage = (
+            audio_item.get("selected_reciter") == "Yasser Al-Dosari"
+            and isinstance(semantic_boundary_id, str) and bool(semantic_boundary_id.strip())
+            and audio_item.get("semantic_boundary_manifest_version") == 1
+        )
+        if not isinstance(requested, list) or not requested:
+            raise ValueError("Prepared audio request must match a non-empty source candidate range.")
+        requested_numbers = [int(n) for n in requested]
+        if reviewed_semantic_passage:
+            if requested_numbers != candidate_numbers[:len(requested_numbers)]:
+                raise ValueError("Reviewed Yasser semantic passage must be a contiguous prefix of the source candidate.")
+        elif requested_numbers != candidate_numbers:
             raise ValueError("Prepared audio request must match every source candidate ayah in order.")
         if not isinstance(expected, list) or not expected:
             raise ValueError("Prepared audio must select a non-empty contiguous ayah range.")
-        start = requested.index(int(expected[0])) if int(expected[0]) in requested else -1
-        if start < 0 or [int(n) for n in expected] != [int(n) for n in requested[start:start + len(expected)]]:
+        start = requested_numbers.index(int(expected[0])) if int(expected[0]) in requested_numbers else -1
+        if start < 0 or [int(n) for n in expected] != requested_numbers[start:start + len(expected)]:
             raise ValueError("Prepared audio must select a contiguous slice of the requested ayahs.")
         if expected != list(range(int(expected[0]), int(expected[0]) + len(expected))):
             raise ValueError("Prepared audio ayahs must be a contiguous ordered passage.")
+        if reviewed_semantic_passage and [int(n) for n in expected] != requested_numbers:
+            raise ValueError("A reviewed Yasser semantic passage must be included in full, without a partial prefix.")
         if not audio_item.get("audio_file"):
             raise ValueError("Prepared audio file path is missing.")
         selected_source = [candidate_by_number[int(n)] for n in expected]

@@ -12,6 +12,8 @@ EMPTY = {"schema_version": 1, "ayah_references": [], "deliveries": []}
 def record_delivery(
     history: dict, passage: dict, selected_verses: list[int],
     selected_reciter: str | None = None,
+    semantic_boundary_id: str | None = None,
+    semantic_boundary_manifest_version: int | None = None,
 ) -> dict:
     if (
         history.get("schema_version") != 1
@@ -45,12 +47,19 @@ def record_delivery(
         raise ValueError("Refusing to record a passage containing previously delivered ayahs.")
 
     history["ayah_references"].extend(refs)
+    if semantic_boundary_id is not None:
+        if not isinstance(semantic_boundary_id, str) or not semantic_boundary_id.strip():
+            raise ValueError("Semantic boundary ID must be a non-empty string.")
+        if semantic_boundary_manifest_version != 1:
+            raise ValueError("Unsupported semantic boundary manifest version.")
     history["deliveries"].append({
         "candidate_id": passage.get("candidate_id"),
         "surah_number": passage.get("surah_number"),
         "selected_verses": selected_verses,
         "ayah_references": refs,
         "selected_reciter": selected_reciter or "Maher Al-Muaiqly",
+        "semantic_boundary_id": semantic_boundary_id,
+        "semantic_boundary_manifest_version": semantic_boundary_manifest_version,
         "delivered_at_utc": datetime.now(timezone.utc).isoformat(),
     })
     return history
@@ -83,6 +92,8 @@ def main() -> None:
     record_delivery(
         history, matches[0], selected,
         selected_reciter=audio_item.get("selected_reciter", "Maher Al-Muaiqly"),
+        semantic_boundary_id=audio_item.get("semantic_boundary_id"),
+        semantic_boundary_manifest_version=audio_item.get("semantic_boundary_manifest_version"),
     )
     save_history(history, args.history)
     print(f"Recorded {len(selected)} actually delivered ayahs in persistent history.")

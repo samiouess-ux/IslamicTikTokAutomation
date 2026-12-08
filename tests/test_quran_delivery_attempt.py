@@ -70,6 +70,37 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
         self.assertTrue(self.pending.exists())
         self.assertEqual(json.loads(self.history.read_text())["ayah_references"], [])
 
+    def test_reviewed_yasser_semantic_passage_can_exceed_60_seconds_in_full(self):
+        audio = json.loads(self.audio.read_text(encoding="utf-8"))
+        audio["items"][0].update({
+            "selected_reciter": "Yasser Al-Dosari",
+            "selected_verses": [1, 2, 3],
+            "requested_verses": [1, 2, 3],
+            "duration_seconds": 82.5,
+            "semantic_boundary_id": "reviewed-test-passage",
+            "semantic_boundary_manifest_version": 1,
+        })
+        self.audio.write_text(json.dumps(audio), encoding="utf-8")
+        batch = json.loads(self.batch.read_text(encoding="utf-8"))
+        batch["passages"][0]["verses"].append({"ayah": 4, "reference": "11:4"})
+        self.batch.write_text(json.dumps(batch), encoding="utf-8")
+        preview = json.loads(self.preview.read_text(encoding="utf-8"))
+        preview["items"][0].update({
+            "selected_reciter": "Yasser Al-Dosari",
+            "verses": [1, 2, 3],
+            "duration_seconds": 82.5,
+            "semantic_boundary_id": "reviewed-test-passage",
+            "semantic_boundary_manifest_version": 1,
+        })
+        self.preview.write_text(json.dumps(preview), encoding="utf-8")
+
+        pending = self.reserve()
+        self.assertEqual(pending["selected_verses"], [1, 2, 3])
+        self.assertEqual(pending["semantic_boundary_id"], "reviewed-test-passage")
+        self.assertIsNone(delivery_duration_limit_seconds(
+            [1, 2, 3], reviewed_semantic_passage=True
+        ))
+
     def test_reservation_accepts_multi_ayah_preview_up_to_60_seconds(self):
         audio = json.loads(self.audio.read_text(encoding="utf-8"))
         audio["items"][0]["duration_seconds"] = 55.129
