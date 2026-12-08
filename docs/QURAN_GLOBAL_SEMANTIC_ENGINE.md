@@ -628,3 +628,67 @@ Cron, or Telegram output was changed by this final research batch.
 Source: Quran Ponder, Tafsir Ibn Kathir index, entries 112:1–4,
 113:1–5, and 114:1–6:
 https://quranponder.com/ponder/tafsir/ibn-kathir/
+
+
+## Consolidated 114-surah research report (2026-12-08)
+
+### Scope and ledger snapshot
+
+All 114 surahs were compared read-only with the Quran Ponder abridged Ibn Kathir passage index and the review-branch delivery/deferred ledgers. At the time of the checks, the delivery history contained 603 delivered ayah references and the deferred ledger contained one protected reference: 18:19. The external thematic-segment comparison used the same ledger snapshot. These counts are a dated research snapshot, not live production state.
+
+The Quran Ponder index describes itself as an abridged English presentation of Tafsir Ibn Kathir, sourced via the Quranic Universal Library, and lists 556 grouped passages. It is one documented source convention, not a universally binding recitation-boundary standard.
+
+### Full-corpus result by source convention
+
+**Quran Ponder / Ibn Kathir index comparison (114 surahs):**
+
+| Classification | Surahs | Meaning |
+|---|---:|---|
+| Fully delivered | 15 | No untouched ayah remains; do not resend |
+| Next ayah inside an earlier-starting indexed passage | 93 | Block; do not invent a new start or skip ahead |
+| Exact-start research lead | 4 | 18:32–44, 33:1–8, 60:1–6, 94:1–8; pending review |
+| Next untouched ayah falls in an index coverage gap | 2 | 78:9 and 87:8; remain blocked |
+| **Total** | **114** | |
+
+The four exact-start leads are not four approvals. The index agrees with the start and end for 18:32–44, 33:1–8, and 94:1–8. For Al-Mumtahanah, it supports a passage beginning at 60:1 but groups it through 60:6; it does not validate the proposed split at 60:3. Keep all of these as research leads pending qualified human review.
+
+The index has three known uncovered ranges: 43:16–25, 78:6–16, and 87:6–13. In this ledger snapshot, the next untouched ayah falls in the latter two gaps (78:9 and 87:8). The 43:16–25 gap remains a source completeness issue even though the current next untouched ayah 43:8 is already blocked inside the earlier indexed passage 43:1–15.
+
+**Independent external thematic-segment map comparison (114 surahs):**
+
+| Classification | Surahs | Meaning |
+|---|---:|---|
+| Fully delivered | 15 | No untouched ayah remains |
+| Next ayah inside an earlier-starting external segment | 90 | Block |
+| External segment begins exactly at next untouched ayah | 9 | Research leads only |
+| **Total** | **114** | |
+
+The nine external-map leads are 12:4, 18:32, 33:1, 60:1, 68:8, 83:7, 84:7, 93:9, and 94:1. This map has no reported numerical coverage gaps, but its segment file has insufficient boundary-level scholarly provenance and no clear reuse license. It is not eligible as a canonical source and must not be copied into the project or used to approve a boundary.
+
+### Cross-source comparison of exact-start leads
+
+- 18:32–44: start and end agree between the external map and Ibn Kathir index.
+- 33:1–8: start and end agree.
+- 94:1–8: start and end agree.
+- 60:1: both sources support the start, but Ibn Kathir groups 60:1–6; the proposed 60:1–3 / 60:4–6 split remains unresolved.
+- 12:4, 68:8, 83:7, 84:7, and 93:9: the Ibn Kathir index places each next untouched ayah inside a passage that began earlier, so it does not independently confirm these starts.
+
+No majority vote or automatic source precedence is permitted. Keep exact ranges from each source separately and record disagreements.
+
+### Current manifest and implementation status
+
+The Yasser manifest still contains nine entries, all pending_review: Ash-Sharh 94:1–8; Al-Mumtahanah 60:1–3, 4–6, 7–9, 10–11, 12, and 13; Al-Bayyinah 98:5–8; and Ya-Sin 36:8–12. None is approved or production eligible. Ledger compatibility does not establish religious correctness. In particular, the Ibn Kathir index does not confirm the proposed 60:1–3 split; it groups 98:5 within 98:1–8 and 36:8 within 36:1–12.
+
+PR #24 remains open and draft on feat/yasser-semantic-passage-boundaries, based on feature/telegram-review-notifications. It is not merged. Its Yasser-only implementation and audit work have not been proven by a scheduled end-to-end Telegram delivery. No production integration is authorized by this report.
+
+### Protected invariants and next gates
+
+- Never alter, omit, reorder, duplicate, or truncate Quran ayat to fit a target duration. Preserve complete semantic passages.
+- Keep 18:19 deferred; do not delete it, mark it delivered, or jump over it. Any reconsideration needs a separate explicit ledger decision.
+- Do not fill the source gaps 43:16–25, 78:6–16, or 87:6–13 by guessing.
+- Compare the 93 Ibn Kathir blocked cases against additional independently citable and legally usable scholarly sources; preserve each source's exact segmentation convention.
+- Obtain qualified human review for every proposed passage, including Arabic context, Saheeh International alignment, tafsir context, and recorded reviewer/date/source provenance.
+- Populate and validate a complete pinned source corpus before claiming whole-Quran coverage. Then run full tests and a separate test-only end-to-end workflow verification.
+- Keep Maher, the production branch, Cron, secrets, Telegram delivery, and TikTok publishing untouched until a separate explicit approval.
+
+**Final conclusion:** the 114-surah research comparison is complete, but the semantic passage corpus is not. The current evidence identifies blocked positions, source gaps, and a small number of candidate starts; it does not provide a complete, legally cleared, human-approved map for production. No candidate was approved and no Quran text, manifest, delivery/deferred ledger, production branch, Cron, or Telegram output was changed while preparing this consolidated report.
