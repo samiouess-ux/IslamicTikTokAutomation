@@ -55,7 +55,7 @@ YASSER_INTER_VERSE_GAP_SECONDS = 0.25
 
 
 def create_yasser_inter_verse_silence(reference_audio: Path, output: Path,
-                                       duration_seconds: float) -> None:
+                                       duration_seconds: float) -> float:
     """Create an MP3 silence segment matching the source stream for safe concat-copy."""
     raw = subprocess.check_output([
         "ffprobe", "-v", "error", "-select_streams", "a:0",
@@ -79,6 +79,7 @@ def create_yasser_inter_verse_silence(reference_audio: Path, output: Path,
         "-t", f"{duration_seconds:.3f}", "-c:a", "libmp3lame", "-q:a", "2",
         str(output),
     ], check=True)
+    return probe(output)
 
 
 
@@ -768,6 +769,15 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 })
                 continue
 
+            inter_verse_gap_seconds = 0.0
+            silence_path = None
+            if reciter == "yasser":
+                silence_path = candidate_dir / "yasser_inter_verse_silence.mp3"
+                first_audio = Path(processed_audio_files[str(requested_verses[0])])
+                inter_verse_gap_seconds = create_yasser_inter_verse_silence(
+                    first_audio, silence_path, YASSER_INTER_VERSE_GAP_SECONDS
+                )
+
             # Yasser preparation returns only the contiguous prefix that
             # passed its timestamp pre-screen and actual decoded-duration cap.
             # Feed that prefix to the existing shared partitioner; Maher's
@@ -781,7 +791,7 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 # Reserve the inter-ayah pause in the duration budget so the
                 # final audio remains below the existing hard ceiling.
                 for number in list(partition_durations)[:-1]:
-                    partition_durations[number] += YASSER_INTER_VERSE_GAP_SECONDS
+                    partition_durations[number] += inter_verse_gap_seconds
             parts, remaining = partition_contiguous_ayahs(
                 partition_candidates, partition_durations, MAX_SECONDS,
                 exceptional_single_ayah_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
@@ -822,11 +832,6 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
             for index, audio_path in enumerate(files):
                 concat_files.append(audio_path)
                 if reciter == "yasser" and index < len(files) - 1:
-                    silence_path = part_dir / "yasser_inter_verse_silence.mp3"
-                    if not silence_path.exists():
-                        create_yasser_inter_verse_silence(
-                            audio_path, silence_path, YASSER_INTER_VERSE_GAP_SECONDS
-                        )
                     concat_files.append(silence_path)
             list_file = part_dir / "concat.txt"
             list_file.write_text(
@@ -861,7 +866,7 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 "verse_durations_seconds": {n: durations[n] for n in selected},
                 "processed_verse_durations_seconds": {n: processed_durations[n] for n in selected},
                 "edge_silence_removed_seconds": {str(n): removed_edge_silence[str(n)] for n in selected},
-                "inter_verse_silence_seconds": YASSER_INTER_VERSE_GAP_SECONDS if reciter == "yasser" else 0.0,
+                "inter_verse_silence_seconds": inter_verse_gap_seconds,
                 "processed_audio_files": {str(n): processed_audio_files[str(n)] for n in selected},
                 "alignment_context_audio_files": {str(n): alignment_audio_files[str(n)] for n in selected if str(n) in alignment_audio_files},
                 "alignment_context_offsets_seconds": {str(n): alignment_offsets[str(n)] for n in selected if str(n) in alignment_offsets},
