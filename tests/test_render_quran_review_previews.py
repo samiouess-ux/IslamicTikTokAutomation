@@ -649,6 +649,20 @@ class ReviewPreviewRendererTests(unittest.TestCase):
                 probe(path)
 
     @patch("render_quran_review_previews.subprocess.check_output", return_value=json.dumps({
+        "format": {"duration": "72.5"},
+        "streams": [
+            {"codec_name": "h264", "width": 1080, "height": 1920},
+            {"codec_name": "mp3"}
+        ],
+    }))
+    def test_probe_accepts_long_video_only_with_reviewed_semantic_passage_flag(self, _check):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "preview.mp4"
+            path.write_bytes(b"video")
+            info = probe(path, allow_long_semantic_passage=True)
+            self.assertEqual(info["duration_seconds"], 72.5)
+
+    @patch("render_quran_review_previews.subprocess.check_output", return_value=json.dumps({
         "format": {"duration": "46.733"},
         "streams": [
             {"codec_name": "h264", "width": 1080, "height": 1920},
