@@ -1,0 +1,108 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from quran_passage_boundaries import (
+    PassageBoundaryError,
+    PassageBoundaryPending,
+    select_reviewed_passage,
+    validate_manifest,
+)
+
+
+def approved(boundary_id="al-fajr-final-address", surah=89, start=27, end=30):
+    return {
+        "boundary_id": boundary_id,
+        "surah_number": surah,
+        "start_ayah": start,
+        "end_ayah": end,
+        "status": "approved",
+        "rationale": "Reviewed as one connected passage; fixture only.",
+        "sources": ["reviewed-tafsir-reference", "saheeh-international-89-27-30"],
+        "reviewer": "fixture-reviewer",
+        "review_date": "2026-12-08",
+    }
+
+
+class PassageBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.manifest = {"schema_version": 1, "passages": [approved()]}
+
+    def test_validates_and_returns_complete_contiguous_passage(self):
+        passage = validate_manifest(self.manifest)[0]
+        self.assertEqual(passage.ayahs, (27, 28, 29, 30))
+
+    def test_selects_only_when_boundary_starts_at_next_untouched_ayah(self):
+        selected = select_reviewed_passage(
+            self.manifest,
+            surah_number=89,
+            next_untouched_ayah=27,
+            delivered_ayah_references=set(),
+            deferred_ayah_references=set(),
+        )
+        self.assertEqual((selected.start_ayah, selected.end_ayah), (27, 30))
+
+    def test_missing_or_unreviewed_boundary_fails_closed(self):
+        pending = {"schema_version": 1, "passages": [{
+            **approved(), "status": "pending_review", "reviewer": "", "review_date": ""
+        }]}
+        with self.assertRaises(PassageBoundaryPending):
+            select_reviewed_passage(
+                pending, surah_number=89, next_untouched_ayah=27,
+                delivered_ayah_references=set(), deferred_ayah_references=set(),
+            )
+        with self.assertRaises(PassageBoundaryPending):
+            select_reviewed_passage(
+                self.manifest, surah_number=89, next_untouched_ayah=28,
+                delivered_ayah_references=set(), deferred_ayah_references=set(),
+            )
+
+    def test_rejects_passage_that_reuses_delivered_or_deferred_ayah(self):
+        with self.assertRaisesRegex(PassageBoundaryError, "delivered/deferred"):
+            select_reviewed_passage(
+                self.manifest, surah_number=89, next_untouched_ayah=27,
+                delivered_ayah_references={"89:27"},
+                deferred_ayah_references=set(),
+            )
+        with self.assertRaisesRegex(PassageBoundaryError, "delivered/deferred"):
+            select_reviewed_passage(
+                self.manifest, surah_number=89, next_untouched_ayah=27,
+                delivered_ayah_references=set(),
+                deferred_ayah_references={"89:30"},
+            )
+
+    def test_rejects_duplicate_ids_and_overlapping_ranges(self):
+        with self.assertRaisesRegex(PassageBoundaryError, "Duplicate boundary_id"):
+            validate_manifest({"schema_version": 1, "passages": [
+                approved("same", 89, 1, 2), approved("same", 89, 3, 4)
+            ]})
+        with self.assertRaisesRegex(PassageBoundaryError, "Overlapping"):
+            validate_manifest({"schema_version": 1, "passages": [
+                approved("first", 89, 1, 3), approved("second", 89, 3, 4)
+            ]})
+
+    def test_approved_entry_requires_reviewer_and_date(self):
+        bad = approved()
+        bad["reviewer"] = ""
+        with self.assertRaisesRegex(PassageBoundaryError, "reviewer is required"):
+            validate_manifest({"schema_version": 1, "passages": [bad]})
+
+    def test_rejects_invalid_or_noncontiguous_range_shape(self):
+        bad = approved()
+        bad["end_ayah"] = 26
+        with self.assertRaisesRegex(PassageBoundaryError, "invalid"):
+            validate_manifest({"schema_version": 1, "passages": [bad]})
+
+    def test_empty_manifest_is_valid_but_cannot_select_a_boundary(self):
+        empty = {"schema_version": 1, "passages": []}
+        self.assertEqual(validate_manifest(empty), ())
+        with self.assertRaises(PassageBoundaryPending):
+            select_reviewed_passage(
+                empty, surah_number=89, next_untouched_ayah=27,
+                delivered_ayah_references=set(), deferred_ayah_references=set(),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
