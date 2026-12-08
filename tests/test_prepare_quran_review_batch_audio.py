@@ -571,6 +571,47 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertNotIn("silence_start: 0", check.stderr)
             self.assertNotIn("silence_end:", check.stderr)
 
+    def test_yasser_without_reviewed_semantic_boundary_is_deferred_before_audio_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = {
+                "batch_status": "review_candidates_only",
+                "rendering_allowed": False,
+                "auto_publish": False,
+                "passages": [{
+                    "candidate_id": "yasser-candidate",
+                    "surah_number": 89,
+                    "verses": [{"ayah": 31}, {"ayah": 32}],
+                }],
+            }
+            inventory = {"mapped_verse_count": 6236, "verses": {}}
+            batch_path = root / "batch.json"
+            inventory_path = root / "inventory.json"
+            manifest_path = root / "manifest.json"
+            history_path = root / "history.json"
+            batch_path.write_text(json.dumps(batch), encoding="utf-8")
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            manifest_path.write_text(json.dumps({"schema_version": 1, "passages": []}), encoding="utf-8")
+            history_path.write_text(json.dumps({"ayah_references": []}), encoding="utf-8")
+
+            with patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}), \\
+                 patch.object(module, "prepare_yasser_verse_files") as prepare_audio:
+                report = module.prepare_batch(
+                    batch_path, inventory_path, root / "out",
+                    target_count=1, reciter="yasser", history_path=history_path,
+                    passage_manifest_path=manifest_path,
+                )
+
+            self.assertEqual(report["audio_prepared_count"], 0)
+            self.assertEqual(
+                report["items"][0]["status"],
+                "deferred_yasser_semantic_boundary_pending_review",
+            )
+            self.assertEqual(report["items"][0]["selected_verses"], [])
+            self.assertFalse(report["rendering_allowed"])
+            prepare_audio.assert_not_called()
+
+
     def test_rejects_non_review_only_batch(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
