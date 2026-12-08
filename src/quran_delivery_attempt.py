@@ -74,6 +74,8 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
             "surah_number": pending.get("surah_number"),
             "selected_verses": pending.get("selected_verses"),
             "selected_reciter": pending.get("selected_reciter", "Maher Al-Muaiqly"),
+            "semantic_boundary_id": pending.get("semantic_boundary_id"),
+            "semantic_boundary_manifest_version": pending.get("semantic_boundary_manifest_version"),
             "ayah_references": refs,
             "telegram_message_id": message_id,
             "delivered_at_utc": pending.get("telegram_confirmed_at_utc"),
@@ -214,6 +216,11 @@ def finalize_attempt(
         raise ValueError("Pending reservation ayahs no longer match the selected audio ayahs.")
     if pending.get("selected_reciter", "Maher Al-Muaiqly") != audio_item.get("selected_reciter", "Maher Al-Muaiqly"):
         raise ValueError("Pending reservation reciter no longer matches the selected audio.")
+    if (
+        pending.get("semantic_boundary_id") != audio_item.get("semantic_boundary_id")
+        or pending.get("semantic_boundary_manifest_version") != audio_item.get("semantic_boundary_manifest_version")
+    ):
+        raise ValueError("Pending reservation semantic boundary no longer matches the selected audio.")
     if pending.get("ayah_references") != [
         str(v.get("reference", "")) for v in passages[0].get("verses", [])[:len(pending.get("selected_verses", []))]
     ]:
@@ -222,6 +229,8 @@ def finalize_attempt(
     record_delivery(
         history, passages[0], pending["selected_verses"],
         selected_reciter=audio_item.get("selected_reciter", "Maher Al-Muaiqly"),
+        semantic_boundary_id=audio_item.get("semantic_boundary_id"),
+        semantic_boundary_manifest_version=audio_item.get("semantic_boundary_manifest_version"),
     )
     save_history(history, history_path)
     pending_path.unlink()
