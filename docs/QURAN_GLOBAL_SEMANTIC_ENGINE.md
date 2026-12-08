@@ -599,3 +599,32 @@ production branch, Cron, or Telegram output was changed.
 
 Source: Quran Ponder, Tafsir Ibn Kathir index, entries for surahs 102–111:
 https://quranponder.com/ponder/tafsir/ibn-kathir/
+
+
+## Ibn Kathir index cross-check — surahs 112–114 (2026-12-08)
+
+Final read-only batch. Next untouched positions were recalculated from the
+current review-branch ledgers: 603 delivered ayah references; deferred
+reference 18:19.
+
+| Surah | Next untouched position | Ibn Kathir index grouping | Audit result |
+|---|---:|---|---|
+| 112 Al-Ikhlas | 5 (surah has 4 ayat) | 112:1–4 | Fully delivered |
+| 113 Al-Falaq | 6 (surah has 5 ayat) | 113:1–5 | Fully delivered |
+| 114 An-Nas | 7 (surah has 6 ayat) | 114:1–6 | Fully delivered |
+
+All three final surahs are fully accounted for in the delivery ledger.
+Do not select or resend them. The Ibn Kathir index groups each as one
+complete-surah passage, consistent with the ledger state.
+
+This completes the index-level review of all 114 surahs against the current
+delivery/deferred ledgers. It does not mean every surah is eligible for
+selection: many next-ayah positions remain blocked inside already-started
+passages, and known index coverage gaps remain blocked. Exact-start leads
+remain pending human review; no automatic religious approval is implied.
+No Quran text, manifest, delivery/deferred ledger, production branch,
+Cron, or Telegram output was changed by this final research batch.
+
+Source: Quran Ponder, Tafsir Ibn Kathir index, entries 112:1–4,
+113:1–5, and 114:1–6:
+https://quranponder.com/ponder/tafsir/ibn-kathir/
