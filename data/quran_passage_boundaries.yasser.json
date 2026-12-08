@@ -106,6 +106,21 @@
       ],
       "reviewer": "",
       "review_date": ""
+    },
+    {
+      "boundary_id": "al-fatihah-001-001-007-pending-review-v1",
+      "surah_number": 1,
+      "start_ayah": 1,
+      "end_ayah": 7,
+      "status": "pending_review",
+      "rationale": "Candidate treats the complete seven-ayah Al-Fatihah as one coherent unit: praise and divine attributes (1:2–4), exclusive worship and reliance (1:5), and the connected request for guidance with its clarification (1:6–7). Quran.com’s surah information describes the surah as a comprehensive prayer gathering the Quran’s core purposes; Ibn Kathir’s tafsir and tafsir.ca present the complete surah as 1:1–7. This is a proposed boundary only, not an approved religious ruling. Human review must confirm the exact Uthmani ayah numbering, Arabic text, Saheeh International mapping, and tafsir context.",
+      "sources": [
+        "Quran.com, Al-Fatihah surah information and thematic overview: https://quran.com/al-fatihah/info",
+        "Tafsir Ibn Kathir, Al-Fatihah 1:1–7: https://tafsir.ca/tafsir/ibn-kathir/1/",
+        "Quran.com, Ibn Kathir tafsir introduction to Al-Fatihah: https://quran.com/1:1/tafsirs/ar-tafsir-ibn-kathir"
+      ],
+      "reviewer": "",
+      "review_date": ""
     }
   ]
 }
