@@ -1385,7 +1385,7 @@ def assemble_review_segments(segments: list[Path], audio_files: list[Path],
     if len(audio_files) != len(segments):
         raise ValueError("Every rendered scene must have its matching original MP3 audio file.")
     concat_path.write_text(
-        "".join(f"file '{segment.resolve()}'\\n" for segment in segments),
+        "".join(f"file '{segment.resolve()}'\n" for segment in segments),
         encoding="utf-8",
     )
     audio_concat_path = work_dir / "audio_segments.txt"
