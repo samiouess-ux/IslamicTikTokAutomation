@@ -77,10 +77,13 @@ def may_replay_for_reciter(
     requested = {str(ref) for ref in references}
     if not requested:
         return False
-    if target == "yasser" and not allow_other_reciter_replay:
-        # Ordinary Yasser rotation retains the legacy global duplicate guard.
+    if not allow_other_reciter_replay:
+        # All ordinary delivery paths retain the legacy global duplicate guard,
+        # including Maher. Only the explicit Yasser replay exception is reciter-aware.
         aggregate = history.get("ayah_references", [])
+        if not isinstance(aggregate, list):
+            raise ValueError("Quran delivery history ayah_references must be a list.")
         return requested.isdisjoint({str(ref) for ref in aggregate})
-    if target != "yasser" and allow_other_reciter_replay:
+    if target != "yasser":
         raise ValueError("Cross-reciter replay exception is restricted to Yasser.")
     return requested.isdisjoint(reciter_delivery_references(history, target))
