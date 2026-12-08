@@ -2558,6 +2558,122 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-08T17:38:21.153430+00:00"
+    },
+    {
+      "candidate_id": "quran_s053_001_062_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-mosque-interior-calligraphy-19819594",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-moroccan-courtyard-tiles-34527220",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-moroccan-courtyard-decor-32719926",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mosque-minaret-lush-trees-35447276",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mosque-river-mostar-27529804",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-snowy-mosque-minarets-35876538",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-empty-mosque-interior-34193213",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-8316768",
+          "categories": [
+            "forest",
+            "nature",
+            "waterfall"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-32617834",
+          "categories": [
+            "mosque",
+            "nature"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-32815080",
+          "categories": [
+            "mosque",
+            "nature"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-36917116",
+          "categories": [
+            "forest",
+            "mosque",
+            "nature"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-34721938",
+          "categories": [
+            "desert",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-29080198",
+          "categories": [
+            "mosque",
+            "urban"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-37099396",
+          "categories": [
+            "architecture",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-16648000",
+          "categories": [
+            "mosque",
+            "nature"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-30720771",
+          "categories": [
+            "forest",
+            "mosque"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-08T22:17:21.527469+00:00"
     }
   ]
 }

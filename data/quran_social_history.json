@@ -1349,6 +1349,25 @@
         "share"
       ],
       "confirmed_at_utc": "2026-12-08T17:38:21.122847+00:00"
+    },
+    {
+      "candidate_id": "quran_s053_001_062_part_001",
+      "hashtags_ar": [
+        "#القرآن_الكريم",
+        "#تدبر_القرآن",
+        "#توحيد_الله"
+      ],
+      "hashtags_en": [
+        "#WordsOfAllah",
+        "#Tawheed"
+      ],
+      "hook_ids": [
+        "meaning"
+      ],
+      "cta_ids": [
+        "remind"
+      ],
+      "confirmed_at_utc": "2026-12-08T22:17:21.487412+00:00"
     }
   ]
 }
