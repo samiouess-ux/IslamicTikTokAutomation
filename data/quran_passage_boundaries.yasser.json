@@ -121,6 +121,21 @@
       ],
       "reviewer": "",
       "review_date": ""
+    },
+    {
+      "boundary_id": "ya-sin-036-008-012-pending-review-v1",
+      "surah_number": 36,
+      "start_ayah": 8,
+      "end_ayah": 12,
+      "status": "pending_review",
+      "rationale": "Proposed next contiguous unit after the already-delivered 36:1–7. The consulted Ibn Kathir passage index explicitly groups 36:8–12 together: the image of barriers and rejection, the distinction between those who heed the reminder and those who do not, and the record of deeds. This is a candidate boundary only, not an approved religious ruling; exact Arabic text, Saheeh International mapping, and full tafsir context still require human review.",
+      "sources": [
+        "Tafsir Ibn Kathir passage index, Ya-Sin 36:8–12: https://i-muslim.com/en/tafsir/ibn-kathir/ar/36",
+        "Tafsir Ibn Kathir, Ya-Sin 36:8–12: https://tafsir.ca/tafsir/ibn-kathir/36/",
+        "Quran.com, Ya-Sin 36:8 with Saheeh International and tafsir context: https://quran.com/36/8"
+      ],
+      "reviewer": "",
+      "review_date": ""
     }
   ]
 }
