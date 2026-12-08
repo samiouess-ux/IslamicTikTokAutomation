@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "description": "Human-reviewed semantic passage boundaries for Yasser Al-Dosari. Empty by design until ranges have been independently reviewed.",
+  "passages": []
+}
