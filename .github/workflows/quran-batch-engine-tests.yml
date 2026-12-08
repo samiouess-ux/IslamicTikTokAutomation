@@ -6,6 +6,8 @@ on:
     paths:
       - "src/prepare_quran_review_batch_audio.py"
       - "tests/test_prepare_quran_review_batch_audio.py"
+      - "src/build_quran_review_batch.py"
+      - "tests/test_build_quran_review_batch.py"
       - ".github/workflows/quran-batch-engine-tests.yml"
   push:
     branches: [feature/telegram-review-notifications]
