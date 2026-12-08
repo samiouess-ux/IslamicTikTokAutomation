@@ -47,13 +47,26 @@ def add_reciter_ayah_references(history: dict, selected_reciter: str, refs: list
     """Update the selected reciter ledger and retain the legacy union."""
     if selected_reciter not in RECITERS:
         raise ValueError(f"Unsupported Quran reciter: {selected_reciter}")
+    # Materialize both ledgers from confirmed deliveries before appending,
+    # including legacy Maher entries that predate reciter-specific tracking.
+    existing = {
+        reciter: get_reciter_ayah_references(history, reciter)
+        for reciter in RECITERS
+    }
     mapping = history.setdefault("reciter_ayah_references", {})
     if not isinstance(mapping, dict):
         raise ValueError("Quran reciter history must be an object.")
-    bucket = mapping.setdefault(selected_reciter, [])
     union = history.setdefault("ayah_references", [])
-    if not isinstance(bucket, list) or not isinstance(union, list):
+    if not isinstance(union, list):
         raise ValueError("Quran delivery reference ledgers must be lists.")
+    for reciter in RECITERS:
+        bucket = mapping.setdefault(reciter, [])
+        if not isinstance(bucket, list):
+            raise ValueError(f"Quran delivery reference ledger for {reciter} must be a list.")
+        for ref in existing[reciter]:
+            if ref not in bucket:
+                bucket.append(ref)
+    bucket = mapping[selected_reciter]
     for ref in refs:
         if ref not in bucket:
             bucket.append(ref)
