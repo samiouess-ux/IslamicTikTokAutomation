@@ -881,6 +881,32 @@ def photo_motion_filter() -> str:
     )
 
 
+TELEGRAM_MAX_VIDEO_BYTES = 50 * 1024 * 1024
+SEMANTIC_VIDEO_TARGET_BYTES = 46 * 1024 * 1024
+SEMANTIC_VIDEO_MIN_BITRATE_KBPS = 900
+
+
+def calculate_semantic_video_maxrate_kbps(
+    duration_seconds: float,
+    audio_paths: list[Path],
+    target_bytes: int = SEMANTIC_VIDEO_TARGET_BYTES,
+) -> int:
+    """Budget Yasser semantic video bitrate to keep the full MP4 Telegram-sendable."""
+    if not math.isfinite(duration_seconds) or duration_seconds <= 0:
+        raise ValueError("Semantic video duration must be finite and positive.")
+    audio_bytes = sum(path.stat().st_size for path in audio_paths)
+    video_budget = target_bytes - audio_bytes - 1024 * 1024
+    if video_budget <= 0:
+        raise RuntimeError("Full semantic-passage audio alone leaves no safe Telegram video-size budget.")
+    bitrate_kbps = int(video_budget * 8 / duration_seconds / 1000)
+    if bitrate_kbps < SEMANTIC_VIDEO_MIN_BITRATE_KBPS:
+        raise RuntimeError(
+            "Full semantic passage cannot fit Telegram's 50 MiB upload limit "
+            "at the minimum safe 1080x1920 video bitrate; refusing to split or truncate it."
+        )
+    return min(6000, bitrate_kbps)
+
+
 def audio_duration_seconds(path: Path) -> float:
     """Return the measured duration of one ayah audio file; zero means probe unavailable."""
     try:
@@ -1480,6 +1506,22 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         audio_files = []
         used_background_ids = set()
         used_background_categories = set()
+        reviewed_yasser_semantic = (
+            item.get("selected_reciter") == "Yasser Al-Dosari"
+            and isinstance(item.get("semantic_boundary_id"), str)
+            and bool(item.get("semantic_boundary_id", "").strip())
+            and item.get("semantic_boundary_manifest_version") == 1
+            and numbers == item.get("requested_verses")
+        )
+        video_maxrate_kbps = 6000
+        if reviewed_yasser_semantic:
+            semantic_audio_paths = [
+                Path(item["processed_audio_files"][str(int(number))])
+                for number in numbers
+            ]
+            video_maxrate_kbps = calculate_semantic_video_maxrate_kbps(
+                float(item["duration_seconds"]), semantic_audio_paths
+            )
         for index, verse in enumerate(verses):
             processed_audio = item.get("processed_audio_files", {}).get(str(int(verse["ayah"])))
             audio = (Path(processed_audio) if processed_audio else
@@ -1631,7 +1673,9 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             command.extend([
                 "-filter_complex", filter_complex,
                 "-map", f"[{current}]", "-map", "1:a:0",
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-maxrate", "6M", "-bufsize", "12M",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+                "-maxrate", f"{video_maxrate_kbps}k",
+                "-bufsize", f"{video_maxrate_kbps * 2}k",
                 "-pix_fmt", "yuv420p", "-c:a", "copy", "-shortest",
                 "-movflags", "+faststart", str(segment)
             ])
@@ -1649,6 +1693,11 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
             and numbers == item.get("requested_verses")
         )
         info = probe(output, allow_long_semantic_passage=allow_long_semantic_passage)
+        if output.stat().st_size > TELEGRAM_MAX_VIDEO_BYTES:
+            raise RuntimeError(
+                f"Complete preview exceeds Telegram's 50 MiB upload limit "
+                f"({output.stat().st_size} bytes); refusing to split or truncate it."
+            )
         preview_limit = 60.0
         if info["duration_seconds"] > preview_limit and not allow_long_semantic_passage:
             raise RuntimeError(
