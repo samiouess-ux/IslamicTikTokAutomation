@@ -490,3 +490,39 @@ Telegram output was changed.
 
 Source: Quran Ponder, Tafsir Ibn Kathir index, lines 232–268:
 https://quranponder.com/ponder/tafsir/ibn-kathir/
+
+
+## Ibn Kathir index cross-check — surahs 82–91 (2026-12-08)
+
+A read-only comparison was made against the Quran Ponder Ibn Kathir index
+after recalculating next untouched positions from the current review-branch
+ledgers (603 delivered ayah references; deferred reference 18:19).
+
+| Surah | Next untouched position | Ibn Kathir index grouping | Audit result |
+|---|---:|---|---|
+| 82 Al-Infitar | 10 | 82:1–19 | Blocked: grouping starts earlier |
+| 83 Al-Mutaffifin | 7 | 83:1–36 | Blocked: grouping starts earlier |
+| 84 Al-Inshiqaq | 7 | 84:1–25 | Blocked: grouping starts earlier |
+| 85 Al-Buruj | 9 | 85:1–22 | Blocked: grouping starts earlier |
+| 86 At-Tariq | 7 | 86:1–17 | Blocked: grouping starts earlier |
+| 87 Al-A'la | 8 | 87:1–5 and 87:14–19 | Source gap: 87:6–13 is not covered |
+| 88 Al-Ghashiyah | 10 | 88:1–26 | Blocked: grouping starts earlier |
+| 89 Al-Fajr | 31 (surah complete) | 89:1–30 | Fully delivered; no next ayah |
+| 90 Al-Balad | 9 | 90:1–20 | Blocked: grouping starts earlier |
+| 91 Ash-Shams | 10 | 91:1–15 | Blocked: grouping starts earlier |
+
+Eight next-ayah positions fall inside an index grouping whose opening ayah
+has already been delivered. Keep those eight blocked; do not create a new
+boundary at the next untouched ayah or jump to another passage. Al-A'la
+87:8 falls in the known index coverage gap 87:6–13 and must remain blocked
+as a source gap. Al-Fajr 89 is fully delivered (all 30 ayat); do not select
+or resend it.
+
+These are source-index findings, not religious approval or final rulings
+on semantic boundaries. No candidate was added or approved. No Quran
+text, manifest, delivery/deferred ledger, production branch, Cron, or
+Telegram output was changed.
+
+Source: Quran Ponder, Tafsir Ibn Kathir index, including entries for
+surahs 82–91:
+https://quranponder.com/ponder/tafsir/ibn-kathir/
