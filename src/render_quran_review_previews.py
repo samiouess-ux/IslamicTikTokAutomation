@@ -1817,7 +1817,10 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         })
         # One Telegram review video is sent per scheduled slot. Continue past
         # whole passages that cannot fit, but stop as soon as one full preview fits.
-        if len(previews) >= minimum_previews:
+        # The dedicated replay batch is an explicit 13-surah review package:
+        # render every candidate that fits instead of stopping after the normal
+        # one-or-two-preview scheduled slot.
+        if batch.get("batch_mode") != REPLAY_MODE and len(previews) >= minimum_previews:
             break
     result = {
         "status": "review_only_previews_rendered" if previews else "no_review_preview_fit_telegram_limit",
