@@ -732,9 +732,10 @@ class ReviewPreviewRendererTests(unittest.TestCase):
          "duration_seconds": 25.0, "background_type": "moving_video", "tags": ["nature"]},
     ])
     @patch("render_quran_review_previews.load_approved_photo_backgrounds", return_value=[])
+    @patch("render_quran_review_previews.create_lightweight_replay_preview", side_effect=lambda source, dest: dest.write_bytes(b"compact-preview"))
     @patch("render_quran_review_previews.calculate_semantic_video_maxrate_kbps", return_value=1200)
     def test_renders_complete_yasser_short_surah_replay_over_60_seconds(
-        self, _bitrate, _photos, _moving_backgrounds, _audio_duration, _font,
+        self, _lightweight, _bitrate, _photos, _moving_backgrounds, _audio_duration, _font,
         run, make_intro_frame, make_frame, _probe, _check_output, _download
     ):
         from build_yasser_short_surah_replay import (
@@ -840,6 +841,8 @@ class ReviewPreviewRendererTests(unittest.TestCase):
             self.assertEqual(preview["replay_mode"], REPLAY_MODE)
             self.assertEqual(preview["replay_allowlist_version"], REPLAY_ALLOWLIST_VERSION)
             self.assertEqual(preview["duration_seconds"], 82.0)
+            self.assertEqual((preview["width"], preview["height"]), (1080, 1920))
+            self.assertTrue(preview["file"].endswith("_LIGHT_REVIEW.mp4"))
             self.assertTrue(preview["review_only"])
             self.assertFalse(preview["telegram_delivery"])
             self.assertFalse(preview["auto_publish"])
