@@ -1416,8 +1416,8 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         raise ValueError("Only review-only batch inputs are accepted.")
     if report.get("telegram_delivery") is not False or report.get("auto_publish") is not False:
         raise ValueError("Delivery and publishing must remain disabled.")
-    # Validate all selected ayahs before rendering. The audio preparer prefers 45s
-    # but packs the full contiguous sequence while it remains within the 60s hard cap.
+    # Validate all selected ayahs before rendering. Maher retains the existing
+    # duration-partition path; Yasser requires the entire reviewed semantic range.
     candidates = {x["candidate_id"]: x for x in batch.get("passages", [])}
     report_items = report.get("items", [])
     for item in report_items:
