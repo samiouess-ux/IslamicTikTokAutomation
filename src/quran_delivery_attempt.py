@@ -11,6 +11,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from build_yasser_short_surah_replay import (
+    REPLAY_MODE, REPLAY_ALLOWLIST_VERSION, YASSER_SHORT_SURAH_REPLAY_ALLOWLIST,
+)
+from reciter_delivery_history import may_replay_for_reciter
+
 
 def _read_json(path: Path, default: Any = None) -> Any:
     if not path.exists():
@@ -24,12 +29,13 @@ def _write_json(path: Path, value: Any) -> None:
 
 
 def delivery_duration_limit_seconds(
-    selected_verses: list[int], *, reviewed_semantic_passage: bool = False
+    selected_verses: list[int], *, reviewed_semantic_passage: bool = False,
+    full_surah_replay: bool = False,
 ) -> float | None:
-    """Return 60s for ordinary clips; approved semantic passages have no time cap."""
+    """Return 60s for ordinary clips; approved complete passages have no time cap."""
     if not isinstance(selected_verses, list) or not selected_verses:
         raise ValueError("Delivery duration requires at least one selected ayah.")
-    return None if reviewed_semantic_passage else 60.0
+    return None if (reviewed_semantic_passage or full_surah_replay) else 60.0
 
 
 def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> None:
@@ -66,9 +72,32 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
         history = _read_json(history_path, {"schema_version": 1, "ayah_references": [], "deliveries": []})
         if history.get("schema_version") != 1 or not isinstance(history.get("ayah_references"), list) or not isinstance(history.get("deliveries"), list):
             raise ValueError("Quran delivery history is malformed or unsupported.")
-        if set(refs).intersection(history["ayah_references"]):
-            raise RuntimeError("Confirmed pending ayahs overlap delivery history; manual reconciliation required.")
-        history["ayah_references"].extend(refs)
+        replay_mode = pending.get("replay_mode")
+        replay_version = pending.get("replay_allowlist_version")
+        if replay_mode == REPLAY_MODE:
+            surah = pending.get("surah_number")
+            allowlist_entry = YASSER_SHORT_SURAH_REPLAY_ALLOWLIST.get(surah)
+            expected_count = pending.get("expected_ayah_count")
+            expected_refs = [f"{surah}:{number}" for number in range(1, expected_count + 1)] if isinstance(expected_count, int) else []
+            if (
+                replay_version != REPLAY_ALLOWLIST_VERSION
+                or pending.get("selected_reciter") != "Yasser Al-Dosari"
+                or allowlist_entry is None
+                or expected_count != allowlist_entry[1]
+                or pending.get("selected_verses") != list(range(1, expected_count + 1))
+                or refs != expected_refs
+                or not may_replay_for_reciter(
+                    history, refs, "Yasser Al-Dosari", allow_other_reciter_replay=True
+                )
+            ):
+                raise RuntimeError("Confirmed replay pending record is invalid or overlaps Yasser history; manual reconciliation required.")
+            history["ayah_references"].extend(
+                reference for reference in refs if reference not in history["ayah_references"]
+            )
+        else:
+            if replay_version is not None or set(refs).intersection(history["ayah_references"]):
+                raise RuntimeError("Confirmed pending ayahs overlap delivery history; manual reconciliation required.")
+            history["ayah_references"].extend(refs)
         history["deliveries"].append({
             "candidate_id": pending.get("candidate_id"),
             "surah_number": pending.get("surah_number"),
@@ -76,6 +105,8 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
             "selected_reciter": pending.get("selected_reciter", "Maher Al-Muaiqly"),
             "semantic_boundary_id": pending.get("semantic_boundary_id"),
             "semantic_boundary_manifest_version": pending.get("semantic_boundary_manifest_version"),
+            "replay_mode": replay_mode,
+            "replay_allowlist_version": replay_version,
             "ayah_references": refs,
             "telegram_message_id": message_id,
             "delivered_at_utc": pending.get("telegram_confirmed_at_utc"),
@@ -139,6 +170,18 @@ def reserve_attempt(
         and preview_item.get("semantic_boundary_id") == semantic_boundary_id
         and preview_item.get("semantic_boundary_manifest_version") == semantic_boundary_version
     )
+    full_surah_replay = (
+        audio_item.get("replay_mode") == REPLAY_MODE
+        and audio_item.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+        and preview_item.get("replay_mode") == REPLAY_MODE
+        and preview_item.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+        and batch.get("batch_mode") == REPLAY_MODE
+        and batch.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+        and audio_item.get("selected_reciter") == "Yasser Al-Dosari"
+        and preview_item.get("selected_reciter") == "Yasser Al-Dosari"
+        and passage.get("replay_mode") == REPLAY_MODE
+        and passage.get("replay_allowlist_version") == REPLAY_ALLOWLIST_VERSION
+    )
 
     source_verses = passage.get("verses", [])
     selected = audio_item.get("selected_verses")
@@ -149,13 +192,29 @@ def reserve_attempt(
         or selected != list(range(selected[0], selected[0] + len(selected)))
     ):
         raise ValueError("Reserved ayahs must be a non-empty contiguous prefix of the source passage.")
+    if full_surah_replay:
+        surah = int(passage.get("surah_number", 0))
+        allowlist_entry = YASSER_SHORT_SURAH_REPLAY_ALLOWLIST.get(surah)
+        expected_count = passage.get("expected_ayah_count")
+        full_numbers = list(range(1, expected_count + 1)) if isinstance(expected_count, int) else []
+        if (
+            allowlist_entry is None or expected_count != allowlist_entry[1]
+            or [int(v["ayah"]) for v in source_verses] != full_numbers
+            or selected != full_numbers
+            or selected != audio_item.get("requested_verses")
+            or selected != preview_item.get("verses")
+        ):
+            raise ValueError("Yasser short-surah replay must reserve the exact complete allowlisted surah.")
+    elif audio_item.get("replay_mode") is not None or preview_item.get("replay_mode") is not None:
+        raise ValueError("Replay markers are invalid or incomplete; refusing reservation.")
     if reviewed_semantic_passage and (
         selected != audio_item.get("requested_verses")
         or selected != preview_item.get("verses")
     ):
         raise ValueError("Yasser semantic passage must be delivered in full without a partial prefix.")
     allowed_seconds = delivery_duration_limit_seconds(
-        selected, reviewed_semantic_passage=reviewed_semantic_passage
+        selected, reviewed_semantic_passage=reviewed_semantic_passage,
+        full_surah_replay=full_surah_replay,
     )
     if (not isinstance(preview_duration, (int, float)) or preview_duration <= 0
             or (allowed_seconds is not None and preview_duration > allowed_seconds)):
@@ -168,7 +227,12 @@ def reserve_attempt(
     refs = [str(v.get("reference", "")) for v in source_verses[:len(selected)]]
     if len(refs) != len(selected) or any(not ref or ":" not in ref for ref in refs):
         raise ValueError("Every reserved ayah must have an exact surah:ayah reference.")
-    if set(refs).intersection(history["ayah_references"]):
+    if full_surah_replay:
+        if not may_replay_for_reciter(
+            history, refs, "Yasser Al-Dosari", allow_other_reciter_replay=True
+        ):
+            raise ValueError("Refusing to reserve ayahs already delivered by Yasser or blocked by unknown history.")
+    elif set(refs).intersection(history["ayah_references"]):
         raise ValueError("Refusing to reserve ayahs already present in confirmed delivery history.")
 
     pending = {
@@ -181,6 +245,9 @@ def reserve_attempt(
         "selected_reciter": audio_item.get("selected_reciter", "Maher Al-Muaiqly"),
         "semantic_boundary_id": semantic_boundary_id if reviewed_semantic_passage else None,
         "semantic_boundary_manifest_version": semantic_boundary_version if reviewed_semantic_passage else None,
+        "replay_mode": REPLAY_MODE if full_surah_replay else None,
+        "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION if full_surah_replay else None,
+        "expected_ayah_count": passage.get("expected_ayah_count") if full_surah_replay else None,
         "ayah_references": refs,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation.",
@@ -219,8 +286,10 @@ def finalize_attempt(
     if (
         pending.get("semantic_boundary_id") != audio_item.get("semantic_boundary_id")
         or pending.get("semantic_boundary_manifest_version") != audio_item.get("semantic_boundary_manifest_version")
+        or pending.get("replay_mode") != audio_item.get("replay_mode")
+        or pending.get("replay_allowlist_version") != audio_item.get("replay_allowlist_version")
     ):
-        raise ValueError("Pending reservation semantic boundary no longer matches the selected audio.")
+        raise ValueError("Pending reservation semantic/replay marker no longer matches the selected audio.")
     if pending.get("ayah_references") != [
         str(v.get("reference", "")) for v in passages[0].get("verses", [])[:len(pending.get("selected_verses", []))]
     ]:
@@ -231,6 +300,7 @@ def finalize_attempt(
         selected_reciter=audio_item.get("selected_reciter", "Maher Al-Muaiqly"),
         semantic_boundary_id=audio_item.get("semantic_boundary_id"),
         semantic_boundary_manifest_version=audio_item.get("semantic_boundary_manifest_version"),
+        allow_other_reciter_replay=pending.get("replay_mode") == REPLAY_MODE,
     )
     save_history(history, history_path)
     pending_path.unlink()
