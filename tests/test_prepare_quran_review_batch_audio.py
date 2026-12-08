@@ -198,7 +198,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                 return None
             def fake_silence(reference, output, duration):
                 output.write_bytes(b"silence")
-                return 0.25
+                return 0.65
             with (
                 patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
                 patch.object(module, "prepare_yasser_verse_files", side_effect=[
@@ -219,7 +219,7 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertEqual(report["items"][0]["remaining_verses"], [13, 14])
             self.assertEqual(report["items"][1]["source_candidate_id"], "valid-next")
             self.assertEqual(report["items"][1]["selected_verses"], [1, 2])
-            self.assertEqual(report["items"][1]["inter_verse_silence_seconds"], 0.25)
+            self.assertEqual(report["items"][1]["inter_verse_silence_seconds"], 0.65)
             concat_list = Path(report["items"][1]["audio_file"]).parent / "concat.txt"
             concat_entries = concat_list.read_text(encoding="utf-8").splitlines()
             self.assertEqual(len(concat_entries), 3)
@@ -236,12 +236,12 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.object(module, "probe", return_value=0.261),
             ):
                 duration = module.create_yasser_inter_verse_silence(
-                    root / "ayah.mp3", root / "silence.mp3", 0.25
+                    root / "ayah.mp3", root / "silence.mp3", 0.65
                 )
             command = run.call_args.args[0]
             self.assertIn("anullsrc=r=44100:cl=mono", command)
-            self.assertEqual(duration, 0.261)
-            self.assertIn("0.250", command)
+            self.assertEqual(duration, 0.661)
+            self.assertIn("0.650", command)
 
     def test_yasser_delivery_requires_at_least_two_complete_ayahs(self):
         self.assertFalse(module.yasser_prefix_is_deliverable({1: 5.0}))

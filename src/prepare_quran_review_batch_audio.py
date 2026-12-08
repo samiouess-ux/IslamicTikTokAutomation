@@ -51,7 +51,7 @@ def probe(path: Path) -> float:
     return value
 
 
-YASSER_INTER_VERSE_GAP_SECONDS = 0.25
+YASSER_INTER_VERSE_GAP_SECONDS = 0.65
 
 
 def create_yasser_inter_verse_silence(reference_audio: Path, output: Path,
