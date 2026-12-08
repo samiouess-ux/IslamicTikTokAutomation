@@ -787,6 +787,42 @@ class ReviewPreviewRendererTests(unittest.TestCase):
             }
             audio_report["items"][0]["audio_file"] = str(root / "surah.mp3")
             Path(audio_report["items"][0]["audio_file"]).write_bytes(b"whole surah audio")
+
+            second_verses = []
+            second_processed = {}
+            for number in range(1, 9):
+                audio = root / f"99-{number}.mp3"
+                audio.write_bytes(b"whole ayah")
+                second_processed[str(number)] = str(audio)
+                second_verses.append({
+                    "ayah": number,
+                    "arabic_uthmani": f"نص الزلزلة {number}",
+                    "english_saheeh_international": f"Az-Zalzalah verse {number}",
+                })
+            second_candidate = {
+                "candidate_id": "yasser_short_replay_s099_v1",
+                "surah_number": 99,
+                "expected_ayah_count": 8,
+                "replay_mode": REPLAY_MODE,
+                "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+                "verses": second_verses,
+            }
+            batch["passages"].append(second_candidate)
+            second_audio_file = root / "surah-99.mp3"
+            second_audio_file.write_bytes(b"whole surah audio")
+            audio_report["items"].append({
+                "candidate_id": second_candidate["candidate_id"],
+                "source_candidate_id": second_candidate["candidate_id"],
+                "status": "audio_prepared_requires_review",
+                "requested_verses": list(range(1, 9)),
+                "selected_verses": list(range(1, 9)),
+                "duration_seconds": 82.0,
+                "audio_file": str(second_audio_file),
+                "processed_audio_files": second_processed,
+                "selected_reciter": "Yasser Al-Dosari",
+                "replay_mode": REPLAY_MODE,
+                "replay_allowlist_version": REPLAY_ALLOWLIST_VERSION,
+            })
             batch_path, report_path = root / "batch.json", root / "audio.json"
             batch_path.write_text(json.dumps(batch), encoding="utf-8")
             report_path.write_text(json.dumps(audio_report), encoding="utf-8")
@@ -795,7 +831,10 @@ class ReviewPreviewRendererTests(unittest.TestCase):
                 minimum_previews=1,
                 visual_history_path=root / "empty_visual_history.json",
             )
-            self.assertEqual(result["preview_count"], 1)
+            # Replay mode must render every eligible candidate, even when the
+            # normal scheduled-slot minimum has already been met.
+            self.assertEqual(result["preview_count"], 2)
+            self.assertEqual([item["surah_number"] for item in result["items"]], [97, 99])
             preview = result["items"][0]
             self.assertEqual(preview["verses"], [1, 2, 3, 4, 5])
             self.assertEqual(preview["replay_mode"], REPLAY_MODE)
