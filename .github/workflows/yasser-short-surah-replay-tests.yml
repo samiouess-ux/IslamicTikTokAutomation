@@ -5,33 +5,68 @@ on:
     branches: [feat/yasser-short-surah-replay]
     paths:
       - "src/reciter_delivery_history.py"
-      - "tests/test_reciter_delivery_history.py"
       - "src/build_yasser_short_surah_replay.py"
+      - "src/prepare_quran_review_batch_audio.py"
+      - "src/render_quran_review_previews.py"
+      - "src/quran_delivery_attempt.py"
+      - "src/record_quran_delivery.py"
+      - "tests/test_reciter_delivery_history.py"
       - "tests/test_build_yasser_short_surah_replay.py"
+      - "tests/test_prepare_quran_review_batch_audio.py"
+      - "tests/test_render_quran_review_previews.py"
+      - "tests/test_quran_delivery_attempt.py"
+      - "tests/test_record_quran_delivery.py"
       - ".github/workflows/yasser-short-surah-replay-tests.yml"
   pull_request:
     branches: [feat/yasser-short-surah-replay]
     paths:
       - "src/reciter_delivery_history.py"
+      - "src/build_yasser_short_surah_replay.py"
+      - "src/prepare_quran_review_batch_audio.py"
+      - "src/render_quran_review_previews.py"
+      - "src/quran_delivery_attempt.py"
+      - "src/record_quran_delivery.py"
       - "tests/test_reciter_delivery_history.py"
+      - "tests/test_build_yasser_short_surah_replay.py"
+      - "tests/test_prepare_quran_review_batch_audio.py"
+      - "tests/test_render_quran_review_previews.py"
+      - "tests/test_quran_delivery_attempt.py"
+      - "tests/test_record_quran_delivery.py"
       - ".github/workflows/yasser-short-surah-replay-tests.yml"
 
 permissions:
   contents: read
 
 jobs:
-  reciter-history-safety:
+  replay-safety:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile helper
-        run: python -m py_compile src/reciter_delivery_history.py
-      - name: Run reciter-specific replay safety tests
-        run: python -m unittest -v tests/test_reciter_delivery_history.py
+      - name: Install isolated test dependencies
+        run: python -m pip install --disable-pip-version-check Pillow remotezip requests
+      - name: Compile isolated replay modules
+        run: |
+          python -m py_compile \
+            src/reciter_delivery_history.py \
+            src/build_yasser_short_surah_replay.py \
+            src/prepare_quran_review_batch_audio.py \
+            src/render_quran_review_previews.py \
+            src/quran_delivery_attempt.py \
+            src/record_quran_delivery.py
+      - name: Run replay and regression tests
+        run: |
+          python -m unittest -v \
+            tests/test_reciter_delivery_history.py \
+            tests/test_build_yasser_short_surah_replay.py \
+            tests/test_prepare_quran_review_batch_audio.py \
+            tests/test_render_quran_review_previews.py \
+            tests/test_quran_delivery_attempt.py \
+            tests/test_record_quran_delivery.py
       - name: Confirm this workflow cannot send or publish
         run: |
-          ! grep -Eq "send_telegram|upload_to_tiktok|publish" .github/workflows/yasser-short-surah-replay-tests.yml
-          echo "Safety tests only; no render, Telegram, Cron, or publishing."
+          ! grep -Eq "send_telegram|upload_to_tiktok|publish|cron" .github/workflows/yasser-short-surah-replay-tests.yml
+          echo "Replay safety tests only; no production render, Telegram, Cron, or publishing."
