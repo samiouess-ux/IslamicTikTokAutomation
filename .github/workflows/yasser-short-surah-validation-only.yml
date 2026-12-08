@@ -1,0 +1,124 @@
+name: Yasser short-surah ayah and audio validation only
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/yasser-short-surah-replay]
+    paths:
+      - "src/build_official_audio_inventory.py"
+      - "src/build_quran_translation_catalog.py"
+      - "src/build_quran_uthmani_catalog.py"
+      - "src/build_quran_video_catalog.py"
+      - "src/build_yasser_short_surah_replay.py"
+      - "src/prepare_quran_review_batch_audio.py"
+      - "src/reciter_delivery_history.py"
+      - "data/quran_delivery_history.json"
+      - "data/quran_deferred_ayahs.json"
+      - ".github/workflows/yasser-short-surah-validation-only.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/yasser-short-surah-replay
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install audio validation dependencies (no video renderer)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install --disable-pip-version-check requests remotezip "git+https://github.com/voltarostudio/quran-word-align@bfd2291eaaa58a3295276ed27c13b161ff1227f"
+      - name: Run replay and audio-preparation regression tests
+        run: |
+          python -m unittest discover -s tests -p 'test_reciter_delivery_history.py' -v
+          python -m unittest discover -s tests -p 'test_build_yasser_short_surah_replay.py' -v
+          python -m unittest discover -s tests -p 'test_prepare_quran_review_batch_audio.py' -v
+      - name: Build exact-key Quran source catalogs
+        run: |
+          python src/build_official_audio_inventory.py output/official_verse_audio_inventory.json
+          python src/build_quran_translation_catalog.py --output output/saheeh_international_translation.json
+          python src/build_quran_uthmani_catalog.py --output output/quran_uthmani_candidate.json
+          python src/build_quran_video_catalog.py \
+            --arabic output/quran_uthmani_candidate.json \
+            --translation output/saheeh_international_translation.json \
+            --audio output/official_verse_audio_inventory.json \
+            --output output/quran_joined_candidate.json
+      - name: Verify all 13 surah text and ayah references
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("output/quran_joined_candidate.json").read_text(encoding="utf-8"))
+          assert data.get("joined_verse_count") == 6236
+          assert len(data.get("verses", {})) == 6236
+          assert data.get("join_key") == "surah:ayah"
+          for surah, count in {97:5,99:8,101:11,103:3,105:5,106:4,108:3,109:6,110:3,111:5,112:4,113:5,114:6}.items():
+              expected = [f"{surah}:{n}" for n in range(1, count+1)]
+              actual = sorted((k for k in data["verses"] if k.startswith(f"{surah}:")), key=lambda k:int(k.split(":")[1]))
+              assert actual == expected, f"Surah {surah}: missing, duplicate, or out-of-order ayah keys"
+              for key in expected:
+                  row = data["verses"][key]
+                  assert row.get("arabic_uthmani","").strip(), f"{key}: Arabic missing"
+                  assert row.get("english_saheeh_international","").strip(), f"{key}: Saheeh translation missing"
+                  assert row.get("audio_archive_member","").strip(), f"{key}: source audio reference missing"
+          print("PASS: 13 complete surah references; Arabic, Saheeh English and source mappings present.")
+          print("NOTE: source catalog checks do not certify a human recitation listen-through.")
+          PY
+      - name: Build the exact 13-surah Yasser replay validation batch
+        run: |
+          python src/build_yasser_short_surah_replay.py \
+            --catalog output/quran_joined_candidate.json \
+            --history data/quran_delivery_history.json \
+            --deferred-ayahs data/quran_deferred_ayahs.json \
+            --count 13 \
+            --output output/yasser_short_surah_replay_batch.json
+      - name: Prepare and validate complete Yasser audio only (no video rendering)
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+        run: |
+          python src/prepare_quran_review_batch_audio.py \
+            --batch output/yasser_short_surah_replay_batch.json \
+            --inventory output/official_verse_audio_inventory.json \
+            --output-dir output/yasser_replay_audio \
+            --report output/yasser_replay_audio_report.json \
+            --target-count 13 \
+            --reciter yasser \
+            --history data/quran_delivery_history.json \
+            --yasser-short-surah-replay
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("output/yasser_replay_audio_report.json").read_text(encoding="utf-8"))
+          assert report.get("selected_reciter") == "Yasser Al-Dosari"
+          assert report.get("recitation") == "Hafs"
+          assert report.get("replay_mode") == "yasser_short_surah_full_replay"
+          assert report.get("audio_prepared_count",0) > 0
+          assert report.get("rendering_allowed") is False
+          assert report.get("telegram_delivery") is False
+          assert report.get("auto_publish") is False
+          for item in report.get("items",[]):
+              if item.get("status","").startswith("audio_prepared"):
+                  assert item.get("passage_complete") is True, item.get("candidate_id")
+                  assert item.get("selected_verses") == item.get("requested_verses"), item.get("candidate_id")
+          print(f"PASS: {report['audio_prepared_count']} complete Yasser audio passages validated; {len(report.get('items',[]))-report['audio_prepared_count']} deferred intact.")
+          PY
+      - name: Upload validation report only
+        uses: actions/upload-artifact@v4
+        with:
+          name: yasser-ayah-audio-validation-report
+          path: |
+            output/yasser_replay_audio_report.json
+            output/yasser_short_surah_replay_batch.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove temporary audio and catalogs
+        if: always()
+        run: rm -rf output
