@@ -256,6 +256,10 @@ jobs:
           import os
           from pathlib import Path
           batch = json.loads(Path("output/quran_review_batch.json").read_text(encoding="utf-8"))
+          from record_quran_delivery import MAHER, YASSER
+          selected = YASSER if os.environ["SELECTED_RECITER"] == "yasser" else MAHER
+          if batch.get("selected_reciter") != selected:
+              raise SystemExit("Quran passage selection does not match the next reciter in Telegram-confirmed history.")
           if os.environ.get("IS_FRIDAY") == "true":
               if batch["candidate_count"] != 1 or batch["distinct_surah_count"] != 1:
                   raise SystemExit("Friday must prepare exactly one Surah Al-Kahf candidate per scheduled slot.")
@@ -263,8 +267,7 @@ jobs:
                   raise SystemExit("Friday candidate must be Surah Al-Kahf.")
               history_path = Path("data/quran_delivery_history.json")
               history = json.loads(history_path.read_text(encoding="utf-8")) if history_path.exists() else {}
-              from record_quran_delivery import MAHER, YASSER, get_reciter_ayah_references
-              selected = YASSER if os.environ["SELECTED_RECITER"] == "yasser" else MAHER
+              from record_quran_delivery import get_reciter_ayah_references
               used = set(get_reciter_ayah_references(history, selected))
               deferred_path = Path("data/quran_deferred_ayahs.json")
               deferred = json.loads(deferred_path.read_text(encoding="utf-8")) if deferred_path.exists() else {"ayah_references": []}
