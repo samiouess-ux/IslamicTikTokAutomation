@@ -225,3 +225,39 @@ subdivision must not be treated as confirmed by the Ibn Kathir index, which
 groups 60:1–6 together. This is source comparison only, not religious
 approval or a production selection decision. No manifest, ledger, Quran text,
 production branch, Cron, or Telegram output was changed by this research.
+
+
+## Ibn Kathir index cross-check — next blocked batch (2026-12-08)
+
+A second read-only comparison was made against the same Quran Ponder Ibn
+Kathir index, using the current branch's delivery history and deferred ledger.
+The current audit state remains 603 delivered ayah references and one deferred
+reference (18:19). The next untouched positions in surahs 12–21 are:
+
+| Surah | Next untouched ayah | Ibn Kathir index grouping |
+|---|---:|---:|
+| 12 Yusuf | 4 | 12:1–6 |
+| 13 Ar-Ra'd | 2 | 13:1–7 |
+| 14 Ibrahim | 3 | 14:1–6 |
+| 15 Al-Hijr | 5 | 15:1–15 |
+| 16 An-Nahl | 3 | 16:1–9 |
+| 17 Al-Isra | 4 | 17:1–10 |
+| 18 Al-Kahf | 32 | 18:32–44 |
+| 19 Maryam | 5 | 19:1–15 |
+| 20 Taha | 8 | 20:1–24 |
+| 21 Al-Anbiya | 3 | 21:1–10 |
+
+For nine of these ten positions (12–17 and 19–21), the next untouched ayah
+falls inside an Ibn Kathir index passage that begins before it. Those positions
+remain blocked; do not create a fresh boundary at the next untouched ayah or
+skip to a later passage. Surah Al-Kahf is the single exception in this batch:
+the index explicitly groups 18:32–44 as a passage, matching the next untouched
+ayah 18:32 and the earlier external-map lead. This is stronger source
+convergence for that candidate, but it remains a research lead only: do not
+change its manifest status from pending_review without qualified human review
+of the Arabic, translation mapping, and tafsir context.
+
+This index is an abridged English presentation of Ibn Kathir, not an absolute
+boundary ruling. Its grouping convention is evidence for this audit only.
+No Quran text, manifest, delivery/deferred ledger, production branch, Cron,
+or Telegram output was changed by this comparison.
