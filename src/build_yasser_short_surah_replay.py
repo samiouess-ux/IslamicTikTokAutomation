@@ -1,6 +1,9 @@
 """Build a review-only batch for Yasser's narrowly scoped short-surah replays."""
 from __future__ import annotations
 
+import argparse
+import json
+from pathlib import Path
 from typing import Any, Iterable
 
 from reciter_delivery_history import may_replay_for_reciter
@@ -164,3 +167,39 @@ def build_yasser_short_surah_replay_batch(
         "manual_review_required": True,
         "note": "Complete-surah replay candidates only; no audio rendering, Telegram delivery, or publishing is authorized by this batch.",
     }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Build one or more complete, review-only Yasser short-surah replay candidates."
+    )
+    parser.add_argument("--catalog", type=Path, required=True)
+    parser.add_argument("--history", type=Path, default=Path("data/quran_delivery_history.json"))
+    parser.add_argument("--deferred-ayahs", type=Path, default=Path("data/quran_deferred_ayahs.json"))
+    parser.add_argument("--output", type=Path, default=Path("output/yasser_short_surah_replay_batch.json"))
+    parser.add_argument("--count", type=int, default=1)
+    args = parser.parse_args()
+    joined = json.loads(args.catalog.read_text(encoding="utf-8"))
+    history = json.loads(args.history.read_text(encoding="utf-8")) if args.history.is_file() else {
+        "schema_version": 1, "ayah_references": [], "deliveries": [],
+    }
+    deferred_data = json.loads(args.deferred_ayahs.read_text(encoding="utf-8")) if args.deferred_ayahs.is_file() else {
+        "schema_version": 1, "ayah_references": [], "items": [],
+    }
+    deferred_refs = deferred_data.get("ayah_references", [])
+    result = build_yasser_short_surah_replay_batch(
+        joined, history, deferred_refs, count=args.count,
+    )
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    print(json.dumps({
+        "output": str(args.output),
+        "candidate_count": result["candidate_count"],
+        "surahs": [item["surah_number"] for item in result["passages"]],
+        "telegram_delivery": result["telegram_delivery"],
+        "auto_publish": result["auto_publish"],
+    }, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
