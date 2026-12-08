@@ -656,7 +656,7 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
     if batch.get("batch_status") != "review_candidates_only":
         raise ValueError("Input must be a review-only Quran candidate batch.")
     if (batch.get("rendering_allowed") is not False
-            or batch.get("telegram_delivery") is not False
+            or batch.get("telegram_delivery", False) is not False
             or batch.get("auto_publish") is not False):
         raise ValueError("Candidate batch safety gates are invalid.")
     if inventory.get("mapped_verse_count") != 6236:
