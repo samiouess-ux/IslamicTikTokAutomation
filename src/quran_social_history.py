@@ -44,11 +44,11 @@ def record_post(history: dict[str, Any], candidate_id: str, caption: dict[str, A
     selected_reciter = str(caption.get("selected_reciter") or "Maher Al-Muaiqly").strip()
     if selected_reciter not in {"Maher Al-Muaiqly", "Yasser Al-Dosari"}:
         raise ValueError(f"Unsupported reciter in social history: {selected_reciter!r}")
-    existing = next((
+    matching_posts = [
         post for post in history["posts"]
         if post.get("candidate_id") == candidate_id
         and str(post.get("selected_reciter") or "Maher Al-Muaiqly") == selected_reciter
-    ), None)
+    ]
     entry = {
         "candidate_id": candidate_id,
         "selected_reciter": selected_reciter,
@@ -57,10 +57,11 @@ def record_post(history: dict[str, Any], candidate_id: str, caption: dict[str, A
         "hook_ids": [hook_id],
         "cta_ids": [cta_id],
     }
-    if existing:
-        comparable = {key: existing.get(key) for key in entry}
-        if comparable != entry:
-            raise ValueError("Candidate id already exists with different social content; refusing overwrite.")
+    # A candidate may be delivered again only after the Quran delivery ledger
+    # has explicitly allowed it. Social captions can legitimately differ for
+    # that same candidate/reciter, so preserve each distinct confirmed caption
+    # instead of aborting the delivery-history commit.
+    if any({key: post.get(key) for key in entry} == entry for post in matching_posts):
         return history
     history["posts"].append({
         **entry,

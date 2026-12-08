@@ -101,6 +101,37 @@ class QuranSocialCaptionTests(unittest.TestCase):
             {"Maher Al-Muaiqly", "Yasser Al-Dosari"},
         )
 
+    def test_same_candidate_same_reciter_can_record_a_new_caption_without_blocking_delivery(self):
+        history = {"schema_version": 1, "posts": []}
+        manifest = self.manifest("A verse with uncommon wording.")
+        first = build_social_caption(manifest, "same-candidate", history)
+        record_post(history, "same-candidate", first)
+
+        second = dict(first)
+        second["hook_id"] = "reflection" if first["hook_id"] != "reflection" else "listen"
+        record_post(history, "same-candidate", second)
+        record_post(history, "same-candidate", second)
+
+        self.assertEqual(len(history["posts"]), 2)
+        self.assertEqual(history["posts"][0]["hook_ids"], [first["hook_id"]])
+        self.assertEqual(history["posts"][1]["hook_ids"], [second["hook_id"]])
+
+    def test_legacy_maher_social_entry_does_not_block_a_new_caption(self):
+        history = {
+            "schema_version": 1,
+            "posts": [{
+                "candidate_id": "legacy-candidate",
+                "hashtags_ar": ["#القرآن", "#تدبر", "#الهداية"],
+                "hashtags_en": ["#Quran", "#Faith"],
+                "hook_ids": ["heart"],
+                "cta_ids": ["reflect2"],
+            }],
+        }
+        caption = build_social_caption(self.manifest("A verse with uncommon wording."), "legacy-candidate", history)
+        record_post(history, "legacy-candidate", caption)
+        self.assertEqual(len(history["posts"]), 2)
+        self.assertEqual(history["posts"][1]["selected_reciter"], "Maher Al-Muaiqly")
+
     def test_arabic_and_english_hashtags_are_classified_correctly(self):
         result = build_social_caption(self.manifest("A verse with uncommon wording."), "video-c")
         self.assertIn("#القرآن_الكريم", AR_HASHTAGS)
