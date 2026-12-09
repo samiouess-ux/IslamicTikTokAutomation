@@ -1335,46 +1335,66 @@ def media_duration_seconds(path: Path) -> float:
 
 def assemble_review_segments(segments: list[Path], audio_files: list[Path],
                              concat_path: Path, output_path: Path, work_dir: Path) -> dict:
-    """Cut scenes exactly at ayah boundaries and stream-copy original recitation."""
+    """Join ayah audio on one continuous sample clock and keep the final frame through its full tail."""
     if not segments:
         raise ValueError("At least one rendered scene is required.")
     if len(audio_files) != len(segments):
         raise ValueError("Every rendered scene must have its matching original MP3 audio file.")
     concat_path.write_text(
-        "".join(f"file '{segment.resolve()}'\n" for segment in segments),
+        "".join(f"file '{segment.resolve()}'\\n" for segment in segments),
         encoding="utf-8",
     )
     audio_concat_path = work_dir / "audio_segments.txt"
     audio_concat_path.write_text(
-        "".join(f"file '{audio.resolve()}'\n" for audio in audio_files),
+        "".join(f"file '{audio.resolve()}'\\n" for audio in audio_files),
         encoding="utf-8",
     )
-    audio_path = work_dir / "joined_original_audio.mp3"
+    audio_path = work_dir / "joined_contiguous_audio.mp3"
     silent_video_path = work_dir / "synchronized_video_only.mp4"
     subprocess.run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-f", "concat", "-safe", "0", "-i", str(concat_path),
         "-an", "-c:v", "copy", str(silent_video_path),
     ], check=True)
+    # MP3 ayah files can carry independent encoder-delay/timestamp metadata.
+    # Stream-copying them through the concat demuxer produces non-monotonic DTS;
+    # reset PTS to the decoded sample clock and encode the joined recitation once.
     subprocess.run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-f", "concat", "-safe", "0", "-i", str(audio_concat_path),
-        "-c:a", "copy", str(audio_path),
+        "-af", "asetpts=N/SR/TB",
+        "-c:a", "libmp3lame", "-q:a", "2",
+        str(audio_path),
     ], check=True)
+
+    video_duration = media_duration_seconds(silent_video_path)
+    audio_duration = media_duration_seconds(audio_path)
+    if video_duration <= 0 or audio_duration <= 0:
+        raise RuntimeError(
+            "Unable to verify joined Quran audio/video durations; refusing to risk a clipped final ayah."
+        )
+    # Leave at least a few video frames after the complete audio stream. The
+    # final mux may then use -shortest without cutting the last recited word.
+    tail_padding = max(0.0, audio_duration - video_duration) + 0.12
     subprocess.run([
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-i", str(silent_video_path), "-i", str(audio_path),
-        "-map", "0:v:0", "-map", "1:a:0",
-        "-c:v", "copy", "-c:a", "copy", "-shortest",
+        "-filter_complex",
+        f"[0:v]tpad=stop_mode=clone:stop_duration={tail_padding:.3f}[v]",
+        "-map", "[v]", "-map", "1:a:0",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+        "-pix_fmt", "yuv420p", "-c:a", "copy", "-shortest",
         "-movflags", "+faststart", str(output_path),
     ], check=True)
     return {
         "transition": "synchronized_hard_cut_at_ayah_boundary",
         "transition_seconds": 0.0,
         "scene_count": len(segments),
-        "audio_stream": "original_mp3_stream_copy",
-        "audio_reencoded": False,
-        "scene_video_stream_copied": True,
+        "audio_stream": "reencoded_mp3_with_contiguous_sample_timestamps",
+        "audio_reencoded": True,
+        "audio_timestamps_reset": True,
+        "video_tail_padded_to_audio": True,
+        "scene_video_stream_copied": False,
         "ayah_text_overlap": False,
         "crossfade_audio_offset": False,
     }
@@ -1678,7 +1698,7 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         "recent_cover_history_window": 3,
         "scene_transition": {"type": "synchronized_hard_cut_at_ayah_boundary", "duration_seconds": 0.0, "audio_reencoded": False, "ayah_text_overlap": False},
         "opening_title_overlay": {"included_in_video": True, "background_is_transparent": True, "duration_seconds": INTRO_DURATION_SECONDS, "fade_seconds": INTRO_FADE_SECONDS, "fade_start_seconds": INTRO_DURATION_SECONDS - INTRO_FADE_SECONDS, "ayah_visible_from_seconds": 0, "audio_starts_at_seconds": 0, "transition": "transparent_title_overlay_fades_over_first_ayah", "template_count": len(COVER_TEMPLATE_IDS), "title_font": "Amiri Bold", "title_vocalization": "full_tashkeel"},
-        "note": "The full approved photo-and-video catalog is rotated in catalog order with persistent recent-use avoidance. Ayah scenes cut exactly at audio boundaries without crossfading text; original MP3 recitation is stream-copied. The opening surah title and ayah-range layer has a transparent background and fades out over the first 0.8 seconds beginning at 0.4 seconds, so the first complete ayah and its translation remain visible from t=0 underneath it. The approved ornament, Amiri Bold title, background, and original recitation are unchanged; the video remains review-only.",
+        "note": "The full approved photo-and-video catalog is rotated in catalog order with persistent recent-use avoidance. Ayah scenes cut exactly at audio boundaries without crossfading text; source recitation is joined on a continuous sample-clock timeline, and the final frame is held until the complete audio tail finishes. The opening surah title and ayah-range layer has a transparent background and fades out over the first 0.8 seconds beginning at 0.4 seconds, so the first complete ayah and its translation remain visible from t=0 underneath it. The approved ornament, Amiri Bold title, background, and source recitation are unchanged; the video remains review-only.",
     }
     (output_dir / "preview_report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     return result
