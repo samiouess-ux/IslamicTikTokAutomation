@@ -678,7 +678,7 @@ class ReviewPreviewRendererTests(unittest.TestCase):
 
 
     @patch("render_quran_review_previews.subprocess.run")
-    def test_scene_assembly_cuts_at_ayah_boundaries_and_stream_copies_original_audio(self, run):
+    def test_scene_assembly_resets_audio_timestamps_and_preserves_final_ayah_tail(self, run):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             segments = [root / "ayah-1.mp4", root / "ayah-2.mp4"]
@@ -687,18 +687,26 @@ class ReviewPreviewRendererTests(unittest.TestCase):
                 path.write_bytes(b"media")
             concat = root / "segments.txt"
             output = root / "review.mp4"
-            result = renderer.assemble_review_segments(segments, audio_files, concat, output, root)
+            with patch("render_quran_review_previews.media_duration_seconds",
+                       side_effect=[10.0, 10.15]):
+                result = renderer.assemble_review_segments(segments, audio_files, concat, output, root)
             commands = [call.args[0] for call in run.call_args_list]
             video_command, audio_command, mux_command = commands
             self.assertIn(str(concat), video_command)
             self.assertIn("-an", video_command)
             self.assertIn("copy", video_command)
             self.assertIn(str(root / "audio_segments.txt"), audio_command)
-            self.assertIn("copy", audio_command)
+            self.assertIn("asetpts=N/SR/TB", audio_command)
+            self.assertIn("libmp3lame", audio_command)
+            self.assertNotIn("copy", audio_command)
+            self.assertIn("tpad=stop_mode=clone:stop_duration=0.270", mux_command)
             self.assertIn("-shortest", mux_command)
             self.assertIn("-c:a", mux_command)
             self.assertIn("copy", mux_command)
-            self.assertFalse(result["audio_reencoded"])
+            self.assertIn("libx264", mux_command)
+            self.assertTrue(result["audio_reencoded"])
+            self.assertTrue(result["audio_timestamps_reset"])
+            self.assertTrue(result["video_tail_padded_to_audio"])
             self.assertEqual(result["transition"], "synchronized_hard_cut_at_ayah_boundary")
             self.assertEqual(result["transition_seconds"], 0.0)
             self.assertFalse(result["ayah_text_overlap"])
