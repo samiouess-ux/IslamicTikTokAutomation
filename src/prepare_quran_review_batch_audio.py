@@ -284,10 +284,11 @@ def resolve_yasser_ayah_ctc_boundaries(
     chapter_path: Path, surah: int, ayah: int,
     official_start: float, official_end: float,
 ) -> tuple[float, float]:
-    """Resolve one complete Yasser ayah from chapter audio, with neighbor-word guards.
+    """Resolve one complete Yasser ayah, retaining the final word's acoustic tail.
 
-    Provider timestamps are only a search window. The extracted audio boundaries
-    come from the first and last canonical Hafs words of the target ayah.
+    Provider timestamps are only a search window. CTC locates the first and last
+    canonical Hafs words; extraction keeps a short tail after the last word while
+    stopping before the next ayah's first word.
     """
     from arabic_ctc_aligner import align_audio
     from quran_word_align.align import mushaf_words
@@ -388,22 +389,39 @@ def resolve_yasser_ayah_ctc_boundaries(
             raise RuntimeError(f"CTC word order/timing is invalid inside {surah}:{ayah}.")
         previous_word_end = word_end
 
-    duration = end - start
-    if start < 0 or duration < 0.5 or duration > 90.0 or end <= start:
+    # CTC word timestamps can stop at the token boundary before the final
+    # consonant/vowel release has finished. Keep up to 250 ms of the original
+    # chapter audio after that boundary, but never include the next ayah's word.
+    final_word_tail = 0.25
+    next_word_guard = 0.03
+    if following_start is not None:
+        available_tail = following_start - end - next_word_guard
+        if available_tail < 0.08:
+            raise RuntimeError(
+                f"Insufficient safe audio tail after the final word of {surah}:{ayah}; "
+                "use the provider interval rather than risk clipping the word."
+            )
+        extraction_end = end + min(final_word_tail, available_tail)
+    else:
+        extraction_end = min(chapter_duration, end + final_word_tail)
+
+    duration = extraction_end - start
+    if start < 0 or duration < 0.5 or duration > 90.0 or extraction_end <= start:
         raise RuntimeError(
             f"CTC-derived complete-ayah interval is implausible for {surah}:{ayah}: "
-            f"{start:.3f}-{end:.3f}s."
+            f"{start:.3f}-{extraction_end:.3f}s."
         )
     print(
         f"[YASSER_BOUNDARY] surah={surah} ayah={ayah} "
         "method=short_crop_ctc_with_neighbor_words "
         f"crop_start={crop_start:.3f}s crop_end={crop_end:.3f}s "
         f"official_start={official_start:.3f}s official_end={official_end:.3f}s "
-        f"resolved_start={start:.3f}s resolved_end={end:.3f}s duration={duration:.3f}s "
-        f"target_words={len(target)} start_confidence={start_confidence:.3f} "
-        f"end_confidence={end_confidence:.3f}"
+        f"last_word_end={end:.3f}s resolved_start={start:.3f}s "
+        f"resolved_end={extraction_end:.3f}s tail={extraction_end - end:.3f}s "
+        f"duration={duration:.3f}s target_words={len(target)} "
+        f"start_confidence={start_confidence:.3f} end_confidence={end_confidence:.3f}"
     )
-    return start, end
+    return start, extraction_end
 
 def prepare_yasser_verse_files(
     surah: int, verse_numbers: list[int], candidate_dir: Path,
