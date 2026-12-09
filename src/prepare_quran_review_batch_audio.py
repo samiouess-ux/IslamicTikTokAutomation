@@ -533,6 +533,7 @@ def prepare_yasser_verse_files(
             if (
                 interval_start < 0
                 or interval_start >= chapter_duration
+                or interval_end > chapter_duration + 0.25
                 or interval_duration < 0.5
                 or interval_duration > 90.0
             ):
@@ -560,38 +561,32 @@ def prepare_yasser_verse_files(
                         f"hard_cap={max_combined_seconds:.3f}s"
                     )
                     break
-            # Prefer Yasser's own word-level CTC boundaries. If CTC cannot
-            # resolve this ayah, fall back only to the Quran Foundation's
-            # official per-ayah interval after validating it against the
-            # downloaded chapter and the decoded extraction duration below.
-            # The renderer independently falls back to showing the whole ayah
-            # when word-level display timing cannot be verified.
-            try:
-                start, end = resolve_yasser_ayah_ctc_boundaries(
-                    chapter_path, surah, number, start, end,
+            # Use Quran Foundation's ordered verse timestamps for audio extraction.
+            # Per-ayah CTC cuts can align short/repeated words to an earlier occurrence
+            # elsewhere in the chapter (the Shura run resolved ayah 1 at 0.2s although
+            # its official interval began at 7.25s). Keep CTC for on-screen word timing
+            # only; the renderer validates it and falls back to the complete ayah.
+            # End each audio segment exactly at the next ayah's start so the original
+            # reciter audio between verses (natural release/breath/pause) is preserved.
+            provider_start, provider_end = intervals[number]
+            next_interval = intervals.get(number + 1)
+            start = provider_start
+            if next_interval is not None:
+                end = next_interval[0]
+            else:
+                end = min(chapter_duration, provider_end + 0.20)
+            if end <= start or end - start > 90.0:
+                raise YasserTimestampValidationError(
+                    f"Yasser contiguous ayah extraction interval is invalid for "
+                    f"{surah}:{number}: {start:.3f}-{end:.3f}s."
                 )
-                boundary_method = "ctc"
-            except Exception as error:
-                provider_start, provider_end = intervals[number]
-                if provider_end > chapter_duration + 0.25:
-                    # Never fall back to an interval extending beyond the
-                    # actual recording: that could create a truncated ayah.
-                    # Defer the whole candidate unless CTC verifies the full
-                    # ayah inside the downloaded chapter.
-                    raise YasserTimestampValidationError(
-                        f"Yasser CTC could not verify complete ayah {surah}:{number} "
-                        f"with provider end {provider_end:.3f}s beyond chapter "
-                        f"duration {chapter_duration:.3f}s: {type(error).__name__}: {str(error)[:200]}"
-                    ) from error
-                start, end = provider_start, provider_end
-                boundary_method = "official_provider_ayah_interval"
-                print(
-                    f"[YASSER_BOUNDARY] surah={surah} ayah={number} "
-                    f"method={boundary_method} "
-                    f"start={start:.3f}s end={end:.3f}s "
-                    f"ctc_error_type={type(error).__name__} "
-                    f"ctc_error={str(error)[:300]}"
-                )
+            print(
+                f"[YASSER_BOUNDARY] surah={surah} ayah={number} "
+                "method=official_provider_contiguous_interval "
+                f"start={start:.3f}s end={end:.3f}s "
+                f"provider_ayah_end={provider_end:.3f}s "
+                f"preserved_transition_seconds={max(0.0, end - provider_end):.3f}s"
+            )
             if previous_extracted_end is not None and start < previous_extracted_end - 0.05:
                 raise YasserTimestampValidationError(
                     f"Yasser ayah {surah}:{number} overlaps the preceding extracted ayah: "
@@ -928,7 +923,7 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
         "recitation": "Hafs",
         "audio_provider_attribution": "Quran Foundation" if reciter == "yasser" else "King Fahd Complex",
         "audio_processing": (
-            "Quran Foundation timestamped per-ayah extraction; whole ayahs retained in Quran order"
+            "Quran Foundation contiguous per-ayah timestamps; original inter-ayah audio preserved; whole ayahs retained in Quran order"
             if reciter == "yasser" else
             "complete_ordered_contiguous_whole_ayah_parts_prefer_45_seconds_pack_until_60_second_hard_cap_edge_only_silence_detection_and_mp3_stream_copy"
         ),

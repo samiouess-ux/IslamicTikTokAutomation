@@ -1630,6 +1630,7 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         previews.append({
             "candidate_id": part_id,
             "source_candidate_id": source_candidate_id,
+            "selected_reciter": item.get("selected_reciter", "Maher Al-Muaiqly"),
             "part_index": int(item.get("part_index", 1)),
             "part_count": int(item.get("part_count", 1)),
             "surah_number": int(candidate["surah_number"]),

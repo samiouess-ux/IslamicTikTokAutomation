@@ -82,6 +82,20 @@ jobs:
       - name: Block automatic sends when a previous Telegram outcome is unresolved
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true)
         run: python src/quran_delivery_attempt.py guard --pending data/quran_delivery_pending.json --history data/quran_delivery_history.json
+      - name: Persist reconciled Telegram delivery checkpoint before selecting the next reciter
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/quran_delivery_history.json data/quran_delivery_pending.json
+          if git diff --cached --quiet; then
+            echo "No previous Telegram checkpoint needed reconciliation."
+          else
+            git commit -m "Reconcile previous Telegram delivery before next Quran selection"
+            git fetch origin "$GITHUB_REF_NAME"
+            git -c rebase.autoStash=true rebase "origin/$GITHUB_REF_NAME"
+            git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+          fi
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

@@ -41,6 +41,20 @@ class QuranVisualHistoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "different visual assets"):
             record_visual_delivery(history, changed, telegram_confirmed=True)
 
+    def test_same_candidate_can_be_recorded_for_both_reciters(self):
+        history = record_visual_delivery(
+            {"schema_version": 1, "deliveries": []}, self.report(), telegram_confirmed=True
+        )
+        yasser = self.report()
+        yasser["items"][0]["selected_reciter"] = "Yasser Al-Dosari"
+        yasser["items"][0]["cover_template_id"] = "cover-blue"
+        record_visual_delivery(history, yasser, telegram_confirmed=True)
+        self.assertEqual(len(history["deliveries"]), 2)
+        self.assertEqual(
+            [item["selected_reciter"] for item in history["deliveries"]],
+            ["Maher Al-Muaiqly", "Yasser Al-Dosari"],
+        )
+
     def test_recent_usage_uses_bounded_windows(self):
         history = {"schema_version": 1, "deliveries": []}
         for index in range(8):

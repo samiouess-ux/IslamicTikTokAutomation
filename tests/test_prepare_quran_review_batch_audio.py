@@ -70,8 +70,8 @@ class QuranBatchAudioTests(unittest.TestCase):
                     return JsonResponse({"audio_file": {
                         "audio_url": "https://audio.example/chapter.mp3",
                         "timestamps": [
-                            {"verse_key": "12:1", "timestamp_from": 0, "timestamp_to": 5000},
-                            {"verse_key": "12:2", "timestamp_from": 5000, "timestamp_to": 12000},
+                            {"verse_key": "12:1", "timestamp_from": 0, "timestamp_to": 4500},
+                            {"verse_key": "12:2", "timestamp_from": 5000, "timestamp_to": 10000},
                         ],
                     }})
                 raise AssertionError(url)
@@ -81,7 +81,9 @@ class QuranBatchAudioTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            ffmpeg_commands = []
             def fake_ffmpeg(command, **kwargs):
+                ffmpeg_commands.append(list(command))
                 Path(command[-1]).write_bytes(b"extracted-ayah-audio")
                 return None
             with (
@@ -101,6 +103,8 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertTrue(Path(files["2"]).is_file())
             self.assertEqual(set(alignment_files), {"1", "2"})
             self.assertEqual(alignment_offsets["2"], 5.0)
+            self.assertIn("atrim=start=0.000:end=5.000", ffmpeg_commands[0])
+            self.assertIn("atrim=start=5.000:end=10.000", ffmpeg_commands[1])
             self.assertEqual(alignment_files["1"], alignment_files["2"])
             self.assertTrue(Path(alignment_files["2"]).is_file())
             self.assertTrue((root / "candidate" / "temporary_yasser_chapter.mp3").exists())
@@ -146,7 +150,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                         "audio_url": "https://audio.example/chapter.mp3",
                         "timestamps": [
                             {"verse_key": "73:1", "timestamp_from": 3000, "timestamp_to": 8640},
-                            {"verse_key": "73:2", "timestamp_from": 8650, "timestamp_to": 11870},
+                            {"verse_key": "73:2", "timestamp_from": 8600, "timestamp_to": 11870},
                         ],
                     }})
                 raise AssertionError(url)
@@ -169,7 +173,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                 ),
             ):
                 with self.assertRaisesRegex(
-                    module.YasserTimestampValidationError, "overlaps the preceding extracted ayah"
+                    module.YasserTimestampValidationError, "Invalid or out-of-order Yasser timestamps"
                 ):
                     module.prepare_yasser_verse_files(73, [1, 2], root / "candidate")
 

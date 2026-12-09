@@ -7,6 +7,9 @@ from pathlib import Path
 from typing import Any
 
 EMPTY = {"schema_version": 1, "deliveries": []}
+MAHER = "Maher Al-Muaiqly"
+YASSER = "Yasser Al-Dosari"
+RECITERS = {MAHER, YASSER}
 BACKGROUND_WINDOW = 6
 COVER_WINDOW = 3
 
@@ -73,8 +76,20 @@ def record_visual_delivery(history: dict[str, Any], report: dict[str, Any],
             "categories": sorted({str(tag).strip().lower() for tag in tags if isinstance(tag, str) and tag.strip()}),
             "background_type": background.get("background_type", "unknown"),
         })
-    entry = {"candidate_id": candidate_id, "backgrounds": backgrounds, "cover_template_id": cover_id}
-    existing = next((x for x in history["deliveries"] if x.get("candidate_id") == candidate_id), None)
+    selected_reciter = str(item.get("selected_reciter") or MAHER).strip()
+    if selected_reciter not in RECITERS:
+        raise ValueError(f"Unsupported reciter in visual history: {selected_reciter!r}")
+    entry = {
+        "candidate_id": candidate_id,
+        "selected_reciter": selected_reciter,
+        "backgrounds": backgrounds,
+        "cover_template_id": cover_id,
+    }
+    existing = next((
+        x for x in history["deliveries"]
+        if x.get("candidate_id") == candidate_id
+        and str(x.get("selected_reciter") or MAHER) == selected_reciter
+    ), None)
     if existing:
         if {key: existing.get(key) for key in entry} != entry:
             raise ValueError("Candidate id already exists with different visual assets; refusing overwrite.")
