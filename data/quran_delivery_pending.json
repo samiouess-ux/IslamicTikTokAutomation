@@ -1,26 +1,28 @@
 {
   "schema_version": 1,
-  "status": "telegram_confirmed",
-  "candidate_id": "quran_s042_001_053_part_001",
-  "source_candidate_id": "quran_s042_001_053",
-  "surah_number": 42,
+  "status": "sending_or_outcome_unknown",
+  "candidate_id": "quran_s107_001_007_part_001",
+  "source_candidate_id": "quran_s107_001_007",
+  "surah_number": 107,
   "selected_verses": [
     1,
     2,
     3,
     4,
-    5
+    5,
+    6,
+    7
   ],
-  "selected_reciter": "Yasser Al-Dosari",
+  "selected_reciter": "Maher Al-Muaiqly",
   "ayah_references": [
-    "42:1",
-    "42:2",
-    "42:3",
-    "42:4",
-    "42:5"
+    "107:1",
+    "107:2",
+    "107:3",
+    "107:4",
+    "107:5",
+    "107:6",
+    "107:7"
   ],
-  "created_at_utc": "2026-12-09T11:12:47.422589+00:00",
-  "recovery_note": "Telegram API confirmed this message; the next scheduled run can safely reconcile it into delivery history.",
-  "telegram_message_id": 229,
-  "telegram_confirmed_at_utc": "2026-12-09T11:12:54.776122+00:00"
+  "created_at_utc": "2026-12-09T17:12:43.964405+00:00",
+  "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation."
 }
