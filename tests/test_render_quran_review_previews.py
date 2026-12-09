@@ -485,7 +485,8 @@ class ReviewPreviewRendererTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             batch, report = self.fixtures(root)
-            result = render(batch, report, root / "out", background_rotation_index=2, visual_history_path=root / "empty_visual_history.json")
+            with patch("render_quran_review_previews.media_duration_seconds", return_value=25.0):
+                result = render(batch, report, root / "out", background_rotation_index=2, visual_history_path=root / "empty_visual_history.json")
             self.assertEqual(result["preview_count"], 2)
             self.assertEqual([x["background"]["id"] for x in result["items"]], [
                 "pexels-sunset-sky-35477402", "pexels-mountain-bridge-5903759"
@@ -568,7 +569,8 @@ class ReviewPreviewRendererTests(unittest.TestCase):
             report_data["items"][0]["duration_seconds"] = 49.737
             batch.write_text(json.dumps(batch_data), encoding="utf-8")
             report.write_text(json.dumps(report_data), encoding="utf-8")
-            result = render(batch, report, root / "out", minimum_previews=1)
+            with patch("render_quran_review_previews.media_duration_seconds", return_value=49.737):
+                result = render(batch, report, root / "out", minimum_previews=1)
             self.assertEqual(result["preview_count"], 1)
             self.assertEqual(result["items"][0]["duration_seconds"], 49.737)
             self.assertFalse(result["production_approved"])
@@ -601,7 +603,8 @@ class ReviewPreviewRendererTests(unittest.TestCase):
             batch_data = json.loads(batch.read_text(encoding="utf-8"))
             batch_data["passages"] = batch_data["passages"][:1]
             batch.write_text(json.dumps(batch_data), encoding="utf-8")
-            result = render(batch, report, root / "out", minimum_previews=1)
+            with patch("render_quran_review_previews.media_duration_seconds", return_value=31.9):
+                result = render(batch, report, root / "out", minimum_previews=1)
             self.assertEqual(result["preview_count"], 1)
             self.assertEqual(result["items"][0]["verses"], [81, 82])
             self.assertEqual(make_frame.call_count, 2)
