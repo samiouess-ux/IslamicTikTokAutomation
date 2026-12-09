@@ -1388,6 +1388,26 @@
         "daily"
       ],
       "confirmed_at_utc": "2026-12-09T03:16:12.418855+00:00"
+    },
+    {
+      "candidate_id": "quran_s092_001_021_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "hashtags_ar": [
+        "#تذكير_إيماني",
+        "#آيات_قرآنية",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#ReadQuran",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "reminder"
+      ],
+      "cta_ids": [
+        "reflect2"
+      ],
+      "confirmed_at_utc": "2026-12-09T19:33:21.160911+00:00"
     }
   ]
 }

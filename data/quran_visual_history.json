@@ -2882,6 +2882,115 @@
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-09T03:16:12.447433+00:00",
       "selected_reciter": "Maher Al-Muaiqly"
+    },
+    {
+      "candidate_id": "quran_s092_001_021_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "backgrounds": [
+        {
+          "id": "pexels-mosque-architecture-28899957",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-31607767",
+          "categories": [
+            "architecture",
+            "islamic_art",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-34993385",
+          "categories": [
+            "mosque",
+            "prayer",
+            "quran"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-31433867",
+          "categories": [
+            "architecture",
+            "mosque",
+            "prayer",
+            "quran"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-34317177",
+          "categories": [
+            "architecture",
+            "calligraphy",
+            "mosque",
+            "prayer"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-40352601",
+          "categories": [
+            "lantern",
+            "prayer",
+            "quran"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-28975736",
+          "categories": [
+            "architecture",
+            "calligraphy",
+            "islamic_art"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-illuminated-mosque-night-34928699",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-moroccan-courtyard-tiles-34527220",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-moroccan-courtyard-decor-32719926",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mosque-minaret-lush-trees-35447276",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mosque-river-mostar-27529804",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mosque-waterfront-12536108",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-waterfall-forest-12110531",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-ancient-mosque-architecture-36628576",
+          "categories": [],
+          "background_type": "moving_video"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-09T19:33:21.197459+00:00"
     }
   ]
 }
