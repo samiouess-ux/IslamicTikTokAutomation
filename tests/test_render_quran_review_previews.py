@@ -702,7 +702,7 @@ class ReviewPreviewRendererTests(unittest.TestCase):
             self.assertIn("asetpts=N/SR/TB", audio_command)
             self.assertIn("libmp3lame", audio_command)
             self.assertNotIn("copy", audio_command)
-            self.assertIn("tpad=stop_mode=clone:stop_duration=0.270", mux_command)
+            self.assertTrue(any("tpad=stop_mode=clone:stop_duration=0.270" in arg for arg in mux_command))
             self.assertIn("-shortest", mux_command)
             self.assertIn("-c:a", mux_command)
             self.assertIn("copy", mux_command)
