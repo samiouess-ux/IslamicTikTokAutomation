@@ -27,7 +27,7 @@ class FakeArchive:
 
 
 class QuranBatchAudioTests(unittest.TestCase):
-    def test_yasser_audio_is_extracted_as_individual_timestamped_ayah_files(self):
+    def test_yasser_audio_preserves_original_transition_between_ayahs(self):
         class JsonResponse:
             def __init__(self, payload):
                 self.payload = payload
@@ -103,14 +103,14 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertTrue(Path(files["2"]).is_file())
             self.assertEqual(set(alignment_files), {"1", "2"})
             self.assertEqual(alignment_offsets["2"], 5.0)
-            self.assertIn("atrim=start=0.000:end=5.000", ffmpeg_commands[0])
-            self.assertIn("atrim=start=5.000:end=10.000", ffmpeg_commands[1])
+            self.assertIn("atrim=start=0.000:end=5.000,asetpts=PTS-STARTPTS", ffmpeg_commands[0])
+            self.assertIn("atrim=start=5.000:end=10.000,asetpts=PTS-STARTPTS", ffmpeg_commands[1])
             self.assertEqual(alignment_files["1"], alignment_files["2"])
             self.assertTrue(Path(alignment_files["2"]).is_file())
             self.assertTrue((root / "candidate" / "temporary_yasser_chapter.mp3").exists())
 
 
-    def test_yasser_rejects_ctc_intervals_that_overlap_between_ayahs(self):
+    def test_yasser_rejects_overlapping_provider_intervals(self):
         class JsonResponse:
             def __init__(self, payload):
                 self.payload = payload

@@ -625,7 +625,13 @@
     "87:14",
     "87:15",
     "87:16",
-    "87:17"
+    "87:17",
+    "107:2",
+    "107:3",
+    "107:4",
+    "107:5",
+    "107:6",
+    "107:7"
   ],
   "deliveries": [
     {
@@ -3190,6 +3196,32 @@
       ],
       "selected_reciter": "Yasser Al-Dosari",
       "delivered_at_utc": "2026-12-09T03:16:12.391251+00:00"
+    },
+    {
+      "candidate_id": "quran_s107_001_007_part_001",
+      "surah_number": 107,
+      "selected_verses": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "ayah_references": [
+        "107:1",
+        "107:2",
+        "107:3",
+        "107:4",
+        "107:5",
+        "107:6",
+        "107:7"
+      ],
+      "selected_reciter": "Maher Al-Muaiqly",
+      "telegram_message_id": 228,
+      "delivered_at_utc": "2026-12-09T07:17:46.233048+00:00",
+      "reconciled_from_overwritten_checkpoint": true
     }
   ],
   "reciter_ayah_references": {
@@ -3837,7 +3869,67 @@
       "51:21",
       "51:22",
       "51:23",
-      "59:1"
+      "59:1",
+      "107:1",
+      "107:2",
+      "107:3",
+      "107:4",
+      "107:5",
+      "107:6",
+      "107:7"
     ]
-  }
+  },
+  "rejected_deliveries": [
+    {
+      "candidate_id": "quran_s042_001_053_part_001",
+      "surah_number": 42,
+      "selected_verses": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ayah_references": [
+        "42:1",
+        "42:2",
+        "42:3",
+        "42:4",
+        "42:5"
+      ],
+      "selected_reciter": "Yasser Al-Dosari",
+      "telegram_message_id": 229,
+      "attempted_at_utc": "2026-12-09T11:12:54.776122+00:00",
+      "status": "quality_rejected_not_counted_as_delivered",
+      "reason": "User reported clipped inter-ayah audio and unsynchronized ayah transitions. Keep these Yasser ayahs unused so they can be regenerated after the audio-boundary correction."
+    },
+    {
+      "candidate_id": "quran_s107_001_007_part_001",
+      "surah_number": 107,
+      "selected_verses": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "ayah_references": [
+        "107:1",
+        "107:2",
+        "107:3",
+        "107:4",
+        "107:5",
+        "107:6",
+        "107:7"
+      ],
+      "selected_reciter": "Maher Al-Muaiqly",
+      "telegram_message_id": 230,
+      "attempted_at_utc": "2026-12-09T17:12:48.842189+00:00",
+      "duplicate_of_telegram_message_id": 228,
+      "status": "duplicate_delivery_not_counted_twice",
+      "reason": "Same Maher candidate was sent again after the previous confirmed checkpoint was not persisted; its ayahs remain consumed once."
+    }
+  ]
 }

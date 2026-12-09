@@ -530,10 +530,14 @@ def prepare_yasser_verse_files(
             # trailing silence). Treat that end only as a search hint: CTC
             # clamps its crop to the real chapter duration and must verify
             # every target word before any audio is extracted.
+            if interval_end > chapter_duration + 0.25:
+                raise YasserTimestampValidationError(
+                    f"Yasser official ayah interval for {surah}:{number} ends beyond "
+                    f"chapter duration {chapter_duration:.3f}s: {interval_end:.3f}s."
+                )
             if (
                 interval_start < 0
                 or interval_start >= chapter_duration
-                or interval_end > chapter_duration + 0.25
                 or interval_duration < 0.5
                 or interval_duration > 90.0
             ):
