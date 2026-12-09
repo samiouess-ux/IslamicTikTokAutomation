@@ -2674,6 +2674,143 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-08T22:17:21.527469+00:00"
+    },
+    {
+      "candidate_id": "quran_s087_001_019_part_001",
+      "backgrounds": [
+        {
+          "id": "pexels-islamic-dome-geometric-40564360",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-modern-mosque-interior-35417846",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-38901615",
+          "categories": [
+            "hajj",
+            "kaaba",
+            "mecca",
+            "pilgrimage"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-ocean-shore-35036280",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-sunset-sky-35477402",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mountain-bridge-5903759",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-5722258",
+          "categories": [
+            "mosque",
+            "nature",
+            "rural"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-11880826",
+          "categories": [
+            "forest",
+            "mountains",
+            "nature",
+            "sea"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-34321267",
+          "categories": [
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-33406291",
+          "categories": [
+            "forest",
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-3832482",
+          "categories": [
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-5300216",
+          "categories": [
+            "mountains",
+            "river",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-13721885",
+          "categories": [
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-20287033",
+          "categories": [
+            "mountains",
+            "nature",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-13909011",
+          "categories": [
+            "forest",
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-1681875",
+          "categories": [
+            "nature"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-34219158",
+          "categories": [
+            "architecture",
+            "islamic_art",
+            "mosque"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-09T03:16:12.447433+00:00"
     }
   ]
 }
