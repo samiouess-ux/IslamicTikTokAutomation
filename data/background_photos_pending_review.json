@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "source": "Pexels",
-  "status": "pending_visual_review",
-  "approval_note": "Ten new Pexels candidates selected for review only. None are approved or enabled for production. Existing approved backgrounds remain unchanged in data/background_photos_manifest.json.",
+  "status": "user_approved_pending_integration",
+  "approval_note": "All ten Pexels candidates were explicitly approved by the user after reviewing the Quran-overlay contact sheet. Approval is recorded; candidates remain excluded from production until image assets are downloaded, validated, and added to the production manifest.",
   "usage": "Review-only intake. The workflow downloads temporary source images, composites the existing approved Quran overlay, and uploads a short-lived review artifact. No source image is committed and no production renderer is changed.",
   "candidates": [
     {
@@ -19,7 +19,11 @@
         "mosque",
         "minaret",
         "night"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation."
     },
     {
       "id": "pexels-38812092",
@@ -35,7 +39,11 @@
         "mosque",
         "courtyard",
         "sunset"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation."
     },
     {
       "id": "pexels-37064957",
@@ -51,7 +59,11 @@
         "mosque",
         "courtyard",
         "architecture"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation."
     },
     {
       "id": "pexels-18454020",
@@ -67,7 +79,11 @@
         "mosque",
         "forest",
         "mountains"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation."
     },
     {
       "id": "pexels-20665335",
@@ -83,7 +99,11 @@
         "mosque",
         "forest",
         "mountains"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation."
     },
     {
       "id": "pexels-27028484",
@@ -100,7 +120,11 @@
         "hills",
         "forest",
         "sunset"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation."
     },
     {
       "id": "pexels-29104555",
@@ -116,7 +140,11 @@
         "desert",
         "mountains",
         "sunset"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation."
     },
     {
       "id": "pexels-27331754",
@@ -132,7 +160,11 @@
         "desert",
         "sand",
         "nature"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation."
     },
     {
       "id": "pexels-36324028",
@@ -148,7 +180,11 @@
         "mosque",
         "minaret",
         "night"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation."
     },
     {
       "id": "pexels-33528227",
@@ -164,9 +200,16 @@
         "river",
         "desert",
         "sunset"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation."
     }
   ],
-  "user_approval_required": true,
-  "production_enabled": false
+  "user_approval_required": false,
+  "production_enabled": false,
+  "user_approved": true,
+  "user_approved_on": "2026-12-10",
+  "user_approval_scope": "All 10 candidates in this review batch (pexels-40981554, pexels-38812092, pexels-37064957, pexels-18454020, pexels-20665335, pexels-27028484, pexels-29104555, pexels-27331754, pexels-36324028, pexels-33528227)"
 }
