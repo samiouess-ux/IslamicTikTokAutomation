@@ -1,118 +1,172 @@
 {
   "schema_version": 1,
   "source": "Pexels",
-  "status": "approved_by_user_and_imported",
-  "approval_note": "All six candidates were explicitly approved by the user after reviewing the Quran-overlay contact sheet and have been imported into the production photo manifest. This file remains as the original intake/review record.",
-  "usage": "Review-only intake. Images are downloaded and resized in GitHub Actions artifacts; source images are not committed to the repository.",
+  "status": "pending_visual_review",
+  "approval_note": "Ten new Pexels candidates selected for review only. None are approved or enabled for production. Existing approved backgrounds remain unchanged in data/background_photos_manifest.json.",
+  "usage": "Review-only intake. The workflow downloads temporary source images, composites the existing approved Quran overlay, and uploads a short-lived review artifact. No source image is committed and no production renderer is changed.",
   "candidates": [
     {
-      "id": "pexels-39965216",
-      "photo_id": 39965216,
-      "description": "Mosque with twin minarets beneath a blue sky",
-      "source_page_url": "https://www.pexels.com/photo/majestic-mosque-with-dual-minarets-under-blue-sky-39965216/",
-      "image_url": "https://images.pexels.com/photos/39965216/pexels-photo-39965216.jpeg?auto=compress&cs=tinysrgb&w=1440",
-      "source_dimensions": "3510x6240",
-      "source_aspect_ratio": "9:16",
-      "license": "Pexels License — source page marked Free",
-      "tags": [
-        "mosque",
-        "architecture",
-        "sky"
-      ],
-      "approval_status": "approved",
-      "user_approved": true,
-      "user_approved_on": "2026-11-27"
-    },
-    {
-      "id": "pexels-39965214",
-      "photo_id": 39965214,
-      "description": "Historic mosque minarets and dome against a blue sky",
-      "source_page_url": "https://www.pexels.com/photo/historic-mosque-minarets-against-blue-sky-39965214/",
-      "image_url": "https://images.pexels.com/photos/39965214/pexels-photo-39965214.jpeg?auto=compress&cs=tinysrgb&w=1440",
-      "source_dimensions": "3510x6240",
-      "source_aspect_ratio": "9:16",
-      "license": "Pexels License — source page marked Free",
-      "tags": [
-        "mosque",
-        "architecture",
-        "sky"
-      ],
-      "approval_status": "approved",
-      "user_approved": true,
-      "user_approved_on": "2026-11-27"
-    },
-    {
-      "id": "pexels-37490044",
-      "photo_id": 37490044,
-      "description": "Egyptian mosque minaret at dusk",
-      "source_page_url": "https://www.pexels.com/photo/stunning-egyptian-mosque-minaret-at-dusk-37490044/",
-      "image_url": "https://images.pexels.com/photos/37490044/pexels-photo-37490044.jpeg?auto=compress&cs=tinysrgb&w=1440",
-      "source_dimensions": "1836x3264",
-      "source_aspect_ratio": "9:16",
-      "license": "Pexels License — source page marked Free",
+      "id": "pexels-40981554",
+      "photo_id": 40981554,
+      "creator": "nabil atiche",
+      "description": "Illuminated Moroccan minaret at night",
+      "source_page_url": "https://www.pexels.com/photo/illuminated-minaret-at-night-40981554/",
+      "image_url": "https://images.pexels.com/photos/40981554/pexels-photo-40981554.jpeg?cs=srgb&dl=pexels-nabil-atiche-422925616-40981554.jpg&fm=jpg",
+      "source_dimensions": "5304x7952",
+      "source_aspect_ratio": "portrait",
+      "license": "Pexels License — Free",
       "tags": [
         "mosque",
         "minaret",
-        "dusk"
-      ],
-      "approval_status": "approved",
-      "user_approved": true,
-      "user_approved_on": "2026-11-27"
+        "night"
+      ]
     },
     {
-      "id": "pexels-36749078",
-      "photo_id": 36749078,
-      "description": "Intricate mosque interior with decorative tilework",
-      "source_page_url": "https://www.pexels.com/photo/intricate-mosque-interior-with-stunning-tiles-36749078/",
-      "image_url": "https://images.pexels.com/photos/36749078/pexels-photo-36749078.jpeg?auto=compress&cs=tinysrgb&w=1440",
-      "source_dimensions": "2268x4032",
-      "source_aspect_ratio": "9:16",
-      "license": "Pexels License — source page marked Free",
+      "id": "pexels-38812092",
+      "photo_id": 38812092,
+      "creator": "Hussain Badshah",
+      "description": "Cairo mosque courtyard at sunset",
+      "source_page_url": "https://www.pexels.com/photo/cairo-mosque-courtyard-at-sunset-with-minaret-38812092/",
+      "image_url": "https://images.pexels.com/photos/38812092/pexels-photo-38812092.jpeg?cs=srgb&dl=pexels-hussain-badshah-2084644-38812092.jpg&fm=jpg",
+      "source_dimensions": "2211x3930",
+      "source_aspect_ratio": "portrait",
+      "license": "Pexels License — Free",
       "tags": [
         "mosque",
-        "interior",
-        "islamic_art"
-      ],
-      "approval_status": "approved",
-      "user_approved": true,
-      "user_approved_on": "2026-11-27"
+        "courtyard",
+        "sunset"
+      ]
     },
     {
-      "id": "pexels-12396074",
-      "photo_id": 12396074,
-      "description": "Waterfall in a green forest",
-      "source_page_url": "https://www.pexels.com/photo/waterfall-in-forest-12396074/",
-      "image_url": "https://images.pexels.com/photos/12396074/pexels-photo-12396074.jpeg?auto=compress&cs=tinysrgb&w=1440",
+      "id": "pexels-37064957",
+      "photo_id": 37064957,
+      "creator": "Sinan Aslan",
+      "description": "Historic mosque courtyard and minaret",
+      "source_page_url": "https://www.pexels.com/photo/historic-mosque-courtyard-with-minaret-37064957/",
+      "image_url": "https://images.pexels.com/photos/37064957/pexels-photo-37064957.jpeg?cs=srgb&dl=pexels-sinan-aslan-1844393508-37064957.jpg&fm=jpg",
+      "source_dimensions": "2592x4608",
+      "source_aspect_ratio": "9:16",
+      "license": "Pexels License — Free",
+      "tags": [
+        "mosque",
+        "courtyard",
+        "architecture"
+      ]
+    },
+    {
+      "id": "pexels-18454020",
+      "photo_id": 18454020,
+      "creator": "Sefa Tekin",
+      "description": "Minaret in a misty forest on a mountain slope",
+      "source_page_url": "https://www.pexels.com/photo/mosque-minaret-in-a-forest-on-a-mountain-slope-18454020/",
+      "image_url": "https://images.pexels.com/photos/18454020/pexels-photo-18454020.jpeg?cs=srgb&dl=pexels-sefa-tekin-164969501-18454020.jpg&fm=jpg",
+      "source_dimensions": "3744x5616",
+      "source_aspect_ratio": "2:3",
+      "license": "Pexels License — Free",
+      "tags": [
+        "mosque",
+        "forest",
+        "mountains"
+      ]
+    },
+    {
+      "id": "pexels-20665335",
+      "photo_id": 20665335,
+      "creator": "Eren Arıcı",
+      "description": "Hilltop mosque surrounded by green forest and mountains",
+      "source_page_url": "https://www.pexels.com/photo/a-mosque-in-mountains-20665335/",
+      "image_url": "https://images.pexels.com/photos/20665335/pexels-photo-20665335.jpeg?cs=srgb&dl=pexels-eren-arici-718198662-20665335.jpg&fm=jpg",
       "source_dimensions": "2268x4032",
       "source_aspect_ratio": "9:16",
-      "license": "Pexels License — source page marked Free",
+      "license": "Pexels License — Free",
       "tags": [
-        "waterfall",
+        "mosque",
         "forest",
-        "nature"
-      ],
-      "approval_status": "approved",
-      "user_approved": true,
-      "user_approved_on": "2026-11-27"
+        "mountains"
+      ]
     },
     {
-      "id": "pexels-8316768",
-      "photo_id": 8316768,
-      "description": "Scenic waterfall surrounded by forest",
-      "source_page_url": "https://www.pexels.com/photo/scenic-view-of-a-waterfall-in-the-forest-8316768/",
-      "image_url": "https://images.pexels.com/photos/8316768/pexels-photo-8316768.jpeg?auto=compress&cs=tinysrgb&w=1440",
-      "source_dimensions": "4640x6960",
-      "source_aspect_ratio": "2:3",
-      "license": "Pexels License — source page marked Free; center-cropped to 9:16 for preview",
+      "id": "pexels-27028484",
+      "photo_id": 27028484,
+      "creator": "Gabriel Rissi",
+      "description": "River between sandy and forested hills at sunset",
+      "source_page_url": "https://www.pexels.com/photo/river-surrounded-by-sandy-and-forested-hills-at-sunset-27028484/",
+      "image_url": "https://images.pexels.com/photos/27028484/pexels-photo-27028484.jpeg?cs=srgb&dl=pexels-gabrielrissi-27028484.jpg&fm=jpg",
+      "source_dimensions": "5967x3356",
+      "source_aspect_ratio": "landscape",
+      "license": "Pexels License — Free",
       "tags": [
-        "waterfall",
+        "river",
+        "hills",
         "forest",
+        "sunset"
+      ]
+    },
+    {
+      "id": "pexels-29104555",
+      "photo_id": 29104555,
+      "creator": "Ahmad Malulein",
+      "description": "Wide desert dunes and mountains under a dramatic sunset",
+      "source_page_url": "https://www.pexels.com/photo/stunning-desert-landscape-at-sunset-29104555/",
+      "image_url": "https://images.pexels.com/photos/29104555/pexels-photo-29104555.jpeg?cs=srgb&dl=pexels-ahmad-malulein-1725919878-29104555.jpg&fm=jpg",
+      "source_dimensions": "3840x2160",
+      "source_aspect_ratio": "landscape",
+      "license": "Pexels License — Free",
+      "tags": [
+        "desert",
+        "mountains",
+        "sunset"
+      ]
+    },
+    {
+      "id": "pexels-27331754",
+      "photo_id": 27331754,
+      "creator": "Francesco Ungaro",
+      "description": "Vertical desert dunes with rippled sand",
+      "source_page_url": "https://www.pexels.com/photo/the-desert-is-covered-in-sand-and-ripples-27331754/",
+      "image_url": "https://images.pexels.com/photos/27331754/pexels-photo-27331754.jpeg?cs=srgb&dl=pexels-francesco-ungaro-27331754.jpg&fm=jpg",
+      "source_dimensions": "4160x6240",
+      "source_aspect_ratio": "2:3",
+      "license": "Pexels License — Free",
+      "tags": [
+        "desert",
+        "sand",
         "nature"
-      ],
-      "approval_status": "approved",
-      "user_approved": true,
-      "user_approved_on": "2026-11-27"
+      ]
+    },
+    {
+      "id": "pexels-36324028",
+      "photo_id": 36324028,
+      "creator": "Subhodip Das",
+      "description": "Illuminated mosque minaret against a deep blue night sky",
+      "source_page_url": "https://www.pexels.com/photo/illuminated-mosque-minaret-at-night-36324028/",
+      "image_url": "https://images.pexels.com/photos/36324028/pexels-photo-36324028.jpeg?cs=srgb&dl=pexels-subhodip-das-2158782273-36324028.jpg&fm=jpg",
+      "source_dimensions": "2912x3883",
+      "source_aspect_ratio": "portrait",
+      "license": "Pexels License — Free",
+      "tags": [
+        "mosque",
+        "minaret",
+        "night"
+      ]
+    },
+    {
+      "id": "pexels-33528227",
+      "photo_id": 33528227,
+      "creator": "Oct (Pexels creator profile)",
+      "description": "River flowing through an arid landscape at sunset",
+      "source_page_url": "https://www.pexels.com/photo/serene-river-flowing-through-arid-landscape-at-sunset-33528227/",
+      "image_url": "https://images.pexels.com/photos/33528227/pexels-photo-33528227.jpeg?cs=srgb&dl=pexels-gullllsa-33528227.jpg&fm=jpg",
+      "source_dimensions": "3024x4032",
+      "source_aspect_ratio": "3:4",
+      "license": "Pexels License — Free",
+      "tags": [
+        "river",
+        "desert",
+        "sunset"
+      ]
     }
   ],
-  "approval_recorded_on": "2026-11-27"
+  "user_approval_required": true,
+  "production_enabled": false
 }
