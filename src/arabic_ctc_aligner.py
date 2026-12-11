@@ -88,6 +88,11 @@ def _clean_words(text: str, vocab: dict[str, int]) -> list[str]:
                 continue
             else:
                 raise ValueError(f"Transcript character is not in Arabic CTC vocabulary: U+{ord(char):04X}")
+        # The final alif in Arabic plural-verb spelling (وا) is alif al-fariqa:
+        # it is orthographic and not pronounced. Omit it only from acoustic
+        # model input; retain the canonical Uthmani source text for display.
+        if len(chars) >= 2 and chars[-2:] == ["و", "ا"]:
+            chars.pop()
         if not chars:
             normalized_word = unicodedata.normalize("NFC", raw_word)
             # Standalone Quranic waqf/annotation marks (for example ۚ) are
