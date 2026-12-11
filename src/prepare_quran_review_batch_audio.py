@@ -582,7 +582,17 @@ def prepare_yasser_verse_files(
         final_ctc_boundaries = None
         previous_ctc_end = None
         final_provider_start, final_provider_end = intervals[final_ayah]
-        if final_provider_end > chapter_duration + 0.25:
+        final_timestamp_overruns_chapter = final_provider_end > chapter_duration + 0.25
+        estimated_candidate_duration = sum(
+            intervals[number][1] - intervals[number][0] for number in verse_numbers
+        )
+        final_ayah_can_fit_current_part = (
+            max_combined_seconds is None
+            or estimated_candidate_duration <= (
+                max_combined_seconds + overflow_estimate_tolerance_seconds
+            )
+        )
+        if final_timestamp_overruns_chapter and final_ayah_can_fit_current_part:
             try:
                 resolved_final = resolve_yasser_ayah_ctc_boundaries(
                     chapter_path, surah, final_ayah,
@@ -605,6 +615,16 @@ def prepare_yasser_verse_files(
                     f"CTC could not verify the complete final passage ending at "
                     f"{surah}:{final_ayah}: {str(error)[:400]}"
                 ) from error
+        elif final_timestamp_overruns_chapter:
+            # This final ayah is beyond the current contiguous video's duration
+            # budget. Do not let an unused tail ayah invalidate an earlier,
+            # complete prefix; the selector below will stop before reaching it.
+            print(
+                f"[YASSER_PARTITION] defer_final_ctc_outside_current_part "
+                f"surah={surah} ayah={final_ayah} "
+                f"estimated_candidate={estimated_candidate_duration:.3f}s "
+                f"hard_cap={max_combined_seconds:.3f}s"
+            )
 
         cumulative_actual_duration = 0.0
         previous_extracted_end = None
