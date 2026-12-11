@@ -77,18 +77,27 @@ def _clean_words(text: str, vocab: dict[str, int]) -> list[str]:
             name = unicodedata.name(char, "")
             if char == "ـ" or ("ARABIC" in name and "SIGN" in name and char not in vocab):
                 continue
-            # Quranic small waw (ۥ) marks the long-vowel waw in Uthmani
-            # orthography. Map it to ordinary waw for acoustic alignment.
-            # Alif wasla (ٱ) is likewise normalized to alif for this model.
-            # These changes affect model input only; canonical Uthmani display
-            # text remains untouched in rendering.
-            model_char = {"ٱ": "ا", "ۥ": "و"}.get(char, char)
+            # Quranic small waw (ۥ) and small yeh (ۦ) mark long vowels in
+            # Uthmani orthography. Map them to ordinary waw/yeh for acoustic
+            # alignment only. Alif wasla (ٱ) is likewise normalized to alif.
+            # Canonical Uthmani display text remains untouched in rendering.
+            model_char = {"ٱ": "ا", "ۥ": "و", "ۦ": "ي"}.get(char, char)
+            # Short-vowel/tashkeel marks are orthographic guidance, not
+            # acoustic letters. Strip them even when the model vocabulary
+            # happens to contain them, so they cannot consume CTC frames.
+            if 0x064B <= ord(model_char) <= 0x0652 or model_char == "ٰ":
+                continue
             if model_char in vocab:
                 chars.append(model_char)
             elif unicodedata.category(char).startswith("M"):
                 continue
             else:
                 raise ValueError(f"Transcript character is not in Arabic CTC vocabulary: U+{ord(char):04X}")
+        # The final alif in Arabic plural-verb spelling (وا) is alif al-fariqa:
+        # it is orthographic and not pronounced. Omit it only from acoustic
+        # model input; retain the canonical Uthmani source text for display.
+        if len(chars) >= 2 and chars[-2:] == ["و", "ا"]:
+            chars.pop()
         if not chars:
             normalized_word = unicodedata.normalize("NFC", raw_word)
             # Standalone Quranic waqf/annotation marks (for example ۚ) are

@@ -43,6 +43,29 @@ class ArabicCtcAlignerTests(unittest.TestCase):
         vocab = {"ا": 1, "و": 2, "|": 3}
         self.assertEqual(_clean_words("ٱۥ", vocab), ["او"])
 
+    def test_quranic_small_yeh_is_normalized_for_model_only(self):
+        from src.arabic_ctc_aligner import _clean_words
+
+        vocab = {"ب": 1, "ي": 2, "م": 3, "ث": 4, "ل": 5, "ه": 6, "|": 7}
+        self.assertEqual(_clean_words("بِمِثۡلِهِۦ", vocab), ["بيمثلهي"])
+
+    def test_silent_alif_al_fariqa_is_omitted_for_acoustic_alignment(self):
+        from src.arabic_ctc_aligner import _clean_words
+
+        vocab = {"ي": 1, "ر": 2, "ج": 3, "و": 4, "|": 5}
+        self.assertEqual(_clean_words("يَرۡجُواْ", vocab), ["يرجو"])
+
+    def test_tashkeel_is_removed_even_when_present_in_model_vocabulary(self):
+        from src.arabic_ctc_aligner import _clean_words
+
+        # A model vocabulary may contain vowel marks; they must not be
+        # treated as acoustic letters or prevent silent alif normalization.
+        vocab = {
+            "ي": 1, "ر": 2, "ج": 3, "و": 4, "ا": 5,
+            "َ": 6, "ْ": 7, "|": 8,
+        }
+        self.assertEqual(_clean_words("يَرْجُواْ", vocab), ["يرجو"])
+
     def test_unknown_character_fails_closed(self):
         from src.arabic_ctc_aligner import _clean_words
         with self.assertRaises(ValueError):

@@ -283,7 +283,8 @@ def _resolve_yasser_reciter(payload: dict) -> dict:
 def resolve_yasser_ayah_ctc_boundaries(
     chapter_path: Path, surah: int, ayah: int,
     official_start: float, official_end: float,
-) -> tuple[float, float]:
+    include_previous_ayah_end: bool = False,
+) -> tuple[float, float] | tuple[float, float, float]:
     """Resolve one complete Yasser ayah, retaining the final word's acoustic tail.
 
     Provider timestamps are only a search window. CTC locates the first and last
@@ -378,6 +379,11 @@ def resolve_yasser_ayah_ctc_boundaries(
         )
     if previous_end is not None and previous_end > start:
         raise RuntimeError(f"CTC start of {surah}:{ayah} overlaps the preceding ayah.")
+    if last_preceding is not None and float(last_preceding[3]) < 0.60:
+        raise RuntimeError(
+            f"CTC confidence for the preceding ayah boundary before {surah}:{ayah} "
+            f"is below 0.60: {float(last_preceding[3]):.3f}."
+        )
     if following_start is not None and end >= following_start:
         raise RuntimeError(f"CTC end of {surah}:{ayah} overlaps the following ayah.")
 
@@ -385,8 +391,14 @@ def resolve_yasser_ayah_ctc_boundaries(
     previous_word_end = -1.0
     for event in target_events:
         word_start, word_end = float(event[1]), float(event[2])
+        word_confidence = float(event[3])
         if word_start < previous_word_end or word_end <= word_start:
             raise RuntimeError(f"CTC word order/timing is invalid inside {surah}:{ayah}.")
+        if word_confidence < 0.60:
+            raise RuntimeError(
+                f"CTC confidence for a word in {surah}:{ayah} is below 0.60: "
+                f"{word_confidence:.3f}."
+            )
         previous_word_end = word_end
 
     # CTC word timestamps can stop at the token boundary before the final
@@ -394,6 +406,16 @@ def resolve_yasser_ayah_ctc_boundaries(
     # chapter audio after that boundary, but never include the next ayah's word.
     final_word_tail = 0.25
     next_word_guard = 0.03
+    previous_ayah_extraction_end = None
+    if previous_end is not None:
+        previous_available_tail = start - previous_end - next_word_guard
+        if previous_available_tail < 0.08:
+            raise RuntimeError(
+                f"Insufficient safe boundary between the preceding ayah and {surah}:{ayah}."
+            )
+        previous_ayah_extraction_end = previous_end + min(
+            final_word_tail, previous_available_tail
+        )
     if following_start is not None:
         available_tail = following_start - end - next_word_guard
         if available_tail < 0.08:
@@ -421,6 +443,12 @@ def resolve_yasser_ayah_ctc_boundaries(
         f"duration={duration:.3f}s target_words={len(target)} "
         f"start_confidence={start_confidence:.3f} end_confidence={end_confidence:.3f}"
     )
+    if include_previous_ayah_end:
+        if previous_ayah_extraction_end is None:
+            raise RuntimeError(
+                f"CTC could not locate a preceding ayah boundary before {surah}:{ayah}."
+            )
+        return start, extraction_end, previous_ayah_extraction_end
     return start, extraction_end
 
 def prepare_yasser_verse_files(
@@ -530,9 +558,9 @@ def prepare_yasser_verse_files(
             # trailing silence). Treat that end only as a search hint: CTC
             # clamps its crop to the real chapter duration and must verify
             # every target word before any audio is extracted.
-            if interval_end > chapter_duration + 0.25:
+            if interval_end > chapter_duration + 0.25 and number != verse_numbers[-1]:
                 raise YasserTimestampValidationError(
-                    f"Yasser official ayah interval for {surah}:{number} ends beyond "
+                    f"Non-final Yasser ayah interval for {surah}:{number} ends beyond "
                     f"chapter duration {chapter_duration:.3f}s: {interval_end:.3f}s."
                 )
             if (
@@ -546,6 +574,58 @@ def prepare_yasser_verse_files(
                     f"{interval_start:.3f}-{interval_end:.3f}s "
                     f"(chapter={chapter_duration:.3f}s)."
                 )
+        # If the last provider interval overruns the downloaded chapter, resolve
+        # its true first-word boundary before extracting the preceding ayah. The
+        # provider's next-ayah timestamp can be several seconds late; using it
+        # would duplicate/overlap audio or omit the real transition.
+        final_ayah = verse_numbers[-1]
+        final_ctc_boundaries = None
+        previous_ctc_end = None
+        final_provider_start, final_provider_end = intervals[final_ayah]
+        final_timestamp_overruns_chapter = final_provider_end > chapter_duration + 0.25
+        estimated_candidate_duration = sum(
+            intervals[number][1] - intervals[number][0] for number in verse_numbers
+        )
+        final_ayah_can_fit_current_part = (
+            max_combined_seconds is None
+            or estimated_candidate_duration <= (
+                max_combined_seconds + overflow_estimate_tolerance_seconds
+            )
+        )
+        if final_timestamp_overruns_chapter and final_ayah_can_fit_current_part:
+            try:
+                resolved_final = resolve_yasser_ayah_ctc_boundaries(
+                    chapter_path, surah, final_ayah,
+                    final_provider_start, final_provider_end,
+                    include_previous_ayah_end=len(verse_numbers) >= 2,
+                )
+                if len(resolved_final) == 3:
+                    final_start, final_end, previous_ctc_end = resolved_final
+                    if previous_ctc_end > final_start - 0.02:
+                        raise RuntimeError(
+                            "Acoustically aligned neighboring ayahs do not leave a safe "
+                            f"shared boundary: previous_end={previous_ctc_end:.3f}s "
+                            f"next_start={final_start:.3f}s."
+                        )
+                    final_ctc_boundaries = (final_start, final_end)
+                else:
+                    final_ctc_boundaries = resolved_final
+            except Exception as error:
+                raise YasserTimestampValidationError(
+                    f"CTC could not verify the complete final passage ending at "
+                    f"{surah}:{final_ayah}: {str(error)[:400]}"
+                ) from error
+        elif final_timestamp_overruns_chapter:
+            # This final ayah is beyond the current contiguous video's duration
+            # budget. Do not let an unused tail ayah invalidate an earlier,
+            # complete prefix; the selector below will stop before reaching it.
+            print(
+                f"[YASSER_PARTITION] defer_final_ctc_outside_current_part "
+                f"surah={surah} ayah={final_ayah} "
+                f"estimated_candidate={estimated_candidate_duration:.3f}s "
+                f"hard_cap={max_combined_seconds:.3f}s"
+            )
+
         cumulative_actual_duration = 0.0
         previous_extracted_end = None
         for number in verse_numbers:
@@ -576,9 +656,26 @@ def prepare_yasser_verse_files(
             next_interval = intervals.get(number + 1)
             start = provider_start
             if next_interval is not None:
-                end = next_interval[0]
+                if number + 1 == final_ayah and final_ctc_boundaries is not None:
+                    # Use the independently aligned end of the preceding ayah.
+                    # The next ayah starts at its own CTC-verified first word;
+                    # this avoids clipping the preceding ayah when the provider's
+                    # final start timestamp is late, while preserving the pause.
+                    if previous_ctc_end is None:
+                        raise YasserTimestampValidationError(
+                            f"Missing CTC verification for preceding ayah {surah}:{number}."
+                        )
+                    end = previous_ctc_end
+                    boundary_method = "ctc_verified_previous_ayah_end"
+                else:
+                    end = next_interval[0]
+                    boundary_method = "official_provider_contiguous_interval"
+            elif final_ctc_boundaries is not None:
+                start, end = final_ctc_boundaries
+                boundary_method = "ctc_verified_final_ayah"
             else:
                 end = min(chapter_duration, provider_end + 0.20)
+                boundary_method = "official_provider_contiguous_interval"
             if end <= start or end - start > 90.0:
                 raise YasserTimestampValidationError(
                     f"Yasser contiguous ayah extraction interval is invalid for "
@@ -586,7 +683,7 @@ def prepare_yasser_verse_files(
                 )
             print(
                 f"[YASSER_BOUNDARY] surah={surah} ayah={number} "
-                "method=official_provider_contiguous_interval "
+                f"method={boundary_method} "
                 f"start={start:.3f}s end={end:.3f}s "
                 f"provider_ayah_end={provider_end:.3f}s "
                 f"preserved_transition_seconds={max(0.0, end - provider_end):.3f}s"
@@ -721,33 +818,76 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                         max_combined_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
                     )
                 except YasserTimestampValidationError as error:
-                    # Bad provider timing for one surah must not abort the whole
-                    # Yasser batch. Defer every ayah in this candidate intact and
-                    # continue with the next distinct-surah candidate.
-                    print(
-                        f"[YASSER_CANDIDATE] deferred_invalid_provider_timestamps "
-                        f"surah={surah} candidate={candidate['candidate_id']} "
-                        f"reason={str(error)[:300]}"
-                    )
-                    results.append({
-                        "candidate_id": candidate["candidate_id"],
-                        "source_candidate_id": candidate["candidate_id"],
-                        "surah_number": surah,
-                        "status": "deferred_yasser_invalid_provider_timestamps",
-                        "requested_verses": requested_verses,
-                        "selected_verses": [],
-                        "remaining_verses": requested_verses,
-                        "blocked_ayah": requested_verses[0] if requested_verses else None,
-                        "passage_complete": False,
-                        "duration_seconds": 0,
-                        "audio_file": None,
-                        "audio_approved": False,
-                        "rendering_allowed": False,
-                        "telegram_delivery": False,
-                        "auto_publish": False,
-                        "defer_reason": str(error)[:500],
-                    })
-                    continue
+                    # If the failure is isolated to the candidate's final ayah,
+                    # retry the preceding contiguous prefix once. This preserves
+                    # Quran order and never skips over a failed ayah. Two complete
+                    # ayahs remain the minimum for a Yasser video.
+                    prefix_retry_succeeded = False
+                    # Try progressively shorter prefixes of the SAME passage.
+                    # This is also the Friday Al-Kahf fallback: never jump ahead
+                    # to later ayahs or another surah, and never reduce below
+                    # two complete ayahs.
+                    for prefix_length in range(len(requested_verses) - 1, 1, -1):
+                        safe_prefix = requested_verses[:prefix_length]
+                        retry_dir = candidate_dir / f"retry_prefix_{prefix_length:03d}"
+                        try:
+                            (
+                                durations, yasser_processed, processed_audio_files,
+                                alignment_audio_files, alignment_offsets,
+                            ) = prepare_yasser_verse_files(
+                                surah, safe_prefix, retry_dir,
+                                max_combined_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
+                            )
+                            prefix_retry_succeeded = yasser_prefix_is_deliverable(yasser_processed)
+                            if prefix_retry_succeeded:
+                                removed_ayahs = requested_verses[prefix_length:]
+                                print(
+                                    f"[YASSER_CANDIDATE] retained_safe_contiguous_prefix "
+                                    f"surah={surah} candidate={candidate['candidate_id']} "
+                                    f"removed_final_ayahs={removed_ayahs}"
+                                )
+                                break
+                            print(
+                                f"[YASSER_CANDIDATE] safe_prefix_not_deliverable "
+                                f"surah={surah} candidate={candidate['candidate_id']} "
+                                f"prefix_length={prefix_length}"
+                            )
+                        except YasserTimestampValidationError as retry_error:
+                            print(
+                                f"[YASSER_CANDIDATE] safe_prefix_retry_failed "
+                                f"surah={surah} candidate={candidate['candidate_id']} "
+                                f"prefix_length={prefix_length} reason={str(retry_error)[:300]}"
+                            )
+                    if not prefix_retry_succeeded:
+                        # Bad timing must not abort a regular-day batch: defer
+                        # this candidate intact and continue to the next distinct
+                        # surah. Friday has no cross-surah fallback by design.
+                        print(
+                            f"[YASSER_CANDIDATE] deferred_invalid_provider_timestamps "
+                            f"surah={surah} candidate={candidate['candidate_id']} "
+                            f"reason={str(error)[:300]}"
+                        )
+                        results.append({
+                            "candidate_id": candidate["candidate_id"],
+                            "source_candidate_id": candidate["candidate_id"],
+                            "surah_number": surah,
+                            "status": "deferred_yasser_invalid_provider_timestamps",
+                            "requested_verses": requested_verses,
+                            "selected_verses": [],
+                            "remaining_verses": requested_verses,
+                            "blocked_ayah": requested_verses[0] if requested_verses else None,
+                            "passage_complete": False,
+                            "duration_seconds": 0,
+                            "audio_file": None,
+                            "audio_approved": False,
+                            "rendering_allowed": False,
+                            "telegram_delivery": False,
+                            "auto_publish": False,
+                            "defer_reason": str(error)[:500],
+                        })
+                        continue
+                processed_durations = {int(key): value for key, value in yasser_processed.items()}
+                removed_edge_silence = {str(number): 0.0 for number in processed_durations}
                 processed_durations = {int(key): value for key, value in yasser_processed.items()}
                 removed_edge_silence = {str(number): 0.0 for number in processed_durations}
             else:

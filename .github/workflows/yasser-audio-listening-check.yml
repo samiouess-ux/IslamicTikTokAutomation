@@ -1,40 +1,62 @@
-name: Yasser Al-Dosari audio listening check
-# Re-run the isolated listening check after correcting the nested timestamp field.
+name: Yasser Al-Dosari live final-ayah and contiguous-audio verification
+# Test-only: verifies 18:110 and a real consecutive 18:109-110 extract.
+# Uploads private listening artifacts only; no Telegram delivery or publication.
 
 on:
   push:
     branches:
-      - feature/add-yasser-al-dosari-reciter
+      - test/yasser-final-ayah-ctc-fix
+    paths:
+      - tests/live_yasser_18_110_ctc.py
+      - tests/live_yasser_18_109_110_contiguous.py
+      - src/prepare_quran_review_batch_audio.py
+      - src/arabic_ctc_aligner.py
+      - .github/workflows/yasser-audio-listening-check.yml
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  preview:
+  verify-live-audio:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 35
     steps:
-      - name: Check out isolated reciter branch
+      - name: Check out isolated test branch
         uses: actions/checkout@v4
 
-      - name: Install FFmpeg and Python dependency
+      - name: Install FFmpeg and pinned CTC dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          python -m pip install --upgrade pip requests
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install --disable-pip-version-check --upgrade pip
+          python -m pip install --disable-pip-version-check requests remotezip numpy onnxruntime "git+https://github.com/voltarostudio/quran-word-align@bfd2291eaaa58a3295276ed27c13b161ff1227f4"
 
-      - name: Fetch Yasser Al-Dosari Hafs audio and prepare 94:5-6 listening preview
+      - name: Verify official Yasser 18:110 final ayah
         env:
           QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
-        run: python src/prepare_yasser_audio_review.py
+        run: python tests/live_yasser_18_110_ctc.py
 
-      - name: Upload private listening preview (7-day retention)
+      - name: Verify two consecutive official Yasser ayahs with production extraction
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+        run: python tests/live_yasser_18_109_110_contiguous.py
+
+      - name: Upload private verified listening clips and diagnostic reports
         uses: actions/upload-artifact@v4
         with:
-          name: yasser-al-dosari-ash-sharh-94-5-6-listening-review
+          name: yasser-al-kahf-18-109-110-live-contiguous-review
           path: |
-            output/yasser_ash_sharh_94_5_6_review.mp3
-            output/yasser_ash_sharh_94_5_6_report.json
-          retention-days: 7
+            output/yasser-18-110-live-ctc/yasser_18_110_ctc_verified.mp3
+            output/yasser-18-110-live-ctc/report.json
+            output/yasser-18-109-110-contiguous/yasser_18_109_110_contiguous.mp3
+            output/yasser-18-109-110-contiguous/report.json
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Confirm test-only workflow contains no delivery actions
+        run: |
+          ! grep -Eq "send_telegram|upload_to_tiktok|publish" .github/workflows/yasser-audio-listening-check.yml
+          echo "Live audio verification only; no Telegram, Cron, or TikTok delivery."

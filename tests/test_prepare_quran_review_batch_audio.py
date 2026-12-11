@@ -177,6 +177,78 @@ class QuranBatchAudioTests(unittest.TestCase):
                 ):
                     module.prepare_yasser_verse_files(73, [1, 2], root / "candidate")
 
+    def test_out_of_budget_final_ayah_does_not_block_valid_contiguous_prefix(self):
+        class JsonResponse:
+            def __init__(self, payload):
+                self.payload = payload
+                self.status_code = 200
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return self.payload
+
+        class AudioResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def raise_for_status(self):
+                return None
+            def iter_content(self, chunk_size):
+                yield b"x" * 2048
+
+        class FakeSession:
+            def __init__(self):
+                self.headers = {}
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def request(self, method, url, **kwargs):
+                if url.endswith("/oauth2/token"):
+                    return JsonResponse({"access_token": "test-token"})
+                if url.endswith("/resources/chapter_reciters"):
+                    return JsonResponse({"reciters": [{
+                        "id": 77, "name": "Yasser Al-Dosari",
+                        "style": {"name": "Murattal"}, "qirat": {"name": "Hafs"},
+                    }]})
+                if "/chapter_recitations/" in url:
+                    return JsonResponse({"audio_file": {
+                        "audio_url": "https://audio.example/chapter.mp3",
+                        "timestamps": [
+                            {"verse_key": "12:1", "timestamp_from": 0, "timestamp_to": 3000},
+                            {"verse_key": "12:2", "timestamp_from": 3000, "timestamp_to": 6000},
+                            {"verse_key": "12:3", "timestamp_from": 6000, "timestamp_to": 13000},
+                        ],
+                    }})
+                raise AssertionError(url)
+            def get(self, url, **kwargs):
+                return AudioResponse()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def fake_ffmpeg(command, **kwargs):
+                Path(command[-1]).write_bytes(b"complete-ayah-audio")
+                return None
+            with (
+                patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
+                patch.object(module.requests, "Session", return_value=FakeSession()),
+                patch.object(module.subprocess, "run", side_effect=fake_ffmpeg),
+                patch.object(module, "probe", side_effect=[10.0, 3.0, 3.0]),
+                patch.object(module, "resolve_yasser_ayah_ctc_boundaries") as resolve_ctc,
+            ):
+                durations, processed, files, alignment_files, alignment_offsets = (
+                    module.prepare_yasser_verse_files(
+                        12, [1, 2, 3], root / "candidate", max_combined_seconds=6.0,
+                    )
+                )
+            self.assertEqual(durations, {1: 3.0, 2: 3.0})
+            self.assertEqual(processed, {"1": 3.0, "2": 3.0})
+            self.assertEqual(set(files), {"1", "2"})
+            self.assertEqual(set(alignment_files), {"1", "2"})
+            self.assertEqual(set(alignment_offsets), {"1", "2"})
+            resolve_ctc.assert_not_called()
+
     def test_yasser_never_falls_back_to_provider_interval_past_chapter_end(self):
         class JsonResponse:
             def __init__(self, payload):
@@ -236,15 +308,127 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.object(module, "probe", side_effect=[10.0, 5.0]),
                 patch.object(
                     module, "resolve_yasser_ayah_ctc_boundaries",
-                    side_effect=[(0.0, 5.0), RuntimeError("simulated CTC failure on ayah 2")],
+                    side_effect=RuntimeError("simulated CTC failure on ayah 2"),
                 ),
             ):
                 with self.assertRaisesRegex(
-                    module.YasserTimestampValidationError, "beyond chapter duration"
+                    module.YasserTimestampValidationError, "CTC could not verify the complete final passage ending at 12:2"
                 ):
                     module.prepare_yasser_verse_files(
                         12, [1, 2], root / "candidate",
                     )
+
+    def test_yasser_retries_safe_contiguous_prefix_when_final_ayah_timestamp_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = {
+                "batch_status": "review_candidates_only",
+                "rendering_allowed": False,
+                "auto_publish": False,
+                "passages": [{
+                    "candidate_id": "kahf-first-unused",
+                    "surah_number": 18,
+                    "verses": [{"ayah": 20}, {"ayah": 21}, {"ayah": 22}],
+                }],
+            }
+            inventory = {"mapped_verse_count": 6236, "verses": {}}
+            batch_path, inventory_path = root / "batch.json", root / "inventory.json"
+            batch_path.write_text(json.dumps(batch), encoding="utf-8")
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            good_audio = root / "valid-prefix.mp3"
+            good_audio.write_bytes(b"complete-ayah-audio")
+
+            def fake_run(command, **kwargs):
+                Path(command[-1]).write_bytes(b"combined")
+                return None
+
+            with (
+                patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
+                patch.object(module, "prepare_yasser_verse_files", side_effect=[
+                    module.YasserTimestampValidationError("final ayah timestamp exceeds chapter duration"),
+                    ({20: 5.0, 21: 5.0}, {"20": 5.0, "21": 5.0},
+                     {"20": str(good_audio), "21": str(good_audio)}, {}, {}),
+                ]) as prepare_audio,
+                patch.object(module, "probe", return_value=10.0),
+                patch.object(module.subprocess, "run", side_effect=fake_run),
+            ):
+                report = module.prepare_batch(
+                    batch_path, inventory_path, root / "out",
+                    target_count=1, reciter="yasser",
+                )
+
+            self.assertEqual(prepare_audio.call_count, 2)
+            self.assertEqual(prepare_audio.call_args_list[0].args[:2], (18, [20, 21, 22]))
+            self.assertEqual(prepare_audio.call_args_list[1].args[:2], (18, [20, 21]))
+            self.assertEqual(report["audio_prepared_count"], 1)
+            item = next(x for x in report["items"] if x["status"].startswith("audio_prepared"))
+            self.assertEqual(item["selected_verses"], [20, 21])
+            self.assertEqual(item["requested_verses"], [20, 21, 22])
+            self.assertEqual(item["remaining_verses"], [22])
+            self.assertEqual(item["selected_reciter"], "Yasser Al-Dosari")
+            self.assertFalse(item["telegram_delivery"])
+            self.assertFalse(item["auto_publish"])
+            self.assertFalse(report["telegram_delivery"])
+            self.assertFalse(report["auto_publish"])
+
+
+    def test_yasser_friday_fallback_retries_progressively_shorter_contiguous_prefixes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = {
+                "batch_status": "review_candidates_only",
+                "rendering_allowed": False,
+                "auto_publish": False,
+                "passages": [{
+                    "candidate_id": "kahf-friday-fallback",
+                    "surah_number": 18,
+                    "verses": [
+                        {"ayah": 20}, {"ayah": 21}, {"ayah": 22}, {"ayah": 23},
+                    ],
+                }],
+            }
+            inventory = {"mapped_verse_count": 6236, "verses": {}}
+            batch_path, inventory_path = root / "batch.json", root / "inventory.json"
+            batch_path.write_text(json.dumps(batch), encoding="utf-8")
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            good_audio = root / "valid-kahf-prefix.mp3"
+            good_audio.write_bytes(b"complete-ayah-audio")
+
+            def fake_run(command, **kwargs):
+                Path(command[-1]).write_bytes(b"combined")
+                return None
+
+            with (
+                patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
+                patch.object(module, "prepare_yasser_verse_files", side_effect=[
+                    module.YasserTimestampValidationError("initial final ayah timestamp failed"),
+                    module.YasserTimestampValidationError("next final ayah timestamp failed"),
+                    ({20: 5.0, 21: 5.0}, {"20": 5.0, "21": 5.0},
+                     {"20": str(good_audio), "21": str(good_audio)}, {}, {}),
+                ]) as prepare_audio,
+                patch.object(module, "probe", return_value=10.0),
+                patch.object(module.subprocess, "run", side_effect=fake_run),
+            ):
+                report = module.prepare_batch(
+                    batch_path, inventory_path, root / "out",
+                    target_count=1, reciter="yasser",
+                )
+
+            self.assertEqual(prepare_audio.call_count, 3)
+            self.assertEqual(prepare_audio.call_args_list[0].args[:2], (18, [20, 21, 22, 23]))
+            self.assertEqual(prepare_audio.call_args_list[1].args[:2], (18, [20, 21, 22]))
+            self.assertEqual(prepare_audio.call_args_list[2].args[:2], (18, [20, 21]))
+            self.assertEqual(report["audio_prepared_count"], 1)
+            item = next(x for x in report["items"] if x["status"].startswith("audio_prepared"))
+            self.assertEqual(item["selected_verses"], [20, 21])
+            self.assertEqual(item["requested_verses"], [20, 21, 22, 23])
+            self.assertEqual(item["remaining_verses"], [22, 23])
+            self.assertEqual(item["selected_reciter"], "Yasser Al-Dosari")
+            self.assertFalse(item["telegram_delivery"])
+            self.assertFalse(item["auto_publish"])
+            self.assertFalse(report["telegram_delivery"])
+            self.assertFalse(report["auto_publish"])
+
 
     def test_invalid_yasser_provider_timestamps_defer_candidate_and_continue(self):
         with tempfile.TemporaryDirectory() as tmp:
