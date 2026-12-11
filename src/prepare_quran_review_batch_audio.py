@@ -673,7 +673,7 @@ def prepare_yasser_verse_files(
         # inter-ayah pause is retained. This is Yasser-only.
         first_ayah = verse_numbers[0]
         first_ctc_start = None
-        if len(verse_numbers) > 1:
+        if len(verse_numbers) > 1 and not final_timestamp_overruns_chapter:
             first_provider_start, first_provider_end = intervals[first_ayah]
             try:
                 first_ctc_start, first_ctc_end = resolve_yasser_ayah_ctc_boundaries(
