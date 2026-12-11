@@ -558,6 +558,7 @@ def prepare_yasser_verse_files(
         # would duplicate/overlap audio or omit the real transition.
         final_ayah = verse_numbers[-1]
         final_ctc_boundaries = None
+        previous_ctc_boundaries = None
         final_provider_start, final_provider_end = intervals[final_ayah]
         if final_provider_end > chapter_duration + 0.25:
             try:
@@ -565,10 +566,28 @@ def prepare_yasser_verse_files(
                     chapter_path, surah, final_ayah,
                     final_provider_start, final_provider_end
                 )
+                # The provider's final-ayah start can be late. If acoustic
+                # alignment places the final ayah before that provider boundary,
+                # independently align the preceding ayah too and end it just
+                # before the acoustically verified first word of the final ayah.
+                # Never force a shared boundary from one ayah's start alone.
+                preceding_ayah = verse_numbers[-2] if len(verse_numbers) >= 2 else None
+                if preceding_ayah is not None:
+                    preceding_start, preceding_end = intervals[preceding_ayah]
+                    previous_ctc_boundaries = resolve_yasser_ayah_ctc_boundaries(
+                        chapter_path, surah, preceding_ayah,
+                        preceding_start, preceding_end
+                    )
+                    if previous_ctc_boundaries[1] > final_ctc_boundaries[0] - 0.02:
+                        raise RuntimeError(
+                            "Acoustically aligned neighboring ayahs do not leave a safe "
+                            f"shared boundary: previous_end={previous_ctc_boundaries[1]:.3f}s "
+                            f"next_start={final_ctc_boundaries[0]:.3f}s."
+                        )
             except Exception as error:
                 raise YasserTimestampValidationError(
-                    f"CTC could not verify the complete final ayah {surah}:{final_ayah}: "
-                    f"{str(error)[:400]}"
+                    f"CTC could not verify the complete final passage ending at "
+                    f"{surah}:{final_ayah}: {str(error)[:400]}"
                 ) from error
 
         cumulative_actual_duration = 0.0
@@ -602,12 +621,16 @@ def prepare_yasser_verse_files(
             start = provider_start
             if next_interval is not None:
                 if number + 1 == final_ayah and final_ctc_boundaries is not None:
-                    # Use the acoustically verified first word of the final ayah
-                    # as the shared boundary: previous ayah ends here, final ayah
-                    # starts here. This retains the natural pause and avoids the
-                    # late provider timestamp that caused a false overlap.
-                    end = final_ctc_boundaries[0]
-                    boundary_method = "ctc_verified_next_ayah_boundary"
+                    # Use the independently aligned end of the preceding ayah.
+                    # The next ayah starts at its own CTC-verified first word;
+                    # this avoids clipping the preceding ayah when the provider's
+                    # final start timestamp is late, while preserving the pause.
+                    if previous_ctc_boundaries is None:
+                        raise YasserTimestampValidationError(
+                            f"Missing CTC verification for preceding ayah {surah}:{number}."
+                        )
+                    end = previous_ctc_boundaries[1]
+                    boundary_method = "ctc_verified_previous_ayah_end"
                 else:
                     end = next_interval[0]
                     boundary_method = "official_provider_contiguous_interval"
