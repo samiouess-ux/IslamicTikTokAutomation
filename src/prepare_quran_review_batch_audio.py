@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import tempfile
 import urllib.request
+import wave
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from urllib.parse import urlparse
@@ -52,6 +53,46 @@ def probe(path: Path) -> float:
 
 
 YASSER_INTER_VERSE_GAP_SECONDS = 0.0
+
+
+def build_sample_exact_yasser_audio(audio_files: list[Path], output_wav: Path) -> tuple[list[float], float]:
+    """Decode each complete ayah to PCM, concatenate sample-exactly, and return screen-change times."""
+    if not audio_files:
+        raise ValueError("Yasser audio concatenation requires at least one complete ayah.")
+    pcm_dir = output_wav.parent / "yasser_pcm_segments"
+    pcm_dir.mkdir(parents=True, exist_ok=True)
+    pcm_files = []
+    for index, source in enumerate(audio_files, 1):
+        pcm_path = pcm_dir / f"ayah_{index:03d}.wav"
+        subprocess.run([
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-i", str(source), "-map", "0:a:0", "-ar", "44100", "-ac", "1",
+            "-c:a", "pcm_s16le", str(pcm_path),
+        ], check=True)
+        pcm_files.append(pcm_path)
+
+    boundaries = []
+    total_frames = 0
+    with wave.open(str(output_wav), "wb") as combined:
+        combined.setnchannels(1)
+        combined.setsampwidth(2)
+        combined.setframerate(44100)
+        for index, pcm_path in enumerate(pcm_files):
+            with wave.open(str(pcm_path), "rb") as segment:
+                params = segment.getparams()
+                if (params.nchannels, params.sampwidth, params.framerate, params.comptype) != (1, 2, 44100, "NONE"):
+                    raise ValueError(f"Unexpected PCM format in Yasser segment: {pcm_path}")
+                frames = segment.getnframes()
+                if frames <= 0:
+                    raise ValueError(f"Empty decoded Yasser ayah segment: {pcm_path}")
+                combined.writeframes(segment.readframes(frames))
+                total_frames += frames
+                if index < len(pcm_files) - 1:
+                    boundaries.append(total_frames / 44100.0)
+    duration = total_frames / 44100.0
+    if duration <= 0 or not output_wav.is_file() or output_wav.stat().st_size <= 44:
+        raise ValueError("Sample-exact Yasser PCM master was not created.")
+    return boundaries, duration
 
 
 def create_yasser_inter_verse_silence(reference_audio: Path, output: Path,
@@ -1005,13 +1046,18 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 "".join(f"file '{p.resolve()}'\n" for p in concat_files),
                 encoding="utf-8",
             )
-            combined = part_dir / "passage.mp3"
-            subprocess.run([
-                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-                "-f", "concat", "-safe", "0", "-i", str(list_file.resolve()),
-                "-c", "copy", str(combined.resolve())
-            ], check=True)
-            actual = probe(combined)
+            scene_boundaries_seconds = None
+            if reciter == "yasser":
+                combined = part_dir / "passage.wav"
+                scene_boundaries_seconds, actual = build_sample_exact_yasser_audio(files, combined)
+            else:
+                combined = part_dir / "passage.mp3"
+                subprocess.run([
+                    "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                    "-f", "concat", "-safe", "0", "-i", str(list_file.resolve()),
+                    "-c", "copy", str(combined.resolve())
+                ], check=True)
+                actual = probe(combined)
             allowed_seconds = EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS
             if actual <= 0 or actual > allowed_seconds:
                 raise ValueError(f"Concatenated part exceeds its {allowed_seconds:g}-second duration limit or has invalid duration: {part_id} ({actual:.3f}s)")
@@ -1032,6 +1078,8 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                 "continuation_policy": "retry_same_first_unconfirmed_ayahs_until_confirmed_delivery",
                 "verse_durations_seconds": {n: durations[n] for n in selected},
                 "processed_verse_durations_seconds": {n: processed_durations[n] for n in selected},
+                "scene_boundaries_seconds": scene_boundaries_seconds,
+                "timing_method": "decoded_pcm_sample_exact" if reciter == "yasser" else "processed_verse_duration_sum",
                 "edge_silence_removed_seconds": {str(n): removed_edge_silence[str(n)] for n in selected},
                 "inter_verse_silence_seconds": inter_verse_gap_seconds,
                 "processed_audio_files": {str(n): processed_audio_files[str(n)] for n in selected},
