@@ -83,6 +83,8 @@ def build_draft_manifests(batch: dict[str, Any], report: dict[str, Any], output_
                 "audio_provider_attribution": audio_item.get("audio_provider_attribution", "King Fahd Complex"),
                 "source_verse_durations_seconds": {str(k): v for k, v in source_durations.items()},
                 "processed_verse_durations_seconds": {str(k): v for k, v in processed_durations.items()},
+                "scene_boundaries_seconds": audio_item.get("scene_boundaries_seconds"),
+                "timing_method": audio_item.get("timing_method", "processed_verse_duration_sum"),
                 "edge_silence_removed_seconds": audio_item.get("edge_silence_removed_seconds", {}),
                 "inter_verse_silence_seconds": float(audio_item.get("inter_verse_silence_seconds", 0.24)),
                 "approved": False,
