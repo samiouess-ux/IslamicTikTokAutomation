@@ -42,7 +42,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                     output.setnchannels(1)
                     output.setsampwidth(2)
                     output.setframerate(44100)
-                    output.writeframes(b"\\x00\\x00" * frames)
+                    output.writeframes(b"\x00\x00" * frames)
                 return None
             with patch.object(module.subprocess, "run", side_effect=fake_decode):
                 boundaries, duration = module.build_sample_exact_yasser_audio(
@@ -52,6 +52,7 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertEqual(duration, 1.5)
             with wave.open(str(root / "passage.wav"), "rb") as master:
                 self.assertEqual(master.getnframes(), 66150)
+
     def test_yasser_audio_preserves_original_transition_between_ayahs(self):
         class JsonResponse:
             def __init__(self, payload):
