@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from render_video_scenes import validate_video_duration, validate_quran_audio_approval
+from render_video_scenes import (validate_video_duration, validate_quran_audio_approval, calculate_scene_boundaries)
 from background_rotation import order_backgrounds, select_background
 
 
@@ -110,6 +110,36 @@ class ManifestBackgroundVerificationTests(unittest.TestCase):
 
 
 class VideoDurationTests(unittest.TestCase):
+    def test_yasser_uses_final_pcm_boundaries_instead_of_summing_mp3_durations(self):
+        scenes = [{"verses": [1]}, {"verses": [2]}, {"verses": [3]}]
+        audio = {
+            "selected_reciter": "Yasser Al-Dosari",
+            "scene_boundaries_seconds": [4.812345, 10.234567],
+        }
+        # Deliberately inaccurate per-file durations must not override the master timeline.
+        boundaries = calculate_scene_boundaries(
+            audio, scenes, {1: 4.5, 2: 5.0, 3: 2.0}, 0.0
+        )
+        self.assertEqual(boundaries, [4.812345, 10.234567])
+
+    def test_yasser_missing_or_invalid_master_boundaries_fail_closed(self):
+        scenes = [{"verses": [1]}, {"verses": [2]}]
+        for boundaries in (None, [], [float("nan")], [0.0]):
+            with self.subTest(boundaries=boundaries):
+                with self.assertRaises(SystemExit):
+                    calculate_scene_boundaries(
+                        {"selected_reciter": "Yasser Al-Dosari",
+                         "scene_boundaries_seconds": boundaries},
+                        scenes, {1: 4.0, 2: 5.0}, 0.0,
+                    )
+
+    def test_maher_keeps_existing_processed_duration_timing(self):
+        scenes = [{"verses": [1]}, {"verses": [2]}, {"verses": [3]}]
+        boundaries = calculate_scene_boundaries(
+            {"selected_reciter": "Maher Al-Muaiqly"},
+            scenes, {1: 4.0, 2: 5.0, 3: 6.0}, 0.1,
+        )
+        self.assertEqual(boundaries, [4.1, 9.2])
     def test_exactly_40_seconds_is_allowed(self):
         validate_video_duration(60.0)
 
