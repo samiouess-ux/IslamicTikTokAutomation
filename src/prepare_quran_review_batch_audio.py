@@ -595,6 +595,8 @@ def prepare_yasser_verse_files(
                         chapter_path, surah, number, provider_start, provider_end
                     )
                 except Exception as error:
+                    # Never fall back to the provider end here: it is beyond
+                    # the downloaded audio and could silently truncate the ayah.
                     raise YasserTimestampValidationError(
                         f"CTC could not verify the complete final ayah {surah}:{number}: "
                         f"{str(error)[:400]}"
