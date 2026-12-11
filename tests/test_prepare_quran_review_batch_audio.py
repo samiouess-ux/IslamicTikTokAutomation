@@ -240,7 +240,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                 ),
             ):
                 with self.assertRaisesRegex(
-                    module.YasserTimestampValidationError, "CTC could not verify the complete final ayah 12:2"
+                    module.YasserTimestampValidationError, "CTC could not verify the complete final passage ending at 12:2"
                 ):
                     module.prepare_yasser_verse_files(
                         12, [1, 2], root / "candidate",
