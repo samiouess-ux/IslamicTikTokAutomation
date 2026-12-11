@@ -1,6 +1,6 @@
-name: Yasser Al-Dosari live final-ayah CTC verification
-# Test-only: fetches official audio, verifies every word in 18:110, and uploads
-# only the verified ayah clip/report. No Telegram delivery or publication.
+name: Yasser Al-Dosari live final-ayah and contiguous-audio verification
+# Test-only: verifies 18:110 and a real consecutive 18:109-110 extract.
+# Uploads private listening artifacts only; no Telegram delivery or publication.
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
       - test/yasser-final-ayah-ctc-fix
     paths:
       - tests/live_yasser_18_110_ctc.py
+      - tests/live_yasser_18_109_110_contiguous.py
       - src/prepare_quran_review_batch_audio.py
       - src/arabic_ctc_aligner.py
       - .github/workflows/yasser-audio-listening-check.yml
@@ -17,7 +18,7 @@ permissions:
   contents: read
 
 jobs:
-  verify-final-ayah:
+  verify-live-audio:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -31,23 +32,31 @@ jobs:
           python -m pip install --disable-pip-version-check --upgrade pip
           python -m pip install --disable-pip-version-check requests remotezip numpy onnxruntime "git+https://github.com/voltarostudio/quran-word-align@bfd2291eaaa58a3295276ed27c13b161ff1227f4"
 
-      - name: Verify actual official Yasser 18:110 audio with production CTC resolver
+      - name: Verify official Yasser 18:110 final ayah
         env:
           QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
         run: python tests/live_yasser_18_110_ctc.py
 
-      - name: Upload only verified ayah listening clip and diagnostic report
+      - name: Verify two consecutive official Yasser ayahs with production extraction
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+        run: python tests/live_yasser_18_109_110_contiguous.py
+
+      - name: Upload private verified listening clips and diagnostic reports
         uses: actions/upload-artifact@v4
         with:
-          name: yasser-al-kahf-18-110-live-ctc-review
+          name: yasser-al-kahf-18-109-110-live-contiguous-review
           path: |
             output/yasser-18-110-live-ctc/yasser_18_110_ctc_verified.mp3
             output/yasser-18-110-live-ctc/report.json
+            output/yasser-18-109-110-contiguous/yasser_18_109_110_contiguous.mp3
+            output/yasser-18-109-110-contiguous/report.json
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
 
       - name: Confirm test-only workflow contains no delivery actions
         run: |
           ! grep -Eq "send_telegram|upload_to_tiktok|publish" .github/workflows/yasser-audio-listening-check.yml
-          echo "Live audio CTC test only; no Telegram, Cron, or TikTok delivery.";
+          echo "Live audio verification only; no Telegram, Cron, or TikTok delivery."
