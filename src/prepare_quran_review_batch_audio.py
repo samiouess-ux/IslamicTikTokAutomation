@@ -385,8 +385,14 @@ def resolve_yasser_ayah_ctc_boundaries(
     previous_word_end = -1.0
     for event in target_events:
         word_start, word_end = float(event[1]), float(event[2])
+        word_confidence = float(event[3])
         if word_start < previous_word_end or word_end <= word_start:
             raise RuntimeError(f"CTC word order/timing is invalid inside {surah}:{ayah}.")
+        if word_confidence < 0.60:
+            raise RuntimeError(
+                f"CTC confidence for a word in {surah}:{ayah} is below 0.60: "
+                f"{word_confidence:.3f}."
+            )
         previous_word_end = word_end
 
     # CTC word timestamps can stop at the token boundary before the final
@@ -530,9 +536,9 @@ def prepare_yasser_verse_files(
             # trailing silence). Treat that end only as a search hint: CTC
             # clamps its crop to the real chapter duration and must verify
             # every target word before any audio is extracted.
-            if interval_end > chapter_duration + 0.25:
+            if interval_end > chapter_duration + 0.25 and number != verse_numbers[-1]:
                 raise YasserTimestampValidationError(
-                    f"Yasser official ayah interval for {surah}:{number} ends beyond "
+                    f"Non-final Yasser ayah interval for {surah}:{number} ends beyond "
                     f"chapter duration {chapter_duration:.3f}s: {interval_end:.3f}s."
                 )
             if (
@@ -577,8 +583,20 @@ def prepare_yasser_verse_files(
             start = provider_start
             if next_interval is not None:
                 end = next_interval[0]
+                boundary_method = "official_provider_contiguous_interval"
+            elif provider_end > chapter_duration + 0.25:
+                # The final provider timestamp can include silence absent from
+                # the downloaded chapter. In this exceptional case only, use
+                # CTC to verify every canonical Hafs word and derive a complete
+                # extraction boundary from the actual chapter audio. If CTC
+                # cannot verify the whole ayah, fail closed and defer it.
+                start, end = resolve_yasser_ayah_ctc_boundaries(
+                    chapter_path, surah, number, provider_start, provider_end
+                )
+                boundary_method = "ctc_verified_final_ayah"
             else:
                 end = min(chapter_duration, provider_end + 0.20)
+                boundary_method = "official_provider_contiguous_interval"
             if end <= start or end - start > 90.0:
                 raise YasserTimestampValidationError(
                     f"Yasser contiguous ayah extraction interval is invalid for "
@@ -586,7 +604,7 @@ def prepare_yasser_verse_files(
                 )
             print(
                 f"[YASSER_BOUNDARY] surah={surah} ayah={number} "
-                "method=official_provider_contiguous_interval "
+                f"method={boundary_method} "
                 f"start={start:.3f}s end={end:.3f}s "
                 f"provider_ayah_end={provider_end:.3f}s "
                 f"preserved_transition_seconds={max(0.0, end - provider_end):.3f}s"
