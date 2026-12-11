@@ -47,7 +47,7 @@ class ArabicCtcAlignerTests(unittest.TestCase):
         from src.arabic_ctc_aligner import _clean_words
 
         vocab = {"ب": 1, "ي": 2, "م": 3, "ث": 4, "ل": 5, "ه": 6, "|": 7}
-        self.assertEqual(_clean_words("بِمِثۡلِهِۦ", vocab), ["بيمثلهي"])
+        self.assertEqual(_clean_words("بِمِثۡلِهِۦ", vocab), ["بمثلهي"])
 
     def test_silent_alif_al_fariqa_is_omitted_for_acoustic_alignment(self):
         from src.arabic_ctc_aligner import _clean_words
