@@ -590,9 +590,15 @@ def prepare_yasser_verse_files(
                 # CTC to verify every canonical Hafs word and derive a complete
                 # extraction boundary from the actual chapter audio. If CTC
                 # cannot verify the whole ayah, fail closed and defer it.
-                start, end = resolve_yasser_ayah_ctc_boundaries(
-                    chapter_path, surah, number, provider_start, provider_end
-                )
+                try:
+                    start, end = resolve_yasser_ayah_ctc_boundaries(
+                        chapter_path, surah, number, provider_start, provider_end
+                    )
+                except Exception as error:
+                    raise YasserTimestampValidationError(
+                        f"CTC could not verify the complete final ayah {surah}:{number}: "
+                        f"{str(error)[:400]}"
+                    ) from error
                 boundary_method = "ctc_verified_final_ayah"
             else:
                 end = min(chapter_duration, provider_end + 0.20)
