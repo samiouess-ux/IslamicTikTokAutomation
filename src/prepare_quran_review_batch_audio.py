@@ -283,7 +283,8 @@ def _resolve_yasser_reciter(payload: dict) -> dict:
 def resolve_yasser_ayah_ctc_boundaries(
     chapter_path: Path, surah: int, ayah: int,
     official_start: float, official_end: float,
-) -> tuple[float, float]:
+    include_previous_ayah_end: bool = False,
+) -> tuple[float, float] | tuple[float, float, float]:
     """Resolve one complete Yasser ayah, retaining the final word's acoustic tail.
 
     Provider timestamps are only a search window. CTC locates the first and last
@@ -378,6 +379,11 @@ def resolve_yasser_ayah_ctc_boundaries(
         )
     if previous_end is not None and previous_end > start:
         raise RuntimeError(f"CTC start of {surah}:{ayah} overlaps the preceding ayah.")
+    if last_preceding is not None and float(last_preceding[3]) < 0.60:
+        raise RuntimeError(
+            f"CTC confidence for the preceding ayah boundary before {surah}:{ayah} "
+            f"is below 0.60: {float(last_preceding[3]):.3f}."
+        )
     if following_start is not None and end >= following_start:
         raise RuntimeError(f"CTC end of {surah}:{ayah} overlaps the following ayah.")
 
@@ -400,6 +406,16 @@ def resolve_yasser_ayah_ctc_boundaries(
     # chapter audio after that boundary, but never include the next ayah's word.
     final_word_tail = 0.25
     next_word_guard = 0.03
+    previous_ayah_extraction_end = None
+    if previous_end is not None:
+        previous_available_tail = start - previous_end - next_word_guard
+        if previous_available_tail < 0.08:
+            raise RuntimeError(
+                f"Insufficient safe boundary between the preceding ayah and {surah}:{ayah}."
+            )
+        previous_ayah_extraction_end = previous_end + min(
+            final_word_tail, previous_available_tail
+        )
     if following_start is not None:
         available_tail = following_start - end - next_word_guard
         if available_tail < 0.08:
@@ -427,6 +443,12 @@ def resolve_yasser_ayah_ctc_boundaries(
         f"duration={duration:.3f}s target_words={len(target)} "
         f"start_confidence={start_confidence:.3f} end_confidence={end_confidence:.3f}"
     )
+    if include_previous_ayah_end:
+        if previous_ayah_extraction_end is None:
+            raise RuntimeError(
+                f"CTC could not locate a preceding ayah boundary before {surah}:{ayah}."
+            )
+        return start, extraction_end, previous_ayah_extraction_end
     return start, extraction_end
 
 def prepare_yasser_verse_files(
@@ -558,32 +580,26 @@ def prepare_yasser_verse_files(
         # would duplicate/overlap audio or omit the real transition.
         final_ayah = verse_numbers[-1]
         final_ctc_boundaries = None
-        previous_ctc_boundaries = None
+        previous_ctc_end = None
         final_provider_start, final_provider_end = intervals[final_ayah]
         if final_provider_end > chapter_duration + 0.25:
             try:
-                final_ctc_boundaries = resolve_yasser_ayah_ctc_boundaries(
+                resolved_final = resolve_yasser_ayah_ctc_boundaries(
                     chapter_path, surah, final_ayah,
-                    final_provider_start, final_provider_end
+                    final_provider_start, final_provider_end,
+                    include_previous_ayah_end=len(verse_numbers) >= 2,
                 )
-                # The provider's final-ayah start can be late. If acoustic
-                # alignment places the final ayah before that provider boundary,
-                # independently align the preceding ayah too and end it just
-                # before the acoustically verified first word of the final ayah.
-                # Never force a shared boundary from one ayah's start alone.
-                preceding_ayah = verse_numbers[-2] if len(verse_numbers) >= 2 else None
-                if preceding_ayah is not None:
-                    preceding_start, preceding_end = intervals[preceding_ayah]
-                    previous_ctc_boundaries = resolve_yasser_ayah_ctc_boundaries(
-                        chapter_path, surah, preceding_ayah,
-                        preceding_start, preceding_end
-                    )
-                    if previous_ctc_boundaries[1] > final_ctc_boundaries[0] - 0.02:
+                if len(resolved_final) == 3:
+                    final_start, final_end, previous_ctc_end = resolved_final
+                    if previous_ctc_end > final_start - 0.02:
                         raise RuntimeError(
                             "Acoustically aligned neighboring ayahs do not leave a safe "
-                            f"shared boundary: previous_end={previous_ctc_boundaries[1]:.3f}s "
-                            f"next_start={final_ctc_boundaries[0]:.3f}s."
+                            f"shared boundary: previous_end={previous_ctc_end:.3f}s "
+                            f"next_start={final_start:.3f}s."
                         )
+                    final_ctc_boundaries = (final_start, final_end)
+                else:
+                    final_ctc_boundaries = resolved_final
             except Exception as error:
                 raise YasserTimestampValidationError(
                     f"CTC could not verify the complete final passage ending at "
@@ -625,11 +641,11 @@ def prepare_yasser_verse_files(
                     # The next ayah starts at its own CTC-verified first word;
                     # this avoids clipping the preceding ayah when the provider's
                     # final start timestamp is late, while preserving the pause.
-                    if previous_ctc_boundaries is None:
+                    if previous_ctc_end is None:
                         raise YasserTimestampValidationError(
                             f"Missing CTC verification for preceding ayah {surah}:{number}."
                         )
-                    end = previous_ctc_boundaries[1]
+                    end = previous_ctc_end
                     boundary_method = "ctc_verified_previous_ayah_end"
                 else:
                     end = next_interval[0]
