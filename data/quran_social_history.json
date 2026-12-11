@@ -1508,6 +1508,26 @@
         "return"
       ],
       "confirmed_at_utc": "2026-12-11T23:45:09.581674+00:00"
+    },
+    {
+      "candidate_id": "quran_s062_001_011_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "hashtags_ar": [
+        "#طمأنينة_القلب",
+        "#القرآن_الكريم",
+        "#تدبر_وعمل"
+      ],
+      "hashtags_en": [
+        "#QuranDaily",
+        "#QuranReflection"
+      ],
+      "hook_ids": [
+        "heart"
+      ],
+      "cta_ids": [
+        "save"
+      ],
+      "confirmed_at_utc": "2026-12-11T23:50:33.287649+00:00"
     }
   ]
 }
