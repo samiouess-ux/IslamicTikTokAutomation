@@ -45,7 +45,7 @@ def main() -> None:
             )
         )
     boundary_log = captured.getvalue()
-    expected_109 = "[YASSER_BOUNDARY] surah=18 ayah=109 method=official_provider_contiguous_interval"
+    expected_109 = "[YASSER_BOUNDARY] surah=18 ayah=109 method=ctc_verified_next_ayah_boundary"
     expected_110 = "[YASSER_BOUNDARY] surah=18 ayah=110 method=ctc_verified_final_ayah"
     if expected_109 not in boundary_log or expected_110 not in boundary_log:
         raise RuntimeError(
