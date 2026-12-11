@@ -236,11 +236,11 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.object(module, "probe", side_effect=[10.0, 5.0]),
                 patch.object(
                     module, "resolve_yasser_ayah_ctc_boundaries",
-                    side_effect=[(0.0, 5.0), RuntimeError("simulated CTC failure on ayah 2")],
+                    side_effect=RuntimeError("simulated CTC failure on ayah 2"),
                 ),
             ):
                 with self.assertRaisesRegex(
-                    module.YasserTimestampValidationError, "beyond chapter duration"
+                    module.YasserTimestampValidationError, "CTC could not verify the complete final ayah 12:2"
                 ):
                     module.prepare_yasser_verse_files(
                         12, [1, 2], root / "candidate",
