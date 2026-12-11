@@ -552,6 +552,25 @@ def prepare_yasser_verse_files(
                     f"{interval_start:.3f}-{interval_end:.3f}s "
                     f"(chapter={chapter_duration:.3f}s)."
                 )
+        # If the last provider interval overruns the downloaded chapter, resolve
+        # its true first-word boundary before extracting the preceding ayah. The
+        # provider's next-ayah timestamp can be several seconds late; using it
+        # would duplicate/overlap audio or omit the real transition.
+        final_ayah = verse_numbers[-1]
+        final_ctc_boundaries = None
+        final_provider_start, final_provider_end = intervals[final_ayah]
+        if final_provider_end > chapter_duration + 0.25:
+            try:
+                final_ctc_boundaries = resolve_yasser_ayah_ctc_boundaries(
+                    chapter_path, surah, final_ayah,
+                    final_provider_start, final_provider_end
+                )
+            except Exception as error:
+                raise YasserTimestampValidationError(
+                    f"CTC could not verify the complete final ayah {surah}:{final_ayah}: "
+                    f"{str(error)[:400]}"
+                ) from error
+
         cumulative_actual_duration = 0.0
         previous_extracted_end = None
         for number in verse_numbers:
@@ -582,25 +601,18 @@ def prepare_yasser_verse_files(
             next_interval = intervals.get(number + 1)
             start = provider_start
             if next_interval is not None:
-                end = next_interval[0]
-                boundary_method = "official_provider_contiguous_interval"
-            elif provider_end > chapter_duration + 0.25:
-                # The final provider timestamp can include silence absent from
-                # the downloaded chapter. In this exceptional case only, use
-                # CTC to verify every canonical Hafs word and derive a complete
-                # extraction boundary from the actual chapter audio. If CTC
-                # cannot verify the whole ayah, fail closed and defer it.
-                try:
-                    start, end = resolve_yasser_ayah_ctc_boundaries(
-                        chapter_path, surah, number, provider_start, provider_end
-                    )
-                except Exception as error:
-                    # Never fall back to the provider end here: it is beyond
-                    # the downloaded audio and could silently truncate the ayah.
-                    raise YasserTimestampValidationError(
-                        f"CTC could not verify the complete final ayah {surah}:{number}: "
-                        f"{str(error)[:400]}"
-                    ) from error
+                if number + 1 == final_ayah and final_ctc_boundaries is not None:
+                    # Use the acoustically verified first word of the final ayah
+                    # as the shared boundary: previous ayah ends here, final ayah
+                    # starts here. This retains the natural pause and avoids the
+                    # late provider timestamp that caused a false overlap.
+                    end = final_ctc_boundaries[0]
+                    boundary_method = "ctc_verified_next_ayah_boundary"
+                else:
+                    end = next_interval[0]
+                    boundary_method = "official_provider_contiguous_interval"
+            elif final_ctc_boundaries is not None:
+                start, end = final_ctc_boundaries
                 boundary_method = "ctc_verified_final_ayah"
             else:
                 end = min(chapter_duration, provider_end + 0.20)
