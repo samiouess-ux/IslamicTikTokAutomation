@@ -1468,6 +1468,26 @@
         "reflect"
       ],
       "confirmed_at_utc": "2026-12-11T03:13:22.149146+00:00"
+    },
+    {
+      "candidate_id": "quran_s018_001_110_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "hashtags_ar": [
+        "#تدبر_القرآن",
+        "#القرآن",
+        "#الصلاة_والعبادة"
+      ],
+      "hashtags_en": [
+        "#FaithReminder",
+        "#PrayerAndWorship"
+      ],
+      "hook_ids": [
+        "light"
+      ],
+      "cta_ids": [
+        "listen"
+      ],
+      "confirmed_at_utc": "2026-12-11T23:00:27.813314+00:00"
     }
   ]
 }
