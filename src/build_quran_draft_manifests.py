@@ -93,7 +93,7 @@ def build_draft_manifests(batch: dict[str, Any], report: dict[str, Any], output_
                 "rights_verified": False,
                 "music_allowed": False,
                 "notes": (
-                    "Yasser Al-Dosari Hafs recitation extracted into individual whole-ayah MP3 files using Quran Foundation timestamps; full chapter source is deleted after extraction. Reciter and source attribution are included in the review caption. Exact recording review and rights approval are still required."
+                    "Yasser Al-Dosari Hafs ayah clips are decoded and concatenated into one sample-exact PCM WAV master. Screen-change timestamps are measured from the exact PCM frame boundaries in that master; recitation content and natural pauses are retained. Reciter and source attribution are included in the review caption. Exact recording review and rights approval are still required."
                     if audio_item.get("selected_reciter") == "Yasser Al-Dosari" else
                     "Official whole-ayah MP3 files remain in order. Only detected leading/trailing silence is reduced with a 0.12-second safety margin; internal recitation is untouched and MP3 frames are stream-copied. Listen to this exact file and verify reuse rights before rendering."
                 ),
