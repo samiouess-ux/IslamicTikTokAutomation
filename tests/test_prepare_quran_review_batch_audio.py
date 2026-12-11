@@ -3,6 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 from zipfile import ZipFile
 from unittest.mock import patch
@@ -27,6 +28,30 @@ class FakeArchive:
 
 
 class QuranBatchAudioTests(unittest.TestCase):
+    def test_yasser_pcm_master_boundaries_are_sample_exact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sources = [root / "ayah1.mp3", root / "ayah2.mp3"]
+            for source in sources:
+                source.write_bytes(b"mock-mp3")
+            def fake_decode(command, **kwargs):
+                destination = Path(command[-1])
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                frames = 44100 if "001" in destination.name else 22050
+                with wave.open(str(destination), "wb") as output:
+                    output.setnchannels(1)
+                    output.setsampwidth(2)
+                    output.setframerate(44100)
+                    output.writeframes(b"\\x00\\x00" * frames)
+                return None
+            with patch.object(module.subprocess, "run", side_effect=fake_decode):
+                boundaries, duration = module.build_sample_exact_yasser_audio(
+                    sources, root / "passage.wav"
+                )
+            self.assertEqual(boundaries, [1.0])
+            self.assertEqual(duration, 1.5)
+            with wave.open(str(root / "passage.wav"), "rb") as master:
+                self.assertEqual(master.getnframes(), 66150)
     def test_yasser_audio_preserves_original_transition_between_ayahs(self):
         class JsonResponse:
             def __init__(self, payload):
@@ -350,6 +375,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                      {"20": str(good_audio), "21": str(good_audio)}, {}, {}),
                 ]) as prepare_audio,
                 patch.object(module, "probe", return_value=10.0),
+                patch.object(module, "build_sample_exact_yasser_audio", return_value=([5.0], 10.0)),
                 patch.object(module.subprocess, "run", side_effect=fake_run),
             ):
                 report = module.prepare_batch(
@@ -407,6 +433,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                      {"20": str(good_audio), "21": str(good_audio)}, {}, {}),
                 ]) as prepare_audio,
                 patch.object(module, "probe", return_value=10.0),
+                patch.object(module, "build_sample_exact_yasser_audio", return_value=([5.0], 10.0)),
                 patch.object(module.subprocess, "run", side_effect=fake_run),
             ):
                 report = module.prepare_batch(
@@ -459,6 +486,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                      {"1": str(good_audio), "2": str(good_audio)}, {}, {}),
                 ]),
                 patch.object(module, "probe", return_value=10.0),
+                patch.object(module, "build_sample_exact_yasser_audio", return_value=([5.0], 10.0)),
                 patch.object(module, "create_yasser_inter_verse_silence") as make_silence,
                 patch.object(module.subprocess, "run", side_effect=fake_run),
             ):
