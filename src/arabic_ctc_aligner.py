@@ -77,12 +77,11 @@ def _clean_words(text: str, vocab: dict[str, int]) -> list[str]:
             name = unicodedata.name(char, "")
             if char == "ـ" or ("ARABIC" in name and "SIGN" in name and char not in vocab):
                 continue
-            # Quranic small waw (ۥ) marks the long-vowel waw in Uthmani
-            # orthography. Map it to ordinary waw for acoustic alignment.
-            # Alif wasla (ٱ) is likewise normalized to alif for this model.
-            # These changes affect model input only; canonical Uthmani display
-            # text remains untouched in rendering.
-            model_char = {"ٱ": "ا", "ۥ": "و"}.get(char, char)
+            # Quranic small waw (ۥ) and small yeh (ۦ) mark long vowels in
+            # Uthmani orthography. Map them to ordinary waw/yeh for acoustic
+            # alignment only. Alif wasla (ٱ) is likewise normalized to alif.
+            # Canonical Uthmani display text remains untouched in rendering.
+            model_char = {"ٱ": "ا", "ۥ": "و", "ۦ": "ي"}.get(char, char)
             if model_char in vocab:
                 chars.append(model_char)
             elif unicodedata.category(char).startswith("M"):
