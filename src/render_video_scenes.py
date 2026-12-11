@@ -463,12 +463,24 @@ def main() -> None:
     inter_verse_gap = float(audio.get("inter_verse_silence_seconds", 0.05))
     # The background reel is built after the exact audio duration is known.
 
-    # Scene boundaries use the approved processed verse durations.
-    scene_boundaries = []
-    elapsed = 0.0
-    for scene in scenes[:-1]:
-        elapsed += sum(verse_durations[n] for n in scene["verses"]) + inter_verse_gap * len(scene["verses"])
-        scene_boundaries.append(elapsed)
+    # Yasser uses boundaries measured from the exact decoded PCM master used as
+    # the render audio. Never reconstruct these from independently probed MP3s.
+    is_yasser = audio.get("selected_reciter") == "Yasser Al-Dosari"
+    if is_yasser:
+        raw_boundaries = audio.get("scene_boundaries_seconds")
+        if not isinstance(raw_boundaries, list) or len(raw_boundaries) != len(scenes) - 1:
+            raise SystemExit("Yasser sample-exact scene timing is missing or incomplete.")
+        scene_boundaries = [float(value) for value in raw_boundaries]
+        if any(not math.isfinite(value) or value <= 0 for value in scene_boundaries):
+            raise SystemExit("Yasser scene boundaries must be finite positive timestamps.")
+        if any(right <= left for left, right in zip(scene_boundaries, scene_boundaries[1:])):
+            raise SystemExit("Yasser scene boundaries must be strictly increasing.")
+    else:
+        scene_boundaries = []
+        elapsed = 0.0
+        for scene in scenes[:-1]:
+            elapsed += sum(verse_durations[n] for n in scene["verses"]) + inter_verse_gap * len(scene["verses"])
+            scene_boundaries.append(elapsed)
 
     duration_result = subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -476,6 +488,16 @@ def main() -> None:
     ], text=True).strip()
     duration = float(duration_result)
     validate_video_duration(duration)
+    if is_yasser and (not scene_boundaries or scene_boundaries[-1] >= duration):
+        raise SystemExit("Yasser sample-exact scene timing falls outside the final audio master.")
+    scene_durations = (
+        [scene_boundaries[0], *[b - a for a, b in zip(scene_boundaries, scene_boundaries[1:])],
+         duration - scene_boundaries[-1]]
+        if is_yasser else
+        [sum(verse_durations[n] for n in scene["verses"]) +
+         (inter_verse_gap * len(scene["verses"]) if index < len(scenes) - 1 else 0.0)
+         for index, scene in enumerate(scenes)]
+    )
     if args.use_photo_backgrounds:
         from background_library import load_background_library
         from background_mixed_renderer import build_mixed_background_reel
@@ -486,9 +508,7 @@ def main() -> None:
         timed_scenes = []
         for index, scene in enumerate(scenes):
             selected_verses = [v for v in verses if int(v["number"]) in scene["verses"]]
-            scene_duration = sum(verse_durations[n] for n in scene["verses"])
-            if index < len(scenes) - 1:
-                scene_duration += inter_verse_gap * len(scene["verses"])
+            scene_duration = scene_durations[index]
             timed_scenes.append({"verses": selected_verses, "duration": scene_duration})
         build_mixed_background_reel(
             eligible_assets, timed_scenes, duration, work, bg_file,
