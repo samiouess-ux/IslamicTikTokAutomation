@@ -318,6 +318,60 @@ class QuranBatchAudioTests(unittest.TestCase):
                         12, [1, 2], root / "candidate",
                     )
 
+    def test_yasser_retries_safe_contiguous_prefix_when_final_ayah_timestamp_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            batch = {
+                "batch_status": "review_candidates_only",
+                "rendering_allowed": False,
+                "auto_publish": False,
+                "passages": [{
+                    "candidate_id": "kahf-first-unused",
+                    "surah_number": 18,
+                    "verses": [{"ayah": 20}, {"ayah": 21}, {"ayah": 22}],
+                }],
+            }
+            inventory = {"mapped_verse_count": 6236, "verses": {}}
+            batch_path, inventory_path = root / "batch.json", root / "inventory.json"
+            batch_path.write_text(json.dumps(batch), encoding="utf-8")
+            inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
+            good_audio = root / "valid-prefix.mp3"
+            good_audio.write_bytes(b"complete-ayah-audio")
+
+            def fake_run(command, **kwargs):
+                Path(command[-1]).write_bytes(b"combined")
+                return None
+
+            with (
+                patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
+                patch.object(module, "prepare_yasser_verse_files", side_effect=[
+                    module.YasserTimestampValidationError("final ayah timestamp exceeds chapter duration"),
+                    ({20: 5.0, 21: 5.0}, {"20": 5.0, "21": 5.0},
+                     {"20": str(good_audio), "21": str(good_audio)}, {}, {}),
+                ]) as prepare_audio,
+                patch.object(module, "probe", return_value=10.0),
+                patch.object(module.subprocess, "run", side_effect=fake_run),
+            ):
+                report = module.prepare_batch(
+                    batch_path, inventory_path, root / "out",
+                    target_count=1, reciter="yasser",
+                )
+
+            self.assertEqual(prepare_audio.call_count, 2)
+            self.assertEqual(prepare_audio.call_args_list[0].args[:2], (18, [20, 21, 22]))
+            self.assertEqual(prepare_audio.call_args_list[1].args[:2], (18, [20, 21]))
+            self.assertEqual(report["audio_prepared_count"], 1)
+            item = next(x for x in report["items"] if x["status"].startswith("audio_prepared"))
+            self.assertEqual(item["selected_verses"], [20, 21])
+            self.assertEqual(item["requested_verses"], [20, 21, 22])
+            self.assertEqual(item["remaining_verses"], [22])
+            self.assertEqual(item["selected_reciter"], "Yasser Al-Dosari")
+            self.assertFalse(item["telegram_delivery"])
+            self.assertFalse(item["auto_publish"])
+            self.assertFalse(report["telegram_delivery"])
+            self.assertFalse(report["auto_publish"])
+
+
     def test_invalid_yasser_provider_timestamps_defer_candidate_and_continue(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
