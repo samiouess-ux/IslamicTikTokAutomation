@@ -82,6 +82,11 @@ def _clean_words(text: str, vocab: dict[str, int]) -> list[str]:
             # alignment only. Alif wasla (ٱ) is likewise normalized to alif.
             # Canonical Uthmani display text remains untouched in rendering.
             model_char = {"ٱ": "ا", "ۥ": "و", "ۦ": "ي"}.get(char, char)
+            # Short-vowel/tashkeel marks are orthographic guidance, not
+            # acoustic letters. Strip them even when the model vocabulary
+            # happens to contain them, so they cannot consume CTC frames.
+            if 0x064B <= ord(model_char) <= 0x0652 or model_char == "ٰ":
+                continue
             if model_char in vocab:
                 chars.append(model_char)
             elif unicodedata.category(char).startswith("M"):
