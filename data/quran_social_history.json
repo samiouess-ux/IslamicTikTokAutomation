@@ -1448,6 +1448,26 @@
         "support"
       ],
       "confirmed_at_utc": "2026-12-10T18:19:59.955469+00:00"
+    },
+    {
+      "candidate_id": "quran_s018_032_110_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#تلاوة_خاشعة",
+        "#آيات_من_القرآن",
+        "#توحيد_الله"
+      ],
+      "hashtags_en": [
+        "#Islam",
+        "#Tawheed"
+      ],
+      "hook_ids": [
+        "pause"
+      ],
+      "cta_ids": [
+        "reflect"
+      ],
+      "confirmed_at_utc": "2026-12-11T03:13:22.149146+00:00"
     }
   ]
 }
