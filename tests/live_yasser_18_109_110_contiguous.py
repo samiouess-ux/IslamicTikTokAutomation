@@ -45,7 +45,7 @@ def main() -> None:
             )
         )
     boundary_log = captured.getvalue()
-    expected_109 = "[YASSER_BOUNDARY] surah=18 ayah=109 method=ctc_verified_next_ayah_boundary"
+    expected_109 = "[YASSER_BOUNDARY] surah=18 ayah=109 method=ctc_verified_previous_ayah_end"
     expected_110 = "[YASSER_BOUNDARY] surah=18 ayah=110 method=ctc_verified_final_ayah"
     if expected_109 not in boundary_log or expected_110 not in boundary_log:
         raise RuntimeError(
@@ -78,7 +78,7 @@ def main() -> None:
         "ayahs": AYAHS,
         "source": "Quran Foundation official chapter recitation",
         "boundary_methods": {
-            "18:109": "official_provider_contiguous_interval",
+            "18:109": "ctc_verified_previous_ayah_end",
             "18:110": "ctc_verified_final_ayah",
         },
         "ayah_audio_durations_seconds": {key: round(value, 3) for key, value in processed.items()},
