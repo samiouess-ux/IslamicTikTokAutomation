@@ -823,9 +823,13 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                     # Quran order and never skips over a failed ayah. Two complete
                     # ayahs remain the minimum for a Yasser video.
                     prefix_retry_succeeded = False
-                    if len(requested_verses) >= 3:
-                        safe_prefix = requested_verses[:-1]
-                        retry_dir = candidate_dir / "retry_without_final_ayah"
+                    # Try progressively shorter prefixes of the SAME passage.
+                    # This is also the Friday Al-Kahf fallback: never jump ahead
+                    # to later ayahs or another surah, and never reduce below
+                    # two complete ayahs.
+                    for prefix_length in range(len(requested_verses) - 1, 1, -1):
+                        safe_prefix = requested_verses[:prefix_length]
+                        retry_dir = candidate_dir / f"retry_prefix_{prefix_length:03d}"
                         try:
                             (
                                 durations, yasser_processed, processed_audio_files,
@@ -836,16 +840,23 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                             )
                             prefix_retry_succeeded = yasser_prefix_is_deliverable(yasser_processed)
                             if prefix_retry_succeeded:
+                                removed_ayahs = requested_verses[prefix_length:]
                                 print(
                                     f"[YASSER_CANDIDATE] retained_safe_contiguous_prefix "
                                     f"surah={surah} candidate={candidate['candidate_id']} "
-                                    f"removed_final_ayah={requested_verses[-1]}"
+                                    f"removed_final_ayahs={removed_ayahs}"
                                 )
+                                break
+                            print(
+                                f"[YASSER_CANDIDATE] safe_prefix_not_deliverable "
+                                f"surah={surah} candidate={candidate['candidate_id']} "
+                                f"prefix_length={prefix_length}"
+                            )
                         except YasserTimestampValidationError as retry_error:
                             print(
                                 f"[YASSER_CANDIDATE] safe_prefix_retry_failed "
                                 f"surah={surah} candidate={candidate['candidate_id']} "
-                                f"reason={str(retry_error)[:300]}"
+                                f"prefix_length={prefix_length} reason={str(retry_error)[:300]}"
                             )
                     if not prefix_retry_succeeded:
                         # Bad timing must not abort a regular-day batch: defer
