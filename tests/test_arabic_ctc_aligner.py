@@ -43,6 +43,12 @@ class ArabicCtcAlignerTests(unittest.TestCase):
         vocab = {"ا": 1, "و": 2, "|": 3}
         self.assertEqual(_clean_words("ٱۥ", vocab), ["او"])
 
+    def test_quranic_small_yeh_is_normalized_for_model_only(self):
+        from src.arabic_ctc_aligner import _clean_words
+
+        vocab = {"ب": 1, "ي": 2, "م": 3, "ث": 4, "ل": 5, "ه": 6, "|": 7}
+        self.assertEqual(_clean_words("بِمِثۡلِهِۦ", vocab), ["بيمثلهي"])
+
     def test_unknown_character_fails_closed(self):
         from src.arabic_ctc_aligner import _clean_words
         with self.assertRaises(ValueError):
