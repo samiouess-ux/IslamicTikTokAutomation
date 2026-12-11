@@ -667,10 +667,36 @@ def prepare_yasser_verse_files(
                 f"hard_cap={max_combined_seconds:.3f}s"
             )
 
+        # The first verse of a review video must start at its acoustically
+        # verified first Quran word, not at the provider's coarse timestamp.
+        # Provider timestamps remain the safe end boundary so the original
+        # inter-ayah pause is retained. This is Yasser-only.
+        first_ayah = verse_numbers[0]
+        first_ctc_start = None
+        if len(verse_numbers) > 1:
+            first_provider_start, first_provider_end = intervals[first_ayah]
+            try:
+                first_ctc_start, first_ctc_end = resolve_yasser_ayah_ctc_boundaries(
+                    chapter_path, surah, first_ayah,
+                    first_provider_start, first_provider_end,
+                )
+                next_ayah_start = intervals[first_ayah + 1][0]
+                if first_ctc_start >= next_ayah_start or first_ctc_end <= first_ctc_start:
+                    raise RuntimeError(
+                        f"CTC first-ayah boundaries are invalid for {surah}:{first_ayah}."
+                    )
+            except Exception as error:
+                raise YasserTimestampValidationError(
+                    f"CTC could not verify the complete first ayah {surah}:{first_ayah}: "
+                    f"{str(error)[:400]}"
+                ) from error
+
         cumulative_actual_duration = 0.0
         previous_extracted_end = None
         for number in verse_numbers:
             start, end = intervals[number]
+            if number == first_ayah and first_ctc_start is not None:
+                start = first_ctc_start
             estimated_duration = end - start
             if max_combined_seconds is not None:
                 remaining_budget = max_combined_seconds - cumulative_actual_duration
