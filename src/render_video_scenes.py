@@ -39,6 +39,28 @@ def run(command: list[str]) -> None:
 MAX_VIDEO_SECONDS = 60.0
 
 
+def calculate_scene_boundaries(audio: dict, scenes: list[dict],
+                               verse_durations: dict[int, float],
+                               inter_verse_gap: float) -> list[float]:
+    """Use the final PCM master's measured boundaries for Yasser; retain legacy timing for Maher."""
+    if audio.get("selected_reciter") == "Yasser Al-Dosari":
+        raw = audio.get("scene_boundaries_seconds")
+        if not isinstance(raw, list) or len(raw) != len(scenes) - 1:
+            raise SystemExit("Yasser sample-exact scene timing is missing or incomplete.")
+        boundaries = [float(value) for value in raw]
+        if any(not math.isfinite(value) or value <= 0 for value in boundaries):
+            raise SystemExit("Yasser scene boundaries must be finite positive timestamps.")
+        if any(right <= left for left, right in zip(boundaries, boundaries[1:])):
+            raise SystemExit("Yasser scene boundaries must be strictly increasing.")
+        return boundaries
+    boundaries = []
+    elapsed = 0.0
+    for scene in scenes[:-1]:
+        elapsed += sum(verse_durations[n] for n in scene["verses"]) + inter_verse_gap * len(scene["verses"])
+        boundaries.append(elapsed)
+    return boundaries
+
+
 def validate_video_duration(duration: float, maximum: float = MAX_VIDEO_SECONDS) -> None:
     """Reject non-finite, non-positive, or over-limit render durations."""
     if not math.isfinite(duration):
@@ -463,24 +485,12 @@ def main() -> None:
     inter_verse_gap = float(audio.get("inter_verse_silence_seconds", 0.05))
     # The background reel is built after the exact audio duration is known.
 
-    # Yasser uses boundaries measured from the exact decoded PCM master used as
-    # the render audio. Never reconstruct these from independently probed MP3s.
+    # Yasser boundaries come from the exact decoded PCM master; Maher keeps
+    # the existing processed-verse timing path unchanged.
     is_yasser = audio.get("selected_reciter") == "Yasser Al-Dosari"
-    if is_yasser:
-        raw_boundaries = audio.get("scene_boundaries_seconds")
-        if not isinstance(raw_boundaries, list) or len(raw_boundaries) != len(scenes) - 1:
-            raise SystemExit("Yasser sample-exact scene timing is missing or incomplete.")
-        scene_boundaries = [float(value) for value in raw_boundaries]
-        if any(not math.isfinite(value) or value <= 0 for value in scene_boundaries):
-            raise SystemExit("Yasser scene boundaries must be finite positive timestamps.")
-        if any(right <= left for left, right in zip(scene_boundaries, scene_boundaries[1:])):
-            raise SystemExit("Yasser scene boundaries must be strictly increasing.")
-    else:
-        scene_boundaries = []
-        elapsed = 0.0
-        for scene in scenes[:-1]:
-            elapsed += sum(verse_durations[n] for n in scene["verses"]) + inter_verse_gap * len(scene["verses"])
-            scene_boundaries.append(elapsed)
+    scene_boundaries = calculate_scene_boundaries(
+        audio, scenes, verse_durations, inter_verse_gap
+    )
 
     duration_result = subprocess.check_output([
         "ffprobe", "-v", "error", "-show_entries", "format=duration",
