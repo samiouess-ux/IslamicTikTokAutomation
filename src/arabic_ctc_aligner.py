@@ -73,7 +73,13 @@ def _clean_words(text: str, vocab: dict[str, int]) -> list[str]:
     cleaned_words = []
     for raw_word in text.split():
         chars = []
-        for char in unicodedata.normalize("NFC", raw_word):
+        normalized_chars = list(unicodedata.normalize("NFC", raw_word))
+        # Drop the written alif al-fariqa before vocabulary validation. It is
+        # silent in plural-verb endings (وا), and some acoustic vocabularies
+        # intentionally do not contain the alif token.
+        if len(normalized_chars) >= 2 and normalized_chars[-2:] == ["و", "ا"]:
+            normalized_chars.pop()
+        for char in normalized_chars:
             name = unicodedata.name(char, "")
             if char == "ـ" or ("ARABIC" in name and "SIGN" in name and char not in vocab):
                 continue
