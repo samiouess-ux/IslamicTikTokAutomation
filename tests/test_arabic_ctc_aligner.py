@@ -49,6 +49,12 @@ class ArabicCtcAlignerTests(unittest.TestCase):
         vocab = {"ب": 1, "ي": 2, "م": 3, "ث": 4, "ل": 5, "ه": 6, "|": 7}
         self.assertEqual(_clean_words("بِمِثۡلِهِۦ", vocab), ["بيمثلهي"])
 
+    def test_silent_alif_al_fariqa_is_omitted_for_acoustic_alignment(self):
+        from src.arabic_ctc_aligner import _clean_words
+
+        vocab = {"ي": 1, "ر": 2, "ج": 3, "و": 4, "|": 5}
+        self.assertEqual(_clean_words("يَرۡجُواْ", vocab), ["يرجو"])
+
     def test_unknown_character_fails_closed(self):
         from src.arabic_ctc_aligner import _clean_words
         with self.assertRaises(ValueError):
