@@ -615,15 +615,10 @@ def prepare_yasser_verse_files(
                     f"{interval_start:.3f}-{interval_end:.3f}s "
                     f"(chapter={chapter_duration:.3f}s)."
                 )
-        # If the last provider interval overruns the downloaded chapter, resolve
-        # its true first-word boundary before extracting the preceding ayah. The
-        # provider's next-ayah timestamp can be several seconds late; using it
-        # would duplicate/overlap audio or omit the real transition.
+        # Resolve the acoustic onset of every ayah in this video. Provider
+        # timestamps are coarse search hints; using them as scene boundaries lets
+        # the next ayah's first words play while the previous ayah is still shown.
         final_ayah = verse_numbers[-1]
-        final_ctc_boundaries = None
-        previous_ctc_end = None
-        final_provider_start, final_provider_end = intervals[final_ayah]
-        final_timestamp_overruns_chapter = final_provider_end > chapter_duration + 0.25
         estimated_candidate_duration = sum(
             intervals[number][1] - intervals[number][0] for number in verse_numbers
         )
@@ -633,64 +628,40 @@ def prepare_yasser_verse_files(
                 max_combined_seconds + overflow_estimate_tolerance_seconds
             )
         )
-        if final_timestamp_overruns_chapter and final_ayah_can_fit_current_part:
+        ctc_boundaries: dict[int, tuple[float, float]] = {}
+        for number in verse_numbers:
+            provider_start, provider_end = intervals[number]
+            if (
+                number == final_ayah
+                and provider_end > chapter_duration + 0.25
+                and not final_ayah_can_fit_current_part
+            ):
+                # The selector will defer this unused tail ayah; do not spend
+                # an alignment pass on an ayah outside this video.
+                continue
             try:
-                resolved_final = resolve_yasser_ayah_ctc_boundaries(
-                    chapter_path, surah, final_ayah,
-                    final_provider_start, final_provider_end,
-                    include_previous_ayah_end=len(verse_numbers) >= 2,
+                ctc_start, ctc_end = resolve_yasser_ayah_ctc_boundaries(
+                    chapter_path, surah, number, provider_start, provider_end
                 )
-                if len(resolved_final) == 3:
-                    final_start, final_end, previous_ctc_end = resolved_final
-                    if previous_ctc_end > final_start - 0.02:
-                        raise RuntimeError(
-                            "Acoustically aligned neighboring ayahs do not leave a safe "
-                            f"shared boundary: previous_end={previous_ctc_end:.3f}s "
-                            f"next_start={final_start:.3f}s."
-                        )
-                    final_ctc_boundaries = (final_start, final_end)
-                else:
-                    final_ctc_boundaries = resolved_final
-            except Exception as error:
-                raise YasserTimestampValidationError(
-                    f"CTC could not verify the complete final passage ending at "
-                    f"{surah}:{final_ayah}: {str(error)[:400]}"
-                ) from error
-        elif final_timestamp_overruns_chapter:
-            # This final ayah is beyond the current contiguous video's duration
-            # budget. Do not let an unused tail ayah invalidate an earlier,
-            # complete prefix; the selector below will stop before reaching it.
-            print(
-                f"[YASSER_PARTITION] defer_final_ctc_outside_current_part "
-                f"surah={surah} ayah={final_ayah} "
-                f"estimated_candidate={estimated_candidate_duration:.3f}s "
-                f"hard_cap={max_combined_seconds:.3f}s"
-            )
-
-        # The first verse of a review video must start at its acoustically
-        # verified first Quran word, not at the provider's coarse timestamp.
-        # Provider timestamps remain the safe end boundary so the original
-        # inter-ayah pause is retained. This is Yasser-only.
-        first_ayah = verse_numbers[0]
-        first_ctc_start = None
-        if len(verse_numbers) > 1 and not final_timestamp_overruns_chapter:
-            first_provider_start, first_provider_end = intervals[first_ayah]
-            try:
-                first_ctc_start, first_ctc_end = resolve_yasser_ayah_ctc_boundaries(
-                    chapter_path, surah, first_ayah,
-                    first_provider_start, first_provider_end,
-                )
-                next_ayah_start = intervals[first_ayah + 1][0]
-                if first_ctc_start >= next_ayah_start or first_ctc_end <= first_ctc_start:
+                # Repeated phrases elsewhere in the chapter can fool CTC.
+                # Reject a match materially before its official search window.
+                if ctc_start < provider_start - 1.5:
                     raise RuntimeError(
-                        f"CTC first-ayah boundaries are invalid for {surah}:{first_ayah}."
+                        f"CTC onset {ctc_start:.3f}s is more than 1.5s before "
+                        f"the provider window {provider_start:.3f}s."
                     )
+                ctc_boundaries[number] = (ctc_start, ctc_end)
             except Exception as error:
                 raise YasserTimestampValidationError(
-                    f"CTC could not verify the complete first ayah {surah}:{first_ayah}: "
+                    f"CTC could not verify the complete ayah {surah}:{number}: "
                     f"{str(error)[:400]}"
                 ) from error
 
+        # Change the screen just before the next ayah's first spoken word.
+        # The same acoustic onset defines the previous segment's end and next
+        # segment's start, keeping PCM audio and displayed text synchronized.
+        # A short pre-roll protects the first consonant from CTC boundary jitter.
+        scene_preroll_seconds = 0.12
         cumulative_actual_duration = 0.0
         previous_extracted_end = None
         for number in verse_numbers:
@@ -719,30 +690,22 @@ def prepare_yasser_verse_files(
             # only; the renderer validates it and falls back to the complete ayah.
             # End each audio segment exactly at the next ayah's start so the original
             # reciter audio between verses (natural release/breath/pause) is preserved.
-            provider_start, provider_end = intervals[number]
-            next_interval = intervals.get(number + 1)
-            start = provider_start
-            if next_interval is not None:
-                if number + 1 == final_ayah and final_ctc_boundaries is not None:
-                    # Use the independently aligned end of the preceding ayah.
-                    # The next ayah starts at its own CTC-verified first word;
-                    # this avoids clipping the preceding ayah when the provider's
-                    # final start timestamp is late, while preserving the pause.
-                    if previous_ctc_end is None:
-                        raise YasserTimestampValidationError(
-                            f"Missing CTC verification for preceding ayah {surah}:{number}."
-                        )
-                    end = previous_ctc_end
-                    boundary_method = "ctc_verified_previous_ayah_end"
-                else:
-                    end = next_interval[0]
-                    boundary_method = "official_provider_contiguous_interval"
-            elif final_ctc_boundaries is not None:
-                start, end = final_ctc_boundaries
-                boundary_method = "ctc_verified_final_ayah"
+            current_ctc = ctc_boundaries.get(number)
+            if current_ctc is None:
+                # The only omitted interval is a final ayah already known not
+                # to fit this part; stop rather than skipping or cutting it.
+                break
+            start = max(0.0, current_ctc[0] - scene_preroll_seconds)
+            next_number = number + 1
+            if next_number in intervals:
+                next_ctc = ctc_boundaries.get(next_number)
+                if next_ctc is None:
+                    break
+                end = max(0.0, next_ctc[0] - scene_preroll_seconds)
+                boundary_method = "ctc_first_word_shared_scene_boundary"
             else:
-                end = min(chapter_duration, provider_end + 0.20)
-                boundary_method = "official_provider_contiguous_interval"
+                end = min(chapter_duration, current_ctc[1] + 0.25)
+                boundary_method = "ctc_verified_final_ayah"
             if end <= start or end - start > 90.0:
                 raise YasserTimestampValidationError(
                     f"Yasser contiguous ayah extraction interval is invalid for "
