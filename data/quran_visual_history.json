@@ -3318,6 +3318,29 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-12T03:13:24.847654+00:00"
+    },
+    {
+      "candidate_id": "quran_s108_001_003_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "backgrounds": [
+        {
+          "id": "pexels-historic-mosque-stained-glass-30733250",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-ocean-shore-35036280",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-sunset-sky-35477402",
+          "categories": [],
+          "background_type": "moving_video"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-12T06:08:54.016676+00:00"
     }
   ]
 }

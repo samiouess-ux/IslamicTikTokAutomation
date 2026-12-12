@@ -3424,6 +3424,22 @@
       ],
       "selected_reciter": "Maher Al-Muaiqly",
       "delivered_at_utc": "2026-12-12T03:13:24.768709+00:00"
+    },
+    {
+      "candidate_id": "quran_s108_001_003",
+      "surah_number": 108,
+      "selected_verses": [
+        1,
+        2,
+        3
+      ],
+      "ayah_references": [
+        "108:1",
+        "108:2",
+        "108:3"
+      ],
+      "selected_reciter": "Yasser Al-Dosari",
+      "delivered_at_utc": "2026-12-12T06:08:53.931137+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -3513,7 +3529,10 @@
       "62:1",
       "62:2",
       "62:3",
-      "62:4"
+      "62:4",
+      "108:1",
+      "108:2",
+      "108:3"
     ],
     "Maher Al-Muaiqly": [
       "11:1",
