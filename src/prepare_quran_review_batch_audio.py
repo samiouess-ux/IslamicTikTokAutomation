@@ -618,16 +618,6 @@ def prepare_yasser_verse_files(
         # Resolve the acoustic onset of every ayah in this video. Provider
         # timestamps are coarse search hints; using them as scene boundaries lets
         # the next ayah's first words play while the previous ayah is still shown.
-        final_ayah = verse_numbers[-1]
-        estimated_candidate_duration = sum(
-            intervals[number][1] - intervals[number][0] for number in verse_numbers
-        )
-        final_ayah_can_fit_current_part = (
-            max_combined_seconds is None
-            or estimated_candidate_duration <= (
-                max_combined_seconds + overflow_estimate_tolerance_seconds
-            )
-        )
         ctc_boundaries: dict[int, tuple[float, float]] = {}
         for number in verse_numbers:
             provider_start, provider_end = intervals[number]
@@ -661,10 +651,9 @@ def prepare_yasser_verse_files(
             estimated_duration = provider_end - provider_start
             if max_combined_seconds is not None:
                 remaining_budget = max_combined_seconds - cumulative_actual_duration
-                # Avoid an expensive CTC pass when the official interval is
-                # clearly too long to fit. A small tolerance avoids deferring
-                # borderline ayahs on timestamp rounding alone. This estimate
-                # never becomes an audio cut boundary.
+                # Use provider durations only as a conservative budget pre-screen.
+                # CTC has already verified the next acoustic onset needed to close
+                # the preceding scene; these estimates never become cut boundaries.
                 if estimated_duration > remaining_budget + overflow_estimate_tolerance_seconds:
                     print(
                         f"[YASSER_PARTITION] defer_before_ctc surah={surah} ayah={number} "
