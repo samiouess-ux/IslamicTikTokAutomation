@@ -665,10 +665,8 @@ def prepare_yasser_verse_files(
         cumulative_actual_duration = 0.0
         previous_extracted_end = None
         for number in verse_numbers:
-            start, end = intervals[number]
-            if number == first_ayah and first_ctc_start is not None:
-                start = first_ctc_start
-            estimated_duration = end - start
+            provider_start, provider_end = intervals[number]
+            estimated_duration = provider_end - provider_start
             if max_combined_seconds is not None:
                 remaining_budget = max_combined_seconds - cumulative_actual_duration
                 # Avoid an expensive CTC pass when the official interval is
@@ -683,13 +681,9 @@ def prepare_yasser_verse_files(
                         f"hard_cap={max_combined_seconds:.3f}s"
                     )
                     break
-            # Use Quran Foundation's ordered verse timestamps for audio extraction.
-            # Per-ayah CTC cuts can align short/repeated words to an earlier occurrence
-            # elsewhere in the chapter (the Shura run resolved ayah 1 at 0.2s although
-            # its official interval began at 7.25s). Keep CTC for on-screen word timing
-            # only; the renderer validates it and falls back to the complete ayah.
-            # End each audio segment exactly at the next ayah's start so the original
-            # reciter audio between verses (natural release/breath/pause) is preserved.
+            # Use CTC-verified first-word onsets for shared audio/text boundaries.
+            # The short pre-roll preserves consonant onset; the preceding segment
+            # retains the natural pause up to the next ayah's acoustic onset.
             current_ctc = ctc_boundaries.get(number)
             if current_ctc is None:
                 # The only omitted interval is a final ayah already known not
