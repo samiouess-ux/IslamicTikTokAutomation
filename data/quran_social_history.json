@@ -1568,6 +1568,26 @@
         "remind"
       ],
       "confirmed_at_utc": "2026-12-12T06:08:53.973787+00:00"
+    },
+    {
+      "candidate_id": "quran_s051_034_060_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#تذكير_بالله",
+        "#تلاوة_خاشعة",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#QuranAndSunnah",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "daily"
+      ],
+      "cta_ids": [
+        "daily"
+      ],
+      "confirmed_at_utc": "2026-12-12T23:50:05.798379+00:00"
     }
   ]
 }
