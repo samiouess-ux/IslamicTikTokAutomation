@@ -631,14 +631,6 @@ def prepare_yasser_verse_files(
         ctc_boundaries: dict[int, tuple[float, float]] = {}
         for number in verse_numbers:
             provider_start, provider_end = intervals[number]
-            if (
-                number == final_ayah
-                and provider_end > chapter_duration + 0.25
-                and not final_ayah_can_fit_current_part
-            ):
-                # The selector will defer this unused tail ayah; do not spend
-                # an alignment pass on an ayah outside this video.
-                continue
             try:
                 ctc_start, ctc_end = resolve_yasser_ayah_ctc_boundaries(
                     chapter_path, surah, number, provider_start, provider_end
