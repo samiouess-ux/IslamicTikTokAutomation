@@ -1382,7 +1382,7 @@ def assemble_review_segments(segments: list[Path], audio_files: list[Path],
         "-filter_complex",
         f"[0:v]tpad=stop_mode=clone:stop_duration={tail_padding:.3f}[v]",
         "-map", "[v]", "-map", "1:a:0",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-maxrate", "4M", "-bufsize", "8M",
         "-pix_fmt", "yuv420p", "-c:a", "copy", "-shortest",
         "-movflags", "+faststart", str(output_path),
     ], check=True)

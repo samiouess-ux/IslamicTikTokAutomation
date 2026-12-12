@@ -43,6 +43,7 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
             pending.get("transport_phase") not in {
                 "tls_handshake_before_http_request",
                 "handler_initialization_before_http_request",
+                "local_file_size_preflight_before_http_request",
             }
             or pending.get("http_request_sent") is not False
             or not isinstance(pending.get("failure_evidence_run_id"), int)
@@ -52,7 +53,7 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
         pending_path.unlink()
         print(
             f"Released unsent Telegram reservation {pending.get('candidate_id')} "
-            f"after verified TLS handshake failure (run {pending.get('failure_evidence_run_id')}); "
+            f"after verified pre-request rejection (run {pending.get('failure_evidence_run_id')}); "
             "Quran delivery history was not changed."
         )
         return

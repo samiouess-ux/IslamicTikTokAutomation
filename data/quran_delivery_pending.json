@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "sending_or_outcome_unknown",
+  "status": "not_sent_confirmed",
   "candidate_id": "quran_s051_034_060_part_001",
   "source_candidate_id": "quran_s051_034_060",
   "surah_number": 51,
@@ -22,5 +22,8 @@
     "51:39"
   ],
   "created_at_utc": "2026-12-12T11:13:25.101150+00:00",
-  "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation."
+  "recovery_note": "Verified from GitHub Actions run 48967079569: send_telegram.py rejected the 59.3 MB file in its local size check before creating or sending an HTTP request. Safe to release; no Telegram delivery was made.",
+  "transport_phase": "local_file_size_preflight_before_http_request",
+  "http_request_sent": false,
+  "failure_evidence_run_id": 48967079569
 }

@@ -479,6 +479,30 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+
+      - name: Preflight Telegram file size before reserving a delivery attempt
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true)
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("output/quran_review_previews/preview_report.json").read_text(encoding="utf-8"))
+          items = report.get("items", [])
+          if len(items) != 1:
+              raise SystemExit("Telegram preflight requires exactly one rendered review video.")
+          video = Path(items[0]["file"])
+          if not video.is_file() or video.stat().st_size <= 0:
+              raise SystemExit("Telegram preflight cannot find the rendered review video.")
+          size = video.stat().st_size
+          limit = 50 * 1024 * 1024
+          if size > limit:
+              raise SystemExit(
+                  f"Review MP4 is {size / (1024 * 1024):.1f} MB; "
+                  "it exceeds Telegram's 50 MB limit. No delivery reservation was created."
+              )
+          print(f"Telegram preflight passed: {size / (1024 * 1024):.1f} MB; no reservation until this check passes.")
+          PY
       - name: Reserve Telegram delivery attempt before sending
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.test_only != true && inputs.test_only_telegram != true && inputs.send_to_telegram == true)
         run: |

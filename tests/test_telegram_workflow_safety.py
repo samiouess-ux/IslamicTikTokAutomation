@@ -23,6 +23,17 @@ class TelegramWorkflowSafetyContractTests(unittest.TestCase):
         self.assertIn('git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"', reserve_block)
         self.assertNotIn("refs/heads/feature/telegram-review-notifications", reserve_block)
 
+
+    def test_telegram_file_size_preflight_runs_before_reservation(self):
+        preflight = self.text.index("- name: Preflight Telegram file size before reserving a delivery attempt")
+        reserve = self.text.index("- name: Reserve Telegram delivery attempt before sending")
+        send = self.text.index("- name: Send one review-only video to Telegram for manual approval")
+        self.assertLess(preflight, reserve)
+        self.assertLess(reserve, send)
+        preflight_block = self.text[preflight:reserve]
+        self.assertIn("50 * 1024 * 1024", preflight_block)
+        self.assertIn("No delivery reservation was created", preflight_block)
+
     def test_confirmed_delivery_finalizes_history_after_sender_success(self):
         send = self.text.index("- name: Send one review-only video to Telegram for manual approval")
         finalize = self.text.index("- name: Record Telegram-confirmed Quran delivery history")
