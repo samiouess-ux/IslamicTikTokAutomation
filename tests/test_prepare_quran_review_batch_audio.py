@@ -128,9 +128,9 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertTrue(Path(files["1"]).is_file())
             self.assertTrue(Path(files["2"]).is_file())
             self.assertEqual(set(alignment_files), {"1", "2"})
-            self.assertEqual(alignment_offsets["2"], 5.0)
-            self.assertIn("atrim=start=0.000:end=5.000,asetpts=PTS-STARTPTS", ffmpeg_commands[0])
-            self.assertIn("atrim=start=5.000:end=10.000,asetpts=PTS-STARTPTS", ffmpeg_commands[1])
+            self.assertEqual(alignment_offsets["2"], 4.88)
+            self.assertIn("atrim=start=0.000:end=4.880,asetpts=PTS-STARTPTS", ffmpeg_commands[0])
+            self.assertIn("atrim=start=4.880:end=10.000,asetpts=PTS-STARTPTS", ffmpeg_commands[1])
             self.assertEqual(alignment_files["1"], alignment_files["2"])
             self.assertTrue(Path(alignment_files["2"]).is_file())
             self.assertTrue((root / "candidate" / "temporary_yasser_chapter.mp3").exists())
@@ -261,7 +261,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.object(module.requests, "Session", return_value=FakeSession()),
                 patch.object(module.subprocess, "run", side_effect=fake_ffmpeg),
                 patch.object(module, "probe", side_effect=[10.0, 3.0, 3.0]),
-                patch.object(module, "resolve_yasser_ayah_ctc_boundaries") as resolve_ctc,
+                patch.object(module, "resolve_yasser_ayah_ctc_boundaries", side_effect=[(0.0, 3.0), (3.0, 6.0), (6.0, 9.5)]) as resolve_ctc,
             ):
                 durations, processed, files, alignment_files, alignment_offsets = (
                     module.prepare_yasser_verse_files(
@@ -273,7 +273,8 @@ class QuranBatchAudioTests(unittest.TestCase):
             self.assertEqual(set(files), {"1", "2"})
             self.assertEqual(set(alignment_files), {"1", "2"})
             self.assertEqual(set(alignment_offsets), {"1", "2"})
-            resolve_ctc.assert_not_called()
+            self.assertEqual(alignment_offsets["2"], 2.88)
+            self.assertEqual(resolve_ctc.call_count, 3)
 
     def test_yasser_never_falls_back_to_provider_interval_past_chapter_end(self):
         class JsonResponse:
@@ -338,7 +339,7 @@ class QuranBatchAudioTests(unittest.TestCase):
                 ),
             ):
                 with self.assertRaisesRegex(
-                    module.YasserTimestampValidationError, "CTC could not verify the complete final passage ending at 12:2"
+                    module.YasserTimestampValidationError, "CTC could not verify the complete ayah 12:1"
                 ):
                     module.prepare_yasser_verse_files(
                         12, [1, 2], root / "candidate",
@@ -924,25 +925,22 @@ class QuranBatchAudioTests(unittest.TestCase):
                 patch.dict("os.environ", {"QF_CLIENT_ID": "client", "QF_CLIENT_SECRET": "secret"}),
                 patch.object(module.requests, "Session", return_value=FakeSession()),
                 patch.object(module.subprocess, "run", side_effect=fake_ffmpeg),
-                patch.object(module, "probe", side_effect=[10.0, 5.0, 5.0]),
+                patch.object(module, "probe", return_value=10.0),
                 patch.object(
                     module, "resolve_yasser_ayah_ctc_boundaries",
                     side_effect=[(0.0, 5.0), ValueError("unsupported CTC transcript character")],
                 ),
             ):
-                durations, processed, files, alignment_files, alignment_offsets = (
+                with self.assertRaisesRegex(
+                    module.YasserTimestampValidationError,
+                    "CTC could not verify the complete ayah 12:2",
+                ):
                     module.prepare_yasser_verse_files(
                         12, [1, 2], root / "candidate",
                         max_combined_seconds=60.0,
                     )
-                )
 
-            self.assertEqual(durations, {1: 5.0, 2: 5.0})
-            self.assertEqual(processed, {"1": 5.0, "2": 5.0})
-            self.assertEqual(set(files), {"1", "2"})
-            self.assertEqual(set(alignment_files), {"1", "2"})
-            self.assertEqual(alignment_offsets, {"1": 0.0, "2": 5.0})
-            self.assertTrue((root / "candidate" / "yasser_ayahs" / "012_002.mp3").exists())
+            self.assertFalse((root / "candidate" / "yasser_ayahs" / "012_002.mp3").exists())
 
 
 
