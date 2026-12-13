@@ -321,6 +321,46 @@ def _resolve_yasser_reciter(payload: dict) -> dict:
     return matches[0]
 
 
+def validate_ctc_alignment_consensus(
+    primary_events: list[list[float]],
+    primary_offset: float,
+    secondary_events: list[list[float]],
+    secondary_offset: float,
+    tolerance_seconds: float = 0.35,
+) -> None:
+    """Require two independently cropped CTC alignments to agree on every word edge.
+
+    CTC posterior confidence is diagnostic and uncalibrated for Quran speech;
+    stable word boundaries across distinct acoustic contexts are the acceptance
+    signal. Any missing, reordered, non-finite, or drifting word fails closed.
+    """
+    import math
+
+    if tolerance_seconds <= 0 or len(primary_events) != len(secondary_events):
+        raise RuntimeError("CTC context alignments do not contain the same complete word sequence.")
+    previous_end = -1.0
+    for index, (primary, secondary) in enumerate(zip(primary_events, secondary_events), 1):
+        if len(primary) < 4 or len(secondary) < 4:
+            raise RuntimeError(f"CTC context alignment is incomplete at word {index}.")
+        p_start = primary_offset + float(primary[1]) / 1000.0
+        p_end = primary_offset + float(primary[2]) / 1000.0
+        s_start = secondary_offset + float(secondary[1]) / 1000.0
+        s_end = secondary_offset + float(secondary[2]) / 1000.0
+        values = (p_start, p_end, s_start, s_end, float(primary[3]), float(secondary[3]))
+        if not all(math.isfinite(value) for value in values):
+            raise RuntimeError(f"CTC context alignment contains non-finite values at word {index}.")
+        if p_start < previous_end or p_end <= p_start or s_start < 0 or s_end <= s_start:
+            raise RuntimeError(f"CTC context alignment has invalid word order/timing at word {index}.")
+        if abs(p_start - s_start) > tolerance_seconds or abs(p_end - s_end) > tolerance_seconds:
+            raise RuntimeError(
+                f"CTC context boundaries are unstable at word {index}: "
+                f"start_delta={abs(p_start-s_start):.3f}s "
+                f"end_delta={abs(p_end-s_end):.3f}s "
+                f"tolerance={tolerance_seconds:.3f}s."
+            )
+        previous_end = p_end
+
+
 def resolve_yasser_ayah_ctc_boundaries(
     chapter_path: Path, surah: int, ayah: int,
     official_start: float, official_end: float,
@@ -372,21 +412,36 @@ def resolve_yasser_ayah_ctc_boundaries(
             f"{crop_start:.3f}-{crop_end:.3f}s."
         )
 
-    # Only this bounded mono 16 kHz crop reaches ONNX. Restore chapter offsets
-    # before using any detected word boundary for extraction.
+    # Two independently bounded acoustic contexts must agree. This replaces
+    # the uncalibrated raw posterior cutoff with a repeatability check while
+    # retaining strict fail-closed behavior for ambiguous word boundaries.
+    secondary_margin = max(0.5, context_margin - 3.0)
+    secondary_start = max(0.0, official_start - secondary_margin)
+    secondary_end = min(chapter_duration, official_end + secondary_margin)
+    if secondary_end <= secondary_start or secondary_end - secondary_start > 90.0:
+        raise RuntimeError(f"Invalid secondary Yasser CTC context crop for {surah}:{ayah}.")
+
     with tempfile.TemporaryDirectory(prefix=f"yasser-{surah}-{ayah}-ctc-") as temp_dir:
-        context_path = Path(temp_dir) / f"surah_{surah:03d}_ayah_{ayah:03d}_context.wav"
-        subprocess.run([
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-            "-i", str(chapter_path),
-            "-af", (
-                f"atrim=start={crop_start:.3f}:end={crop_end:.3f},"
-                "asetpts=PTS-STARTPTS"
-            ),
-            "-map", "0:a:0", "-ac", "1", "-ar", "16000",
-            "-c:a", "pcm_s16le", str(context_path),
-        ], check=True)
-        events = align_audio(context_path, transcript)
+        def align_crop(label: str, start_time: float, end_time: float) -> list[list[float]]:
+            context_path = Path(temp_dir) / f"surah_{surah:03d}_ayah_{ayah:03d}_{label}.wav"
+            subprocess.run([
+                "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+                "-i", str(chapter_path),
+                "-af", (
+                    f"atrim=start={start_time:.3f}:end={end_time:.3f},"
+                    "asetpts=PTS-STARTPTS"
+                ),
+                "-map", "0:a:0", "-ac", "1", "-ar", "16000",
+                "-c:a", "pcm_s16le", str(context_path),
+            ], check=True)
+            return align_audio(context_path, transcript)
+
+        events = align_crop("primary", crop_start, crop_end)
+        secondary_events = align_crop("secondary", secondary_start, secondary_end)
+    validate_ctc_alignment_consensus(
+        events, crop_start, secondary_events, secondary_start,
+        tolerance_seconds=0.35,
+    )
 
     by_index = {int(event[0]): event for event in events}
     expected_target_indices = set(range(first_target_index, last_target_index + 1))
@@ -413,18 +468,8 @@ def resolve_yasser_ayah_ctc_boundaries(
 
     start_confidence = float(first_target[3])
     end_confidence = float(last_target[3])
-    if start_confidence < 0.60 or end_confidence < 0.60:
-        raise RuntimeError(
-            f"CTC target-boundary confidence for {surah}:{ayah} is below 0.60: "
-            f"start={start_confidence:.3f} end={end_confidence:.3f}."
-        )
     if previous_end is not None and previous_end > start:
         raise RuntimeError(f"CTC start of {surah}:{ayah} overlaps the preceding ayah.")
-    if last_preceding is not None and float(last_preceding[3]) < 0.60:
-        raise RuntimeError(
-            f"CTC confidence for the preceding ayah boundary before {surah}:{ayah} "
-            f"is below 0.60: {float(last_preceding[3]):.3f}."
-        )
     if following_start is not None and end >= following_start:
         raise RuntimeError(f"CTC end of {surah}:{ayah} overlaps the following ayah.")
 
@@ -435,11 +480,8 @@ def resolve_yasser_ayah_ctc_boundaries(
         word_confidence = float(event[3])
         if word_start < previous_word_end or word_end <= word_start:
             raise RuntimeError(f"CTC word order/timing is invalid inside {surah}:{ayah}.")
-        if word_confidence < 0.60:
-            raise RuntimeError(
-                f"CTC confidence for a word in {surah}:{ayah} is below 0.60: "
-                f"{word_confidence:.3f}."
-            )
+        if not __import__("math").isfinite(word_confidence):
+            raise RuntimeError(f"CTC diagnostic confidence is non-finite inside {surah}:{ayah}.")
         previous_word_end = word_end
 
     # CTC word timestamps can stop at the token boundary before the final
