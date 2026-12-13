@@ -823,74 +823,35 @@ def prepare_batch(batch_path: Path, inventory_path: Path, output_dir: Path, targ
                         max_combined_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
                     )
                 except YasserTimestampValidationError as error:
-                    # If the failure is isolated to the candidate's final ayah,
-                    # retry the preceding contiguous prefix once. This preserves
-                    # Quran order and never skips over a failed ayah. Two complete
-                    # ayahs remain the minimum for a Yasser video.
-                    prefix_retry_succeeded = False
-                    # Try progressively shorter prefixes of the SAME passage.
-                    # This is also the Friday Al-Kahf fallback: never jump ahead
-                    # to later ayahs or another surah, and never reduce below
-                    # two complete ayahs.
-                    for prefix_length in range(len(requested_verses) - 1, 1, -1):
-                        safe_prefix = requested_verses[:prefix_length]
-                        retry_dir = candidate_dir / f"retry_prefix_{prefix_length:03d}"
-                        try:
-                            (
-                                durations, yasser_processed, processed_audio_files,
-                                alignment_audio_files, alignment_offsets,
-                            ) = prepare_yasser_verse_files(
-                                surah, safe_prefix, retry_dir,
-                                max_combined_seconds=EXCEPTIONAL_SINGLE_AYAH_MAX_SECONDS,
-                            )
-                            prefix_retry_succeeded = yasser_prefix_is_deliverable(yasser_processed)
-                            if prefix_retry_succeeded:
-                                removed_ayahs = requested_verses[prefix_length:]
-                                print(
-                                    f"[YASSER_CANDIDATE] retained_safe_contiguous_prefix "
-                                    f"surah={surah} candidate={candidate['candidate_id']} "
-                                    f"removed_final_ayahs={removed_ayahs}"
-                                )
-                                break
-                            print(
-                                f"[YASSER_CANDIDATE] safe_prefix_not_deliverable "
-                                f"surah={surah} candidate={candidate['candidate_id']} "
-                                f"prefix_length={prefix_length}"
-                            )
-                        except YasserTimestampValidationError as retry_error:
-                            print(
-                                f"[YASSER_CANDIDATE] safe_prefix_retry_failed "
-                                f"surah={surah} candidate={candidate['candidate_id']} "
-                                f"prefix_length={prefix_length} reason={str(retry_error)[:300]}"
-                            )
-                    if not prefix_retry_succeeded:
-                        # Bad timing must not abort a regular-day batch: defer
-                        # this candidate intact and continue to the next distinct
-                        # surah. Friday has no cross-surah fallback by design.
-                        print(
-                            f"[YASSER_CANDIDATE] deferred_invalid_provider_timestamps "
-                            f"surah={surah} candidate={candidate['candidate_id']} "
-                            f"reason={str(error)[:300]}"
-                        )
-                        results.append({
-                            "candidate_id": candidate["candidate_id"],
-                            "source_candidate_id": candidate["candidate_id"],
-                            "surah_number": surah,
-                            "status": "deferred_yasser_invalid_provider_timestamps",
-                            "requested_verses": requested_verses,
-                            "selected_verses": [],
-                            "remaining_verses": requested_verses,
-                            "blocked_ayah": requested_verses[0] if requested_verses else None,
-                            "passage_complete": False,
-                            "duration_seconds": 0,
-                            "audio_file": None,
-                            "audio_approved": False,
-                            "rendering_allowed": False,
-                            "telegram_delivery": False,
-                            "auto_publish": False,
-                            "defer_reason": str(error)[:500],
-                        })
-                        continue
+                    # Never salvage a shorter video after CTC fails on any
+                    # requested ayah: that would silently turn an unverified
+                    # passage into a deliverable prefix. Duration-based
+                    # partitioning remains available below when every requested
+                    # ayah has valid timing.
+                    print(
+                        f"[YASSER_CANDIDATE] deferred_invalid_provider_timestamps "
+                        f"surah={surah} candidate={candidate['candidate_id']} "
+                        f"reason={str(error)[:300]}"
+                    )
+                    results.append({
+                        "candidate_id": candidate["candidate_id"],
+                        "source_candidate_id": candidate["candidate_id"],
+                        "surah_number": surah,
+                        "status": "deferred_yasser_invalid_provider_timestamps",
+                        "requested_verses": requested_verses,
+                        "selected_verses": [],
+                        "remaining_verses": requested_verses,
+                        "blocked_ayah": requested_verses[0] if requested_verses else None,
+                        "passage_complete": False,
+                        "duration_seconds": 0,
+                        "audio_file": None,
+                        "audio_approved": False,
+                        "rendering_allowed": False,
+                        "telegram_delivery": False,
+                        "auto_publish": False,
+                        "defer_reason": str(error)[:500],
+                    })
+                    continue
                 processed_durations = {int(key): value for key, value in yasser_processed.items()}
                 removed_edge_silence = {str(number): 0.0 for number in processed_durations}
                 processed_durations = {int(key): value for key, value in yasser_processed.items()}
