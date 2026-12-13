@@ -1608,6 +1608,26 @@
         "return"
       ],
       "confirmed_at_utc": "2026-12-13T00:23:49.212961+00:00"
+    },
+    {
+      "candidate_id": "quran_s089_020_030_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#الذكر_الحكيم",
+        "#آيات_الله",
+        "#الآخرة_والحساب"
+      ],
+      "hashtags_en": [
+        "#AyahOfTheDay",
+        "#HereafterReminder"
+      ],
+      "hook_ids": [
+        "light"
+      ],
+      "cta_ids": [
+        "reflect2"
+      ],
+      "confirmed_at_utc": "2026-12-13T03:13:21.945836+00:00"
     }
   ]
 }

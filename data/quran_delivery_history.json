@@ -3492,6 +3492,28 @@
       ],
       "selected_reciter": "Yasser Al-Dosari",
       "delivered_at_utc": "2026-12-13T00:23:49.180847+00:00"
+    },
+    {
+      "candidate_id": "quran_s089_020_030",
+      "surah_number": 89,
+      "selected_verses": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "ayah_references": [
+        "89:20",
+        "89:21",
+        "89:22",
+        "89:23",
+        "89:24",
+        "89:25"
+      ],
+      "selected_reciter": "Maher Al-Muaiqly",
+      "delivered_at_utc": "2026-12-13T03:13:21.901869+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -4214,7 +4236,13 @@
       "51:36",
       "51:37",
       "51:38",
-      "51:39"
+      "51:39",
+      "89:20",
+      "89:21",
+      "89:22",
+      "89:23",
+      "89:24",
+      "89:25"
     ]
   },
   "rejected_deliveries": [
