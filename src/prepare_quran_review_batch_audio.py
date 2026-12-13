@@ -339,9 +339,12 @@ def validate_ctc_alignment_consensus(
     if tolerance_seconds <= 0 or len(primary_events) != len(secondary_events):
         raise RuntimeError("CTC context alignments do not contain the same complete word sequence.")
     previous_end = -1.0
+    secondary_previous_end = -1.0
     for index, (primary, secondary) in enumerate(zip(primary_events, secondary_events), 1):
         if len(primary) < 4 or len(secondary) < 4:
             raise RuntimeError(f"CTC context alignment is incomplete at word {index}.")
+        if int(primary[0]) != index or int(secondary[0]) != index:
+            raise RuntimeError(f"CTC context alignment word order differs at word {index}.")
         p_start = primary_offset + float(primary[1]) / 1000.0
         p_end = primary_offset + float(primary[2]) / 1000.0
         s_start = secondary_offset + float(secondary[1]) / 1000.0
@@ -349,7 +352,10 @@ def validate_ctc_alignment_consensus(
         values = (p_start, p_end, s_start, s_end, float(primary[3]), float(secondary[3]))
         if not all(math.isfinite(value) for value in values):
             raise RuntimeError(f"CTC context alignment contains non-finite values at word {index}.")
-        if p_start < previous_end or p_end <= p_start or s_start < 0 or s_end <= s_start:
+        if (
+            p_start < previous_end or p_end <= p_start
+            or s_start < secondary_previous_end or s_end <= s_start
+        ):
             raise RuntimeError(f"CTC context alignment has invalid word order/timing at word {index}.")
         if abs(p_start - s_start) > tolerance_seconds or abs(p_end - s_end) > tolerance_seconds:
             raise RuntimeError(
@@ -359,6 +365,7 @@ def validate_ctc_alignment_consensus(
                 f"tolerance={tolerance_seconds:.3f}s."
             )
         previous_end = p_end
+        secondary_previous_end = s_end
 
 
 def resolve_yasser_ayah_ctc_boundaries(
