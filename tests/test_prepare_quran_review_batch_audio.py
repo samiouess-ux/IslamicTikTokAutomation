@@ -58,6 +58,23 @@ class QuranBatchAudioTests(unittest.TestCase):
         secondary = [[1, 110.0, 310.0, 0.39], [2, 410.0, 660.0, 0.41]]
         module.validate_ctc_alignment_consensus(primary, 1.0, secondary, 0.99)
 
+    def test_ctc_consensus_ignores_drift_outside_target_ayah(self):
+        primary = [[1, 100.0, 300.0, 0.95], [2, 400.0, 650.0, 0.95], [3, 700.0, 900.0, 0.95]]
+        secondary = [[1, 700.0, 900.0, 0.95], [2, 410.0, 660.0, 0.95], [3, 1000.0, 1200.0, 0.95]]
+        module.validate_ctc_alignment_consensus(
+            primary, 0.0, secondary, 0.0,
+            target_word_indices={2},
+        )
+
+    def test_ctc_consensus_still_rejects_target_ayah_drift(self):
+        primary = [[1, 100.0, 300.0, 0.95], [2, 400.0, 650.0, 0.95]]
+        secondary = [[1, 110.0, 310.0, 0.95], [2, 900.0, 1150.0, 0.95]]
+        with self.assertRaisesRegex(RuntimeError, "target boundaries are unstable"):
+            module.validate_ctc_alignment_consensus(
+                primary, 0.0, secondary, 0.0,
+                target_word_indices={2},
+            )
+
     def test_ctc_consensus_rejects_unstable_word_boundaries(self):
         primary = [[1, 100.0, 300.0, 0.95], [2, 400.0, 650.0, 0.95]]
         secondary = [[1, 700.0, 900.0, 0.95], [2, 1000.0, 1250.0, 0.95]]
