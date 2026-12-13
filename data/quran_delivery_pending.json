@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "status": "sending_or_outcome_unknown",
+  "candidate_id": "quran_s089_020_030_part_001",
+  "source_candidate_id": "quran_s089_020_030",
+  "surah_number": 89,
+  "selected_verses": [
+    20,
+    21,
+    22,
+    23,
+    24,
+    25
+  ],
+  "selected_reciter": "Maher Al-Muaiqly",
+  "ayah_references": [
+    "89:20",
+    "89:21",
+    "89:22",
+    "89:23",
+    "89:24",
+    "89:25"
+  ],
+  "created_at_utc": "2026-12-13T03:13:17.218107+00:00",
+  "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation."
+}
