@@ -3514,6 +3514,22 @@
       ],
       "selected_reciter": "Maher Al-Muaiqly",
       "delivered_at_utc": "2026-12-13T03:13:21.901869+00:00"
+    },
+    {
+      "candidate_id": "quran_s101_001_011",
+      "surah_number": 101,
+      "selected_verses": [
+        1,
+        2,
+        3
+      ],
+      "ayah_references": [
+        "101:1",
+        "101:2",
+        "101:3"
+      ],
+      "selected_reciter": "Yasser Al-Dosari",
+      "delivered_at_utc": "2026-12-13T11:28:53.125465+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -3613,7 +3629,10 @@
       "100:4",
       "100:5",
       "100:6",
-      "100:7"
+      "100:7",
+      "101:1",
+      "101:2",
+      "101:3"
     ],
     "Maher Al-Muaiqly": [
       "11:1",
