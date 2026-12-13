@@ -53,6 +53,22 @@ class QuranBatchAudioTests(unittest.TestCase):
             with wave.open(str(root / "passage.wav"), "rb") as master:
                 self.assertEqual(master.getnframes(), 66150)
 
+    def test_ctc_consensus_accepts_stable_boundaries_even_with_low_diagnostic_scores(self):
+        primary = [[1, 100.0, 300.0, 0.36], [2, 400.0, 650.0, 0.42]]
+        secondary = [[1, 110.0, 310.0, 0.39], [2, 410.0, 660.0, 0.41]]
+        module.validate_ctc_alignment_consensus(primary, 1.0, secondary, 0.99)
+
+    def test_ctc_consensus_rejects_unstable_word_boundaries(self):
+        primary = [[1, 100.0, 300.0, 0.95], [2, 400.0, 650.0, 0.95]]
+        secondary = [[1, 700.0, 900.0, 0.95], [2, 1000.0, 1250.0, 0.95]]
+        with self.assertRaisesRegex(RuntimeError, "boundaries are unstable"):
+            module.validate_ctc_alignment_consensus(primary, 0.0, secondary, 0.0)
+
+    def test_ctc_consensus_rejects_missing_word_alignment(self):
+        primary = [[1, 100.0, 300.0, 0.95], [2, 400.0, 650.0, 0.95]]
+        with self.assertRaisesRegex(RuntimeError, "same complete word sequence"):
+            module.validate_ctc_alignment_consensus(primary, 0.0, primary[:1], 0.0)
+
     def test_yasser_audio_preserves_original_transition_between_ayahs(self):
         class JsonResponse:
             def __init__(self, payload):
