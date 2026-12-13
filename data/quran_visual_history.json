@@ -3527,6 +3527,47 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-13T11:28:53.195495+00:00"
+    },
+    {
+      "candidate_id": "quran_s051_040_060_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "backgrounds": [
+        {
+          "id": "pexels-mountain-bridge-5903759",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-islamic-dome-geometric-40564360",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-modern-mosque-interior-35417846",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-38901615",
+          "categories": [
+            "hajj",
+            "kaaba",
+            "mecca",
+            "pilgrimage"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-29080198",
+          "categories": [
+            "mosque",
+            "urban"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-13T17:13:18.212982+00:00"
     }
   ]
 }

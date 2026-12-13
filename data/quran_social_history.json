@@ -1648,6 +1648,26 @@
         "support"
       ],
       "confirmed_at_utc": "2026-12-13T11:28:53.160926+00:00"
+    },
+    {
+      "candidate_id": "quran_s051_040_060_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#آيات_قرآنية",
+        "#تذكير_إيماني",
+        "#تدبر_وعمل"
+      ],
+      "hashtags_en": [
+        "#IslamicReminder",
+        "#QuranReflection"
+      ],
+      "hook_ids": [
+        "listen"
+      ],
+      "cta_ids": [
+        "follow"
+      ],
+      "confirmed_at_utc": "2026-12-13T17:13:18.175796+00:00"
     }
   ]
 }
