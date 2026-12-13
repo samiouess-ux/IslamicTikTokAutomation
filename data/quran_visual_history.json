@@ -3381,6 +3381,70 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-12T23:50:05.838851+00:00"
+    },
+    {
+      "candidate_id": "quran_s100_001_011_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "backgrounds": [
+        {
+          "id": "pexels-mosque-river-mostar-27529804",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-modern-mosque-interior-35081871",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-40352601",
+          "categories": [
+            "lantern",
+            "prayer",
+            "quran"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-27028484",
+          "categories": [
+            "forest",
+            "hills",
+            "river",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-29104555",
+          "categories": [
+            "desert",
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-27331754",
+          "categories": [
+            "desert",
+            "nature",
+            "sand"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-36324028",
+          "categories": [
+            "minaret",
+            "mosque",
+            "night"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-13T00:23:49.244406+00:00"
     }
   ]
 }
