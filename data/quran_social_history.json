@@ -1668,6 +1668,26 @@
         "follow"
       ],
       "confirmed_at_utc": "2026-12-13T17:13:18.175796+00:00"
+    },
+    {
+      "candidate_id": "quran_s106_001_004_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "hashtags_ar": [
+        "#هداية",
+        "#تلاوة_خاشعة",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#Quran",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "calm"
+      ],
+      "cta_ids": [
+        "share"
+      ],
+      "confirmed_at_utc": "2026-12-13T18:28:47.309870+00:00"
     }
   ]
 }
