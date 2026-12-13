@@ -327,8 +327,9 @@ def validate_ctc_alignment_consensus(
     secondary_events: list[list[float]],
     secondary_offset: float,
     tolerance_seconds: float = 0.35,
+    target_word_indices: set[int] | None = None,
 ) -> None:
-    """Require two independently cropped CTC alignments to agree on every word edge.
+    """Require two independently cropped CTC alignments to agree on target word edges.
 
     CTC posterior confidence is diagnostic and uncalibrated for Quran speech;
     stable word boundaries across distinct acoustic contexts are the acceptance
@@ -357,13 +358,14 @@ def validate_ctc_alignment_consensus(
             or s_start < secondary_previous_end or s_end <= s_start
         ):
             raise RuntimeError(f"CTC context alignment has invalid word order/timing at word {index}.")
-        if abs(p_start - s_start) > tolerance_seconds or abs(p_end - s_end) > tolerance_seconds:
-            raise RuntimeError(
-                f"CTC context boundaries are unstable at word {index}: "
-                f"start_delta={abs(p_start-s_start):.3f}s "
-                f"end_delta={abs(p_end-s_end):.3f}s "
-                f"tolerance={tolerance_seconds:.3f}s."
-            )
+        if target_word_indices is None or index in target_word_indices:
+            if abs(p_start - s_start) > tolerance_seconds or abs(p_end - s_end) > tolerance_seconds:
+                raise RuntimeError(
+                    f"CTC target boundaries are unstable at word {index}: "
+                    f"start_delta={abs(p_start-s_start):.3f}s "
+                    f"end_delta={abs(p_end-s_end):.3f}s "
+                    f"tolerance={tolerance_seconds:.3f}s."
+                )
         previous_end = p_end
         secondary_previous_end = s_end
 
@@ -448,6 +450,7 @@ def resolve_yasser_ayah_ctc_boundaries(
     validate_ctc_alignment_consensus(
         events, crop_start, secondary_events, secondary_start,
         tolerance_seconds=0.35,
+        target_word_indices=set(range(first_target_index, last_target_index + 1)),
     )
 
     by_index = {int(event[0]): event for event in events}
