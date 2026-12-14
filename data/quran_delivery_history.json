@@ -3593,6 +3593,32 @@
       ],
       "selected_reciter": "Maher Al-Muaiqly",
       "delivered_at_utc": "2026-12-14T03:12:33.738913+00:00"
+    },
+    {
+      "candidate_id": "quran_s099_001_008",
+      "surah_number": 99,
+      "selected_verses": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "ayah_references": [
+        "99:1",
+        "99:2",
+        "99:3",
+        "99:4",
+        "99:5",
+        "99:6",
+        "99:7",
+        "99:8"
+      ],
+      "selected_reciter": "Yasser Al-Dosari",
+      "delivered_at_utc": "2026-12-14T11:14:27.340264+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -3699,7 +3725,15 @@
       "106:1",
       "106:2",
       "106:3",
-      "106:4"
+      "106:4",
+      "99:1",
+      "99:2",
+      "99:3",
+      "99:4",
+      "99:5",
+      "99:6",
+      "99:7",
+      "99:8"
     ],
     "Maher Al-Muaiqly": [
       "11:1",
