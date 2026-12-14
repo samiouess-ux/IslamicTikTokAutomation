@@ -3596,6 +3596,45 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-13T18:28:47.334220+00:00"
+    },
+    {
+      "candidate_id": "quran_s089_026_030_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "backgrounds": [
+        {
+          "id": "pexels-historic-mosque-stained-glass-30733250",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-37099396",
+          "categories": [
+            "architecture",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-16648000",
+          "categories": [
+            "mosque",
+            "nature"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-ocean-shore-35036280",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-sunset-sky-35477402",
+          "categories": [],
+          "background_type": "moving_video"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-14T03:12:33.808524+00:00"
     }
   ]
 }
