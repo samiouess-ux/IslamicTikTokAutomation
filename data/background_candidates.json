@@ -387,13 +387,13 @@
       "source_page_url": "https://www.pexels.com/video/intricate-islamic-architecture-in-historic-mosque-35888671/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": "9:16",
+      "aspect_ratio": null,
       "duration_seconds": 7,
       "direct_video_url": null,
       "download_verified": false,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Pexels page marked Free and portrait 9:16. Staged for download/ffprobe verification; excluded from production rotation until verified and explicitly approved."
+      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
     },
     {
       "id": "pexels-illuminated-mosque-aerial-34753278",
@@ -403,13 +403,13 @@
       "source_page_url": "https://www.pexels.com/video/stunning-night-aerial-of-illuminated-mosque-34753278/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": "9:16",
+      "aspect_ratio": null,
       "duration_seconds": 17,
       "direct_video_url": null,
       "download_verified": false,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Pexels page marked Free and portrait 9:16. Staged for download/ffprobe verification; excluded from production rotation until verified and explicitly approved."
+      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
     },
     {
       "id": "pexels-grand-mosque-interior-28746545",
@@ -419,13 +419,13 @@
       "source_page_url": "https://www.pexels.com/video/beautiful-architecture-inside-a-grand-mosque-28746545/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "1080x1920",
-      "aspect_ratio": "9:16",
+      "aspect_ratio": null,
       "duration_seconds": 21,
       "direct_video_url": null,
       "download_verified": false,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Pexels page marked Free and portrait 9:16. Staged for download/ffprobe verification; excluded from production rotation until verified and explicitly approved."
+      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
     },
     {
       "id": "pexels-modern-mosque-geometric-36301877",
@@ -435,13 +435,13 @@
       "source_page_url": "https://www.pexels.com/video/modern-mosque-interior-with-geometric-designs-36301877/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": "9:16",
+      "aspect_ratio": null,
       "duration_seconds": 14,
       "direct_video_url": null,
       "download_verified": false,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Pexels page marked Free and portrait 9:16. Staged for download/ffprobe verification; excluded from production rotation until verified and explicitly approved."
+      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
     },
     {
       "id": "pexels-ornate-mosque-ceiling-34547119",
@@ -451,13 +451,13 @@
       "source_page_url": "https://www.pexels.com/video/ornate-islamic-mosque-ceiling-interior-view-34547119/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": "9:16",
+      "aspect_ratio": null,
       "duration_seconds": 17,
       "direct_video_url": null,
       "download_verified": false,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Pexels page marked Free and portrait 9:16. Staged for download/ffprobe verification; excluded from production rotation until verified and explicitly approved."
+      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
     },
     {
       "id": "pexels-intricate-mosque-interior-34956636",
@@ -467,13 +467,13 @@
       "source_page_url": "https://www.pexels.com/video/intricate-mosque-interior-with-stunning-architecture-34956636/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "1080x1920",
-      "aspect_ratio": "9:16",
+      "aspect_ratio": null,
       "duration_seconds": 16,
       "direct_video_url": null,
       "download_verified": false,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Pexels page marked Free and portrait 9:16. Staged for download/ffprobe verification; excluded from production rotation until verified and explicitly approved."
+      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
     },
     {
       "id": "pexels-historic-mosque-interior-36443297",
@@ -483,13 +483,13 @@
       "source_page_url": "https://www.pexels.com/video/intricate-interior-of-a-historic-mosque-36443297/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": "9:16",
+      "aspect_ratio": null,
       "duration_seconds": 8,
       "direct_video_url": null,
       "download_verified": false,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Pexels page marked Free and portrait 9:16. Staged for download/ffprobe verification; excluded from production rotation until verified and explicitly approved."
+      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
     },
     {
       "id": "pexels-mosque-dome-artwork-34982494",
@@ -499,13 +499,13 @@
       "source_page_url": "https://www.pexels.com/video/intricate-mosque-dome-interior-with-artwork-34982494/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "1080x1920",
-      "aspect_ratio": "9:16",
+      "aspect_ratio": null,
       "duration_seconds": 5,
       "direct_video_url": null,
       "download_verified": false,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Pexels page marked Free and portrait 9:16. Staged for download/ffprobe verification; excluded from production rotation until verified and explicitly approved."
+      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
     },
     {
       "id": "pexels-desert-clouds-28344360",
@@ -515,13 +515,13 @@
       "source_page_url": "https://www.pexels.com/video/a-desert-landscape-with-clouds-in-the-sky-28344360/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": "9:16",
+      "aspect_ratio": null,
       "duration_seconds": 11,
       "direct_video_url": null,
       "download_verified": false,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Pexels page marked Free and portrait 9:16. Staged for download/ffprobe verification; excluded from production rotation until verified and explicitly approved."
+      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
     },
     {
       "id": "pexels-waterfall-mountain-30849345",
@@ -531,13 +531,13 @@
       "source_page_url": "https://www.pexels.com/video/breathtaking-waterfall-in-serene-mountain-landscape-30849345/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": "9:16",
+      "aspect_ratio": null,
       "duration_seconds": 10,
       "direct_video_url": null,
       "download_verified": false,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Pexels page marked Free and portrait 9:16. Staged for download/ffprobe verification; excluded from production rotation until verified and explicitly approved."
+      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
     }
   ]
 }
