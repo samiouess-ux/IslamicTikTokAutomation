@@ -860,7 +860,11 @@
         "mountains",
         "lake",
         "cinematic"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-29353713",
@@ -875,7 +879,11 @@
         "mountains",
         "lake",
         "forest"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-33321641",
@@ -889,7 +897,11 @@
       "tags": [
         "mountains",
         "lake"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-35392093",
@@ -903,7 +915,11 @@
       "tags": [
         "waterfall",
         "forest"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-30106706",
@@ -918,7 +934,11 @@
         "mountains",
         "lake",
         "dramatic_sky"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-33178236",
@@ -932,7 +952,11 @@
       "tags": [
         "mountains",
         "waterfall"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-30001797",
@@ -947,7 +971,11 @@
         "mountains",
         "waterfall",
         "sunset"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-33901181",
@@ -962,7 +990,11 @@
         "mountains",
         "forest",
         "lake"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-29146313",
@@ -976,7 +1008,11 @@
       "tags": [
         "mountains",
         "twilight"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-28811865",
@@ -991,7 +1027,11 @@
         "waterfall",
         "forest",
         "mountains"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-14871682",
@@ -1006,7 +1046,11 @@
         "lake",
         "mist",
         "sunset"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-4878871",
@@ -1021,7 +1065,11 @@
         "cliffs",
         "forest",
         "lake"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-14449736",
@@ -1035,7 +1083,11 @@
       "tags": [
         "forest",
         "sunset"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-35489951",
@@ -1050,7 +1102,11 @@
         "waterfall",
         "cliffs",
         "sunset"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-14392045",
@@ -1065,7 +1121,11 @@
         "mountains",
         "lake",
         "dawn"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-35822467",
@@ -1080,7 +1140,11 @@
         "ocean",
         "cliffs",
         "sunset"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-17573536",
@@ -1095,7 +1159,11 @@
         "forest",
         "ocean",
         "cliffs"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-3819855",
@@ -1110,7 +1178,11 @@
         "mountains",
         "fog",
         "dusk"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-9774937",
@@ -1125,7 +1197,11 @@
         "aerial",
         "mountains",
         "river"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-8366055",
@@ -1140,7 +1216,11 @@
         "ocean",
         "mountains",
         "mist"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-37311114",
@@ -1154,7 +1234,11 @@
       "tags": [
         "desert",
         "twilight"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-10676196",
@@ -1168,7 +1252,11 @@
       "tags": [
         "desert",
         "mountains"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-13620627",
@@ -1182,7 +1270,11 @@
       "tags": [
         "desert",
         "night"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     },
     {
       "id": "pexels-9076924",
@@ -1198,15 +1290,19 @@
         "stars",
         "night",
         "cinematic"
-      ]
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     }
   ],
   "user_approval": {
     "status": "approved",
     "user_approved": true,
-    "approval_scope": "Existing approved backgrounds plus ten additional Pexels photos explicitly approved by the user on 2026-12-10.",
-    "approval_recorded_on": "2026-12-10",
-    "note": "New photos are eligible only after the approved-photo workflow downloads, optimizes, and verifies their local assets."
+    "approval_scope": "Existing approved backgrounds, ten additional Pexels photos approved on 2026-12-10, and 24 additional cinematic Pexels photos approved on 2026-12-15.",
+    "approval_recorded_on": "2026-12-15",
+    "note": "Approved photos are eligible for rotation only after verified local assets exist."
   },
   "approved_photo_ids": [
     "pexels-32617834",
@@ -1259,6 +1355,30 @@
     "pexels-29104555",
     "pexels-27331754",
     "pexels-36324028",
-    "pexels-33528227"
+    "pexels-33528227",
+    "pexels-37544014",
+    "pexels-29353713",
+    "pexels-33321641",
+    "pexels-35392093",
+    "pexels-30106706",
+    "pexels-33178236",
+    "pexels-30001797",
+    "pexels-33901181",
+    "pexels-29146313",
+    "pexels-28811865",
+    "pexels-14871682",
+    "pexels-4878871",
+    "pexels-14449736",
+    "pexels-35489951",
+    "pexels-14392045",
+    "pexels-35822467",
+    "pexels-17573536",
+    "pexels-3819855",
+    "pexels-9774937",
+    "pexels-8366055",
+    "pexels-37311114",
+    "pexels-10676196",
+    "pexels-13620627",
+    "pexels-9076924"
   ]
 }
