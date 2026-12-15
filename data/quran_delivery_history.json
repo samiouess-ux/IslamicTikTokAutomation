@@ -676,7 +676,11 @@
     "79:20",
     "79:21",
     "79:22",
-    "79:23"
+    "79:23",
+    "51:50",
+    "51:51",
+    "51:52",
+    "51:53"
   ],
   "deliveries": [
     {
@@ -3725,6 +3729,24 @@
       ],
       "selected_reciter": "Yasser Al-Dosari",
       "delivered_at_utc": "2026-12-15T16:45:44.454714+00:00"
+    },
+    {
+      "candidate_id": "quran_s051_050_060",
+      "surah_number": 51,
+      "selected_verses": [
+        50,
+        51,
+        52,
+        53
+      ],
+      "ayah_references": [
+        "51:50",
+        "51:51",
+        "51:52",
+        "51:53"
+      ],
+      "selected_reciter": "Maher Al-Muaiqly",
+      "delivered_at_utc": "2026-12-15T17:14:19.990726+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -4502,7 +4524,11 @@
       "79:20",
       "79:21",
       "79:22",
-      "79:23"
+      "79:23",
+      "51:50",
+      "51:51",
+      "51:52",
+      "51:53"
     ]
   },
   "rejected_deliveries": [
