@@ -18,6 +18,38 @@ from render_quran_review_previews import (render, SURAH_NAMES, fit_translation_l
 
 
 class ReviewPreviewRendererTests(unittest.TestCase):
+    def test_photo_loader_uses_only_explicitly_approved_photo_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            approved_path = root / "approved.jpg"
+            unapproved_path = root / "unapproved.jpg"
+            Image.new("RGB", (32, 32), "white").save(approved_path)
+            Image.new("RGB", (32, 32), "black").save(unapproved_path)
+            manifest = root / "photos.json"
+            manifest.write_text(json.dumps({
+                "approved_photo_ids": ["pexels-approved"],
+                "candidates": [
+                    {"id": "pexels-approved", "local_path": "approved.jpg"},
+                    {"id": "pexels-not-approved", "local_path": "unapproved.jpg"},
+                ],
+            }), encoding="utf-8")
+            with patch("render_quran_review_previews.Path.cwd", return_value=root):
+                photos = renderer.load_approved_photo_backgrounds(manifest)
+            self.assertEqual([photo["id"] for photo in photos], ["pexels-approved"])
+
+    def test_photo_loader_fails_closed_without_an_approval_allowlist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            photo_path = root / "photo.jpg"
+            Image.new("RGB", (32, 32), "white").save(photo_path)
+            manifest = root / "photos.json"
+            manifest.write_text(json.dumps({
+                "candidates": [{"id": "pexels-unapproved", "local_path": "photo.jpg"}],
+            }), encoding="utf-8")
+            with patch("render_quran_review_previews.Path.cwd", return_value=root):
+                with self.assertRaisesRegex(RuntimeError, "user-approved photo backgrounds"):
+                    renderer.load_approved_photo_backgrounds(manifest)
+
     def test_photo_background_filter_has_continuous_zoom_and_pan(self):
         photo_filter = renderer.photo_motion_filter()
         self.assertIn("zoompan=", photo_filter)
