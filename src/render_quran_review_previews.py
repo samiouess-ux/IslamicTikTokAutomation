@@ -808,10 +808,19 @@ def load_approved_backgrounds(catalog_path: Path = BACKGROUND_CATALOG) -> list[d
 
 
 def load_approved_photo_backgrounds(manifest_path: Path = BACKGROUND_PHOTO_MANIFEST) -> list[dict]:
-    """Load downloaded photo backgrounds from the separate approved photo library."""
+    """Load only downloaded photos explicitly listed in the user-approved ID allowlist."""
     catalog = json.loads(manifest_path.read_text(encoding="utf-8"))
+    approved_ids = catalog.get("approved_photo_ids", [])
+    if not isinstance(approved_ids, list):
+        approved_ids = []
+    approved_ids = {str(photo_id) for photo_id in approved_ids if str(photo_id).strip()}
     photos = []
     for item in catalog.get("candidates", []):
+        photo_id = str(item.get("id", ""))
+        # The manifest allowlist is the source of truth. Merely appearing in
+        # candidates or having a downloaded file never grants approval.
+        if not photo_id or photo_id not in approved_ids:
+            continue
         relative_path = Path(str(item.get("local_path", "")))
         if not relative_path.parts or relative_path.is_absolute() or ".." in relative_path.parts:
             continue
@@ -824,8 +833,8 @@ def load_approved_photo_backgrounds(manifest_path: Path = BACKGROUND_PHOTO_MANIF
         except (OSError, ValueError):
             continue
         photos.append({
-            "id": item["id"],
-            "description": item.get("description", item["id"]),
+            "id": photo_id,
+            "description": item.get("description", photo_id),
             "source_page_url": item.get("source_page_url", ""),
             "tags": item.get("tags", []),
             "path": str(path),
@@ -833,7 +842,10 @@ def load_approved_photo_backgrounds(manifest_path: Path = BACKGROUND_PHOTO_MANIF
             "duration_seconds": None,
         })
     if not photos:
-        raise RuntimeError("No downloaded photo backgrounds from data/background_photos_manifest.json are available.")
+        raise RuntimeError(
+            "No downloaded, user-approved photo backgrounds from "
+            "data/background_photos_manifest.json are available."
+        )
     return photos
 
 
