@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, features
-from hashtag_strategy import build_hashtags
+from quran_social_caption import build_social_caption
 from validate_content_manifest import validate_content_manifest
 
 
@@ -558,24 +558,23 @@ def main() -> None:
     ])
 
     caption_path = output.with_suffix(".caption.json")
-    hashtag_sets = build_hashtags(str(data.get("id", "")), caption)
-    if audio.get("selected_reciter") == "Yasser Al-Dosari":
-        hashtag_sets = {
-            "ar": ["#سورة_الشرح", "#مع_العسر_يسرا", "#القرآن_الكريم"],
-            "en": ["#AshSharh", "#Quran"],
-            "fr": [], "tr": [], "id": [],
-        }
+    # Generate the public social copy from the selected verses' Sahih International
+    # meanings. Keep this isolated from rendering, audio, and delivery behavior.
+    social_caption = build_social_caption(data, str(data["id"]))
     caption_path.write_text(json.dumps({
         "status": "review_required",
         "surah": source["surah_name_ar"],
         "verses": verse_numbers,
-        "arabic_caption": caption.get("arabic", ""),
-        "english_caption": caption.get("english", ""),
-        "hashtags_ar": hashtag_sets["ar"],
-        "hashtags_en": hashtag_sets["en"],
-        "hashtags_fr": hashtag_sets["fr"],
-        "hashtags_tr": hashtag_sets["tr"],
-        "hashtags_id": hashtag_sets["id"],
+        "arabic_caption": social_caption["arabic_caption"],
+        "english_caption": social_caption["english_caption"],
+        "hashtags_ar": social_caption["hashtags_ar"],
+        "hashtags_en": social_caption["hashtags_en"],
+        "hashtags_fr": [],
+        "hashtags_tr": [],
+        "hashtags_id": [],
+        "social_theme": social_caption["theme"],
+        "social_hook_id": social_caption["hook_id"],
+        "social_cta_id": social_caption["cta_id"],
         "reciter_public_attribution": bool(audio.get("public_reciter_attribution", False)),
         "reciter": audio.get("selected_reciter", ""),
         "audio_source_attribution": audio.get("audio_provider_attribution", ""),
