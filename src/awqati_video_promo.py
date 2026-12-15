@@ -1,4 +1,4 @@
-"""Optional, OFF-by-default Awqati promotional footer for Quran review videos."""
+"""Optional, OFF-by-default compact Awqati footer for Quran review videos."""
 from __future__ import annotations
 
 import subprocess
@@ -7,32 +7,42 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 def create_awqati_overlay(destination: Path) -> Path:
-    """Create a compact navy/gold footer with clearly labeled store marks."""
+    """Create a discreet navy/gold footer with clear, restrained store marks."""
     width, height = 1080, 1920
     overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
-    # Keep the banner inside the lower safe area; Quran text/audio layers are untouched.
-    x0, y0, x1, y1 = 185, 1690, 895, 1825
-    draw.rounded_rectangle((x0, y0, x1, y1), radius=28,
-                           fill=(7, 20, 43, 238), outline=(213, 173, 76, 255), width=3)
+
+    # Compact centered footer: substantially smaller than the rejected first render.
+    x0, y0, x1, y1 = 300, 1718, 780, 1820
+    draw.rounded_rectangle(
+        (x0, y0, x1, y1), radius=22,
+        fill=(7, 20, 43, 238), outline=(213, 173, 76, 255), width=2,
+    )
     gold = (229, 190, 94, 255)
     white = (250, 248, 240, 255)
     font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
     bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-    title = ImageFont.truetype(bold_path, 39)
-    small = ImageFont.truetype(font_path, 21)
-    label = ImageFont.truetype(bold_path, 18)
-    draw.text((540, 1724), "Awqati", font=title, fill=gold, anchor="mm")
-    draw.text((540, 1765), "Prayer & Quran Alarm", font=small, fill=white, anchor="mm")
-    # Store identifiers are drawn as simple original glyphs, not copied trademarks.
-    draw.rounded_rectangle((300, 1790, 450, 1817), radius=10,
-                           fill=(255, 255, 255, 24), outline=gold, width=1)
-    draw.polygon([(316, 1796), (316, 1811), (329, 1803)], fill=white)
-    draw.text((389, 1804), "Google Play", font=label, fill=white, anchor="mm")
-    draw.rounded_rectangle((630, 1790, 780, 1817), radius=10,
-                           fill=(255, 255, 255, 24), outline=gold, width=1)
-    draw.text((650, 1803), "A", font=label, fill=white, anchor="mm")
-    draw.text((716, 1804), "App Store", font=label, fill=white, anchor="mm")
+    title = ImageFont.truetype(bold_path, 29)
+    small = ImageFont.truetype(font_path, 15)
+    label = ImageFont.truetype(bold_path, 14)
+
+    draw.text((540, 1745), "Awqati", font=title, fill=gold, anchor="mm")
+    draw.text((540, 1770), "Prayer & Quran Alarm", font=small, fill=white, anchor="mm")
+
+    # Small monochrome store marks and readable labels; no oversized badge buttons.
+    draw.rounded_rectangle((355, 1785, 515, 1810), radius=8,
+                           fill=(255, 255, 255, 12), outline=(213, 173, 76, 210), width=1)
+    draw.polygon([(369, 1791), (369, 1804), (381, 1797)], fill=gold)
+    draw.text((447, 1798), "Google Play", font=label, fill=white, anchor="mm")
+
+    draw.rounded_rectangle((565, 1785, 725, 1810), radius=8,
+                           fill=(255, 255, 255, 12), outline=(213, 173, 76, 210), width=1)
+    # Simple App Store 'A' mark drawn with strokes rather than a plain text glyph.
+    draw.line((582, 1803, 590, 1790), fill=gold, width=3)
+    draw.line((590, 1790, 598, 1803), fill=gold, width=3)
+    draw.line((585, 1798, 595, 1798), fill=gold, width=2)
+    draw.text((662, 1798), "App Store", font=label, fill=white, anchor="mm")
+
     destination.parent.mkdir(parents=True, exist_ok=True)
     overlay.save(destination)
     return destination
