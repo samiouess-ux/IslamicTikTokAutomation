@@ -1737,9 +1737,9 @@ def main() -> None:
     parser.add_argument("--background-rotation-index", type=int, default=None,
                         help="Starting index for the approved background rotation; defaults to a daily UTC schedule slot.")
     parser.add_argument("--visual-history", type=Path, default=Path("data/quran_visual_history.json"),
+                        help="Persistent visual history updated only after confirmed Telegram delivery.")
     parser.add_argument("--awqati-promo", action="store_true", default=False,
                         help="Overlay the Awqati banner for the full video.")
-                        help="Persistent visual history updated only after confirmed Telegram delivery.")
     args = parser.parse_args()
     rotation_index = args.background_rotation_index
     if rotation_index is None:
