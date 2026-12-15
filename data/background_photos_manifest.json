@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": "Pexels",
   "license": "Pexels License; each source page was marked Free during research. The license permits free use subject to its restrictions; source and creator are retained here.",
-  "usage": "Background imagery only. Downloaded at 1800px wide; crop to 9:16 in renderer.",
+  "usage": "Background imagery only. Downloaded at 1800px wide; crop to 9:16 in renderer. Includes the ten additional user-approved Pexels photos queued for asset integration.",
   "candidates": [
     {
       "id": "pexels-32617834",
