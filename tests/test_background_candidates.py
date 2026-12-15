@@ -28,16 +28,19 @@ class BackgroundCandidateTests(unittest.TestCase):
 
         for item in candidates:
             source_id = item["id"].rsplit("-", 1)[-1]
-            url = item["direct_video_url"]
-            self.assertTrue(url.startswith("https://videos.pexels.com/video-files/"))
-            self.assertRegex(url, rf"/video-files/{re.escape(source_id)}/[^/]+\.mp4$")
+            url = item.get("direct_video_url")
             self.assertIn(source_id, item["source_page_url"])
-            if item.get("rejected") is True:
+            if item.get("download_verified") is True:
+                self.assertIsInstance(url, str)
+                self.assertTrue(url.startswith("https://videos.pexels.com/video-files/"))
+                self.assertRegex(url, rf"/video-files/{re.escape(source_id)}/[^/]+\.mp4$")
+                if item.get("rejected") is not True:
+                    self.assertIs(item.get("approved"), True)
+                    self.assertIs(item.get("user_approved"), True)
+            else:
+                self.assertIsNone(url)
                 self.assertIs(item.get("approved"), False)
                 self.assertIs(item.get("user_approved"), False)
-            elif item.get("download_verified") is True:
-                self.assertTrue(item.get("approved") is True)
-                self.assertTrue(item.get("user_approved") is True)
 
     def test_two_new_candidates_are_approved_and_eligible(self):
         catalog = json.loads(Path("data/background_candidates.json").read_text(encoding="utf-8"))
