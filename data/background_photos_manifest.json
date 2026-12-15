@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": "Pexels",
   "license": "Pexels License; each source page was marked Free during research. The license permits free use subject to its restrictions; source and creator are retained here.",
-  "usage": "Background imagery only. Downloaded at 1800px wide; crop to 9:16 in renderer. Includes the ten additional user-approved Pexels photos queued for asset integration.",
+  "usage": "Background imagery only. Downloaded at 1800px wide; crop to 9:16 in renderer. Includes 24 additional free Pexels photographs (no rainbow imagery), queued for download and verification.",
   "candidates": [
     {
       "id": "pexels-32617834",
@@ -846,6 +846,357 @@
       "user_approved_on": "2026-12-10",
       "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation.",
       "local_path": "assets/background_photos/pexels-33528227.jpg"
+    },
+    {
+      "id": "pexels-37544014",
+      "photo_id": 37544014,
+      "creator": "Marcelo Mora",
+      "description": "Mountain lake beneath dramatic clouds",
+      "source_page_url": "https://www.pexels.com/photo/scenic-mountain-lake-landscape-with-dramatic-clouds-37544014/",
+      "image_url": "https://images.pexels.com/photos/37544014/pexels-photo-37544014.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-37544014.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "lake",
+        "cinematic"
+      ]
+    },
+    {
+      "id": "pexels-29353713",
+      "photo_id": 29353713,
+      "creator": "Clément Proust",
+      "description": "Moody mountain lake framed by forest",
+      "source_page_url": "https://www.pexels.com/photo/moody-landscape-with-mountains-and-lake-29353713/",
+      "image_url": "https://images.pexels.com/photos/29353713/pexels-photo-29353713.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-29353713.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "lake",
+        "forest"
+      ]
+    },
+    {
+      "id": "pexels-33321641",
+      "photo_id": 33321641,
+      "creator": "Lywin",
+      "description": "Wide mountain lake and dramatic sky",
+      "source_page_url": "https://www.pexels.com/photo/scenic-landscape-with-mountains-and-lake-33321641/",
+      "image_url": "https://images.pexels.com/photos/33321641/pexels-photo-33321641.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-33321641.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "lake"
+      ]
+    },
+    {
+      "id": "pexels-35392093",
+      "photo_id": 35392093,
+      "creator": "Muhammad Bahauddin",
+      "description": "Vertical waterfall in lush forest",
+      "source_page_url": "https://www.pexels.com/photo/stunning-vertical-waterfall-in-lush-forest-35392093/",
+      "image_url": "https://images.pexels.com/photos/35392093/pexels-photo-35392093.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-35392093.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "waterfall",
+        "forest"
+      ]
+    },
+    {
+      "id": "pexels-30106706",
+      "photo_id": 30106706,
+      "creator": "Ali Berke GÜL",
+      "description": "Mountain lake under dark clouded sky",
+      "source_page_url": "https://www.pexels.com/photo/dramatic-mountain-landscape-with-cloudy-sky-30106706/",
+      "image_url": "https://images.pexels.com/photos/30106706/pexels-photo-30106706.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-30106706.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "lake",
+        "dramatic_sky"
+      ]
+    },
+    {
+      "id": "pexels-33178236",
+      "photo_id": 33178236,
+      "creator": "Oleksandra Litvinova",
+      "description": "Rugged mountains and waterfall",
+      "source_page_url": "https://www.pexels.com/photo/majestic-mountain-landscape-with-waterfall-33178236/",
+      "image_url": "https://images.pexels.com/photos/33178236/pexels-photo-33178236.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-33178236.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "waterfall"
+      ]
+    },
+    {
+      "id": "pexels-30001797",
+      "photo_id": 30001797,
+      "creator": "Ayush Agrawal",
+      "description": "Mountain waterfall at sunset",
+      "source_page_url": "https://www.pexels.com/photo/stunning-mountain-waterfall-landscape-scene-30001797/",
+      "image_url": "https://images.pexels.com/photos/30001797/pexels-photo-30001797.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-30001797.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "waterfall",
+        "sunset"
+      ]
+    },
+    {
+      "id": "pexels-33901181",
+      "photo_id": 33901181,
+      "creator": "Ben Jackson",
+      "description": "Mountain forest and lake",
+      "source_page_url": "https://www.pexels.com/photo/scenic-mountain-landscape-with-forest-and-lake-33901181/",
+      "image_url": "https://images.pexels.com/photos/33901181/pexels-photo-33901181.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-33901181.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "forest",
+        "lake"
+      ]
+    },
+    {
+      "id": "pexels-29146313",
+      "photo_id": 29146313,
+      "creator": "Connor Scott McManus",
+      "description": "Dramatic mountains at twilight",
+      "source_page_url": "https://www.pexels.com/photo/dramatic-mountain-landscape-at-twilight-29146313/",
+      "image_url": "https://images.pexels.com/photos/29146313/pexels-photo-29146313.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-29146313.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "twilight"
+      ]
+    },
+    {
+      "id": "pexels-28811865",
+      "photo_id": 28811865,
+      "creator": "Luke Miller",
+      "description": "Majestic waterfall among forested mountains",
+      "source_page_url": "https://www.pexels.com/photo/majestic-waterfall-in-scenic-mountain-landscape-28811865/",
+      "image_url": "https://images.pexels.com/photos/28811865/pexels-photo-28811865.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-28811865.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "waterfall",
+        "forest",
+        "mountains"
+      ]
+    },
+    {
+      "id": "pexels-14871682",
+      "photo_id": 14871682,
+      "creator": "Andreas Ebner",
+      "description": "Misty mountain lake at sunset",
+      "source_page_url": "https://www.pexels.com/photo/fog-over-the-water-and-mountains-in-distance-at-sunset-14871682/",
+      "image_url": "https://images.pexels.com/photos/14871682/pexels-photo-14871682.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-14871682.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "lake",
+        "mist",
+        "sunset"
+      ]
+    },
+    {
+      "id": "pexels-4878871",
+      "photo_id": 4878871,
+      "creator": "Connor Martin",
+      "description": "Cliffs and forest around a clear lake",
+      "source_page_url": "https://www.pexels.com/photo/view-of-cliffs-4878871/",
+      "image_url": "https://images.pexels.com/photos/4878871/pexels-photo-4878871.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-4878871.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "cliffs",
+        "forest",
+        "lake"
+      ]
+    },
+    {
+      "id": "pexels-14449736",
+      "photo_id": 14449736,
+      "creator": "Syed Qaarif Andrabi",
+      "description": "Dark forest beneath a vivid sunset",
+      "source_page_url": "https://www.pexels.com/photo/landscape-of-forest-on-a-hill-at-sunset-14449736/",
+      "image_url": "https://images.pexels.com/photos/14449736/pexels-photo-14449736.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-14449736.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "forest",
+        "sunset"
+      ]
+    },
+    {
+      "id": "pexels-35489951",
+      "photo_id": 35489951,
+      "creator": "Arthur Voss",
+      "description": "Waterfall over cliffs in golden hour",
+      "source_page_url": "https://www.pexels.com/photo/serene-waterfall-cascading-over-cliffs-at-sunset-35489951/",
+      "image_url": "https://images.pexels.com/photos/35489951/pexels-photo-35489951.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-35489951.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "waterfall",
+        "cliffs",
+        "sunset"
+      ]
+    },
+    {
+      "id": "pexels-14392045",
+      "photo_id": 14392045,
+      "creator": "wuyihale lin",
+      "description": "Water and mountains at dawn",
+      "source_page_url": "https://www.pexels.com/photo/landscape-of-water-and-mountains-at-dawn-14392045/",
+      "image_url": "https://images.pexels.com/photos/14392045/pexels-photo-14392045.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-14392045.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "lake",
+        "dawn"
+      ]
+    },
+    {
+      "id": "pexels-35822467",
+      "photo_id": 35822467,
+      "creator": "Francesco Ungaro",
+      "description": "Dramatic coastal sunset and ocean cliffs",
+      "source_page_url": "https://www.pexels.com/photo/dramatic-coastal-sunset-with-cliffs-and-ocean-35822467/",
+      "image_url": "https://images.pexels.com/photos/35822467/pexels-photo-35822467.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-35822467.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "ocean",
+        "cliffs",
+        "sunset"
+      ]
+    },
+    {
+      "id": "pexels-17573536",
+      "photo_id": 17573536,
+      "creator": "Ehsan Haque",
+      "description": "Forest-covered cliff above the ocean",
+      "source_page_url": "https://www.pexels.com/photo/forest-on-cliff-by-ocean-17573536/",
+      "image_url": "https://images.pexels.com/photos/17573536/pexels-photo-17573536.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-17573536.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "forest",
+        "ocean",
+        "cliffs"
+      ]
+    },
+    {
+      "id": "pexels-3819855",
+      "photo_id": 3819855,
+      "creator": "Aleksey Kuprikov",
+      "description": "Foggy mountain ridges at colorful dusk",
+      "source_page_url": "https://www.pexels.com/photo/picturesque-view-of-mountains-on-foggy-day-at-colorful-sunset-3819855/",
+      "image_url": "https://images.pexels.com/photos/3819855/pexels-photo-3819855.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-3819855.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "fog",
+        "dusk"
+      ]
+    },
+    {
+      "id": "pexels-9774937",
+      "photo_id": 9774937,
+      "creator": "Diana",
+      "description": "Aerial mountain river at sunset",
+      "source_page_url": "https://www.pexels.com/photo/aerial-view-of-mountains-and-river-at-sunset-9774937/",
+      "image_url": "https://images.pexels.com/photos/9774937/pexels-photo-9774937.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-9774937.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "aerial",
+        "mountains",
+        "river"
+      ]
+    },
+    {
+      "id": "pexels-8366055",
+      "photo_id": 8366055,
+      "creator": "Taryn Elliott",
+      "description": "Misty mountain and ocean twilight",
+      "source_page_url": "https://www.pexels.com/photo/a-picturesque-view-of-a-misty-landscape-8366055/",
+      "image_url": "https://images.pexels.com/photos/8366055/pexels-photo-8366055.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-8366055.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "ocean",
+        "mountains",
+        "mist"
+      ]
+    },
+    {
+      "id": "pexels-37311114",
+      "photo_id": 37311114,
+      "creator": "Susanne Jutzeler",
+      "description": "Desert trees and dunes at twilight",
+      "source_page_url": "https://www.pexels.com/photo/dramatic-desert-landscape-with-dead-trees-at-twilight-37311114/",
+      "image_url": "https://images.pexels.com/photos/37311114/pexels-photo-37311114.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-37311114.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "desert",
+        "twilight"
+      ]
+    },
+    {
+      "id": "pexels-10676196",
+      "photo_id": 10676196,
+      "creator": "Mostafa Ft.shots",
+      "description": "Algerian dunes and distant mountains",
+      "source_page_url": "https://www.pexels.com/photo/desert-and-mountains-in-background-10676196/",
+      "image_url": "https://images.pexels.com/photos/10676196/pexels-photo-10676196.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-10676196.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "desert",
+        "mountains"
+      ]
+    },
+    {
+      "id": "pexels-13620627",
+      "photo_id": 13620627,
+      "creator": "Marjan Taghipour",
+      "description": "Desert dunes beneath a night sky",
+      "source_page_url": "https://www.pexels.com/photo/desert-sand-with-ripples-with-night-sky-13620627/",
+      "image_url": "https://images.pexels.com/photos/13620627/pexels-photo-13620627.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-13620627.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "desert",
+        "night"
+      ]
+    },
+    {
+      "id": "pexels-30461831",
+      "photo_id": 30461831,
+      "creator": "Pedro Araújo",
+      "description": "Starry sky above quiet desert dunes",
+      "source_page_url": "https://www.pexels.com/photo/starry-night-sky-over-serene-desert-dunes-30461831/",
+      "image_url": "https://images.pexels.com/photos/30461831/pexels-photo-30461831.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-30461831.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "desert",
+        "stars"
+      ]
     }
   ],
   "user_approval": {
