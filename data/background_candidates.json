@@ -3,7 +3,7 @@
   "purpose": "User-approved background assets awaiting integration into the production rotation; this catalog is not itself the active render catalog.",
   "license_source": "https://help.pexels.com/hc/en-us/articles/360042295174-What-is-the-license-of-the-photos-and-videos-on-Pexels",
   "license_summary": "Pexels states uploaded photos/videos use the Pexels License and may be used free for personal and commercial purposes subject to its restrictions. Recheck the current license and clip page before downloading or enabling each asset.",
-  "activation_policy": "The original four candidates and seven additional Pexels candidates were explicitly visually approved by the user (the seven new candidates on 2026-11-08). All eleven have passed download/ffprobe verification and are approved for production integration. No candidate is active in the renderer until integration and render/legibility tests pass. The Pixabay candidate remains unapproved and disabled because no direct video URL is verified. Two additional candidates were user-approved on 2026-11-23, but their MP4 download/ffprobe verification is pending; download_verified=false keeps them excluded from production rotation until verified. No workflow activation was run.",
+  "activation_policy": "The original four candidates and seven additional Pexels candidates were explicitly visually approved by the user (the seven new candidates on 2026-11-08). All eleven have passed download/ffprobe verification and are approved for production integration. No candidate is active in the renderer until integration and render/legibility tests pass. The Pixabay candidate remains unapproved and disabled because no direct video URL is verified. Two additional candidates were user-approved on 2026-11-23, but their MP4 download/ffprobe verification is pending; download_verified=false keeps them excluded from production rotation until verified. No workflow activation was run. Ten new candidates were downloaded and ffprobe-verified on 2026-12-15 (run 49536351365); all remain visually unapproved and excluded from production until explicit user approval.",
   "candidates": [
     {
       "id": "pexels-ocean-shore-35036280",
@@ -387,13 +387,14 @@
       "source_page_url": "https://www.pexels.com/video/intricate-islamic-architecture-in-historic-mosque-35888671/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": null,
-      "duration_seconds": 7,
-      "direct_video_url": null,
-      "download_verified": false,
+      "aspect_ratio": "9:16",
+      "duration_seconds": 7.374,
+      "direct_video_url": "https://videos.pexels.com/video-files/35888671/15221814_2160_3840_60fps.mp4",
+      "download_verified": true,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
+      "notes": "Download and ffprobe verified in GitHub Actions run 49536351365. Technically valid 9:16 H.264 MP4. Visual approval still required; remains excluded from production rotation.",
+      "download_bytes": 32901494
     },
     {
       "id": "pexels-illuminated-mosque-aerial-34753278",
@@ -403,13 +404,14 @@
       "source_page_url": "https://www.pexels.com/video/stunning-night-aerial-of-illuminated-mosque-34753278/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": null,
-      "duration_seconds": 17,
-      "direct_video_url": null,
-      "download_verified": false,
+      "aspect_ratio": "9:16",
+      "duration_seconds": 17.167,
+      "direct_video_url": "https://videos.pexels.com/video-files/34753278/14732656_2160_3840_30fps.mp4",
+      "download_verified": true,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
+      "notes": "Download and ffprobe verified in GitHub Actions run 49536351365. Technically valid 9:16 H.264 MP4. Visual approval still required; remains excluded from production rotation.",
+      "download_bytes": 31393940
     },
     {
       "id": "pexels-grand-mosque-interior-28746545",
@@ -419,13 +421,14 @@
       "source_page_url": "https://www.pexels.com/video/beautiful-architecture-inside-a-grand-mosque-28746545/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "1080x1920",
-      "aspect_ratio": null,
-      "duration_seconds": 21,
-      "direct_video_url": null,
-      "download_verified": false,
+      "aspect_ratio": "9:16",
+      "duration_seconds": 21.533,
+      "direct_video_url": "https://videos.pexels.com/video-files/28746545/12465545_1080_1920_30fps.mp4",
+      "download_verified": true,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
+      "notes": "Download and ffprobe verified in GitHub Actions run 49536351365. Technically valid 9:16 H.264 MP4. Visual approval still required; remains excluded from production rotation.",
+      "download_bytes": 22515203
     },
     {
       "id": "pexels-modern-mosque-geometric-36301877",
@@ -435,13 +438,14 @@
       "source_page_url": "https://www.pexels.com/video/modern-mosque-interior-with-geometric-designs-36301877/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": null,
-      "duration_seconds": 14,
-      "direct_video_url": null,
-      "download_verified": false,
+      "aspect_ratio": "9:16",
+      "duration_seconds": 14.867,
+      "direct_video_url": "https://videos.pexels.com/video-files/36301877/15394106_2160_3840_30fps.mp4",
+      "download_verified": true,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
+      "notes": "Download and ffprobe verified in GitHub Actions run 49536351365. Technically valid 9:16 H.264 MP4. Visual approval still required; remains excluded from production rotation.",
+      "download_bytes": 25799924
     },
     {
       "id": "pexels-ornate-mosque-ceiling-34547119",
@@ -451,13 +455,14 @@
       "source_page_url": "https://www.pexels.com/video/ornate-islamic-mosque-ceiling-interior-view-34547119/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": null,
-      "duration_seconds": 17,
-      "direct_video_url": null,
-      "download_verified": false,
+      "aspect_ratio": "9:16",
+      "duration_seconds": 17.25,
+      "direct_video_url": "https://videos.pexels.com/video-files/34547119/14637976_2160_3840_60fps.mp4",
+      "download_verified": true,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
+      "notes": "Download and ffprobe verified in GitHub Actions run 49536351365. Technically valid 9:16 H.264 MP4. Visual approval still required; remains excluded from production rotation.",
+      "download_bytes": 70781341
     },
     {
       "id": "pexels-intricate-mosque-interior-34956636",
@@ -467,13 +472,14 @@
       "source_page_url": "https://www.pexels.com/video/intricate-mosque-interior-with-stunning-architecture-34956636/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "1080x1920",
-      "aspect_ratio": null,
-      "duration_seconds": 16,
-      "direct_video_url": null,
-      "download_verified": false,
+      "aspect_ratio": "9:16",
+      "duration_seconds": 16.183,
+      "direct_video_url": "https://videos.pexels.com/video-files/34956636/14808114_1080_1920_30fps.mp4",
+      "download_verified": true,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
+      "notes": "Download and ffprobe verified in GitHub Actions run 49536351365. Technically valid 9:16 H.264 MP4. Visual approval still required; remains excluded from production rotation.",
+      "download_bytes": 16631711
     },
     {
       "id": "pexels-historic-mosque-interior-36443297",
@@ -483,13 +489,14 @@
       "source_page_url": "https://www.pexels.com/video/intricate-interior-of-a-historic-mosque-36443297/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": null,
-      "duration_seconds": 8,
-      "direct_video_url": null,
-      "download_verified": false,
+      "aspect_ratio": "9:16",
+      "duration_seconds": 8.333,
+      "direct_video_url": "https://videos.pexels.com/video-files/36443297/15453435_2160_3840_60fps.mp4",
+      "download_verified": true,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
+      "notes": "Download and ffprobe verified in GitHub Actions run 49536351365. Technically valid 9:16 H.264 MP4. Visual approval still required; remains excluded from production rotation.",
+      "download_bytes": 23264197
     },
     {
       "id": "pexels-mosque-dome-artwork-34982494",
@@ -499,13 +506,14 @@
       "source_page_url": "https://www.pexels.com/video/intricate-mosque-dome-interior-with-artwork-34982494/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "1080x1920",
-      "aspect_ratio": null,
-      "duration_seconds": 5,
-      "direct_video_url": null,
-      "download_verified": false,
+      "aspect_ratio": "9:16",
+      "duration_seconds": 5.973,
+      "direct_video_url": "https://videos.pexels.com/video-files/34982494/14819242_1080_1920_60fps.mp4",
+      "download_verified": true,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
+      "notes": "Download and ffprobe verified in GitHub Actions run 49536351365. Technically valid 9:16 H.264 MP4. Visual approval still required; remains excluded from production rotation.",
+      "download_bytes": 6593188
     },
     {
       "id": "pexels-desert-clouds-28344360",
@@ -515,13 +523,14 @@
       "source_page_url": "https://www.pexels.com/video/a-desert-landscape-with-clouds-in-the-sky-28344360/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": null,
-      "duration_seconds": 11,
-      "direct_video_url": null,
-      "download_verified": false,
+      "aspect_ratio": "9:16",
+      "duration_seconds": 11.595,
+      "direct_video_url": "https://videos.pexels.com/video-files/28344360/12362932_2160_3840_24fps.mp4",
+      "download_verified": true,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
+      "notes": "Download and ffprobe verified in GitHub Actions run 49536351365. Technically valid 9:16 H.264 MP4. Visual approval still required; remains excluded from production rotation.",
+      "download_bytes": 124319530
     },
     {
       "id": "pexels-waterfall-mountain-30849345",
@@ -531,13 +540,14 @@
       "source_page_url": "https://www.pexels.com/video/breathtaking-waterfall-in-serene-mountain-landscape-30849345/",
       "license": "Pexels License — page marked Free; pending download/ffprobe verification",
       "dimensions": "2160x3840",
-      "aspect_ratio": null,
-      "duration_seconds": 10,
-      "direct_video_url": null,
-      "download_verified": false,
+      "aspect_ratio": "9:16",
+      "duration_seconds": 10.125,
+      "direct_video_url": "https://videos.pexels.com/video-files/30849345/13192523_2160_3840_24fps.mp4",
+      "download_verified": true,
       "approved": false,
       "user_approved": false,
-      "notes": "New candidate found on 2026-12-15. Source page reports portrait 9:16; aspect_ratio remains unset until downloaded MP4 is checked with ffprobe. Staged only; excluded from production rotation until technical verification and explicit visual approval."
+      "notes": "Download and ffprobe verified in GitHub Actions run 49536351365. Technically valid 9:16 H.264 MP4. Visual approval still required; remains excluded from production rotation.",
+      "download_bytes": 54991295
     }
   ]
 }
