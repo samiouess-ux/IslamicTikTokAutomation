@@ -69,6 +69,11 @@ on:
         required: false
         default: false
         type: boolean
+      awqati_promo:
+        description: 'Add the optional small Awqati navy/gold footer to the review preview (OFF by default)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -384,7 +389,8 @@ jobs:
             --output-dir output/quran_review_previews \
             --minimum-previews 1 \
             --background-rotation-index "$GITHUB_RUN_NUMBER" \
-            --visual-history data/quran_visual_history.json
+            --visual-history data/quran_visual_history.json \
+            $([ "${{ inputs.awqati_promo }}" = "true" ] && printf '%s' '--awqati-promo')
           python - <<'PY'
           import json
           from pathlib import Path
