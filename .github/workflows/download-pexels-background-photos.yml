@@ -54,6 +54,7 @@ jobs:
               print(f"Verified {item['id']}: {width}x{height}, {len(payload)} bytes")
 
           print(f"Successfully downloaded and verified {len(candidates)} photos.")
+          # All manifest URLs must resolve; a bad source fails the job before any commit.
           PY
 
       - name: Commit downloaded photos to the project branch
