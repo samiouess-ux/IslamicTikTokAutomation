@@ -3740,6 +3740,50 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-14T17:13:02.663921+00:00"
+    },
+    {
+      "candidate_id": "quran_s105_001_005_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "backgrounds": [
+        {
+          "id": "pexels-mosque-river-mostar-27529804",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mountain-lake-37675265",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-33406291",
+          "categories": [
+            "forest",
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-3832482",
+          "categories": [
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-5300216",
+          "categories": [
+            "mountains",
+            "river",
+            "sunset"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-15T03:15:09.118340+00:00"
     }
   ]
 }
