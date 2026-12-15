@@ -20,6 +20,7 @@ import urllib.request
 from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageFilter, ImageOps, features
 from quran_visual_history import load_history as load_visual_history, recent_usage as recent_visual_usage
+from awqati_video_promo import apply_awqati_overlay
 
 SURAH_NAMES = [
     "الفاتحة",
@@ -1411,7 +1412,7 @@ def assemble_review_segments(segments: list[Path], audio_files: list[Path],
         "crossfade_audio_offset": False,
     }
 
-def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previews: int = 2, background_rotation_index: int = 0, visual_history_path: Path | None = None) -> dict:
+def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previews: int = 2, background_rotation_index: int = 0, visual_history_path: Path | None = None, awqati_promo: bool = False) -> dict:
     batch = json.loads(batch_path.read_text(encoding="utf-8"))
     report = json.loads(report_path.read_text(encoding="utf-8"))
     if minimum_previews < 1:
@@ -1653,6 +1654,8 @@ def render(batch_path: Path, report_path: Path, output_dir: Path, minimum_previe
         concat = work / "segments.txt"
         output = output_dir / f"{part_id}_REVIEW_ONLY.mp4"
         transition_info = assemble_review_segments(segments, audio_files, concat, output, work)
+        if awqati_promo:
+            apply_awqati_overlay(output)
         info = probe(output)
         # The audio preparer may pass the 45s target when further contiguous whole
         # ayahs fit; rendered complete-ayah parts must never exceed 60s.
@@ -1734,6 +1737,8 @@ def main() -> None:
     parser.add_argument("--background-rotation-index", type=int, default=None,
                         help="Starting index for the approved background rotation; defaults to a daily UTC schedule slot.")
     parser.add_argument("--visual-history", type=Path, default=Path("data/quran_visual_history.json"),
+    parser.add_argument("--awqati-promo", action="store_true", default=False,
+                        help="Overlay the Awqati banner for the full video.")
                         help="Persistent visual history updated only after confirmed Telegram delivery.")
     args = parser.parse_args()
     rotation_index = args.background_rotation_index
@@ -1744,7 +1749,8 @@ def main() -> None:
     print(json.dumps(render(args.batch, args.audio_report, args.output_dir,
                             minimum_previews=args.minimum_previews,
                             background_rotation_index=rotation_index,
-                            visual_history_path=args.visual_history), ensure_ascii=False, indent=2))
+                            visual_history_path=args.visual_history,
+                            awqati_promo=args.awqati_promo), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
