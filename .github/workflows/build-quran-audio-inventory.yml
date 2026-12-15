@@ -384,7 +384,8 @@ jobs:
             --output-dir output/quran_review_previews \
             --minimum-previews 1 \
             --background-rotation-index "$GITHUB_RUN_NUMBER" \
-            --visual-history data/quran_visual_history.json
+            --visual-history data/quran_visual_history.json \
+            --awqati-promo
           python - <<'PY'
           import json
           from pathlib import Path
