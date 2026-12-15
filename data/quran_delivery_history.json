@@ -3709,6 +3709,22 @@
       "telegram_message_id": 260,
       "delivered_at_utc": "2026-12-15T11:12:40.250320+00:00",
       "reconciled_from_pending": true
+    },
+    {
+      "candidate_id": "quran_s103_001_003",
+      "surah_number": 103,
+      "selected_verses": [
+        1,
+        2,
+        3
+      ],
+      "ayah_references": [
+        "103:1",
+        "103:2",
+        "103:3"
+      ],
+      "selected_reciter": "Yasser Al-Dosari",
+      "delivered_at_utc": "2026-12-15T16:45:44.454714+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -3828,7 +3844,10 @@
       "105:2",
       "105:3",
       "105:4",
-      "105:5"
+      "105:5",
+      "103:1",
+      "103:2",
+      "103:3"
     ],
     "Maher Al-Muaiqly": [
       "11:1",
