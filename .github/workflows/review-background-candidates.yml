@@ -125,7 +125,8 @@ jobs:
           else:
               selected_ids = [
                   item["id"] for item in candidates
-                  if not (
+                  if item.get("rejected") is not True
+                  and not (
                       item.get("approved") is True
                       and item.get("user_approved") is True
                       and item.get("download_verified") is True
@@ -180,7 +181,7 @@ jobs:
               "pexels-empty-mosque-interior-34193213",
               "pexels-modern-mosque-interior-35081871",
               "pexels-forest-waterfall-32464042",
-              "pexels-illuminated-mosque-aerial-night-30963441",
+              "pexels-illuminated-mosque-night-34928699",
           }
           records = {item["id"]: item for item in catalog["candidates"] if item.get("id") in wanted}
           if set(records) != wanted:
