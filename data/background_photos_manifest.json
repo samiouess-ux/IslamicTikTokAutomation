@@ -1185,17 +1185,19 @@
       ]
     },
     {
-      "id": "pexels-30461831",
-      "photo_id": 30461831,
-      "creator": "Pedro Araújo",
-      "description": "Starry sky above quiet desert dunes",
-      "source_page_url": "https://www.pexels.com/photo/starry-night-sky-over-serene-desert-dunes-30461831/",
-      "image_url": "https://images.pexels.com/photos/30461831/pexels-photo-30461831.jpeg?auto=compress&cs=tinysrgb&w=1800",
-      "local_path": "assets/background_photos/pexels-30461831.jpg",
+      "id": "pexels-9076924",
+      "photo_id": 9076924,
+      "creator": "Tobias Dotzer",
+      "description": "Starry Milky Way above quiet desert dunes",
+      "source_page_url": "https://www.pexels.com/photo/photo-of-starry-night-sky-9076924/",
+      "image_url": "https://images.pexels.com/photos/9076924/pexels-photo-9076924.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-9076924.jpg",
       "license": "Pexels License — Free download",
       "tags": [
         "desert",
-        "stars"
+        "stars",
+        "night",
+        "cinematic"
       ]
     }
   ],
