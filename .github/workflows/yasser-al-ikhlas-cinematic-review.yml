@@ -1,0 +1,91 @@
+name: Yasser Al-Ikhlas cinematic review only
+
+on:
+  push:
+    branches:
+      - experiment/quran6ic-cinematic-preview
+    paths:
+      - src/prepare_yasser_ikhlas_cinematic_review.py
+      - .github/workflows/yasser-al-ikhlas-cinematic-review.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-cinematic-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg, fonts, and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core fonts-hosny-amiri
+          python -m pip install --disable-pip-version-check Pillow requests
+      - name: Prepare exact Yasser Al-Dosari Hafs ayahs from Quran Foundation
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+        run: python src/prepare_yasser_ikhlas_cinematic_review.py
+      - name: Verify review-only inputs and compile renderer
+        run: |
+          python -m py_compile src/render_quran_review_previews.py src/quran_visual_history.py src/awqati_video_promo.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          batch=json.loads(Path("output/yasser_ikhlas_batch.json").read_text(encoding="utf-8"))
+          report=json.loads(Path("output/yasser_ikhlas_audio_report.json").read_text(encoding="utf-8"))
+          assert batch["batch_status"] == "review_candidates_only"
+          assert report["rendering_allowed"] is False
+          assert report["telegram_delivery"] is False and report["auto_publish"] is False
+          assert len(report["items"]) == 1
+          item=report["items"][0]
+          assert item["selected_reciter"] == "Yasser Al-Dosari"
+          assert item["selected_verses"] == [1,2,3,4]
+          for path in item["processed_audio_files"].values():
+              assert Path(path).is_file() and Path(path).stat().st_size > 1024
+          print("Inputs verified: Yasser Al-Dosari, Al-Ikhlas 112:1-4, review-only.")
+          PY
+      - name: Render one cinematic review video using approved background rotation
+        run: |
+          python src/render_quran_review_previews.py \
+            --batch output/yasser_ikhlas_batch.json \
+            --audio-report output/yasser_ikhlas_audio_report.json \
+            --output-dir output/yasser_ikhlas_cinematic \
+            --minimum-previews 1
+      - name: Verify rendered MP4 and no delivery or publishing
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          report=json.loads(Path("output/yasser_ikhlas_cinematic/preview_report.json").read_text(encoding="utf-8"))
+          assert report["status"] == "review_only_previews_rendered"
+          assert report["production_approved"] is False
+          assert report["telegram_delivery"] is False and report["auto_publish"] is False
+          assert report["preview_count"] == 1
+          video=Path(report["items"][0]["file"])
+          assert video.is_file() and video.stat().st_size > 100_000
+          probe=json.loads(subprocess.check_output([
+              "ffprobe","-v","error","-show_entries","format=duration,size:stream=codec_name,width,height",
+              "-of","json",str(video)],text=True))
+          stream=next(x for x in probe["streams"] if x.get("codec_name") in ("h264","hevc"))
+          assert (stream.get("width"),stream.get("height")) == (1080,1920)
+          print(json.dumps({"video":str(video),"duration":probe["format"]["duration"],
+              "size_bytes":probe["format"]["size"],"resolution":"1080x1920",
+              "background_rotation_enabled":report["background_rotation_enabled"],
+              "telegram_delivery":False,"auto_publish":False},indent=2))
+          PY
+      - name: Upload cinematic review artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yasser-al-ikhlas-cinematic-review-only
+          path: |
+            output/yasser_ikhlas_cinematic/
+            output/yasser_ikhlas_audio_report.json
+            output/yasser_ikhlas_batch.json
+          if-no-files-found: error
+          retention-days: 7
