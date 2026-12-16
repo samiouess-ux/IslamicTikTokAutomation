@@ -740,7 +740,7 @@ def make_intro_frame(surah_number: int, start_ayah: int, end_ayah: int,
     # The first ayah frame remains visible underneath from the very first frame.
     image = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
-    accent = (249, 232, 76)
+    accent = (244, 190, 62)
     title_center = (540, 520)
     title_text, title_font = fit_surah_title(
         draw, surah_number, font_path, center=title_center
@@ -887,12 +887,12 @@ def photo_motion_filter() -> str:
     """
     return (
         "[0:v]scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
-        "zoompan=z='1.18-0.12*cos(2*PI*on/540)':"
-        "x='(iw-iw/zoom)/2+18*sin(2*PI*on/540)':"
-        "y='(ih-ih/zoom)/2+12*sin(2*PI*on/720)':"
+        "zoompan=z='1.14-0.08*cos(2*PI*on/720)':"
+        "x='(iw-iw/zoom)/2+12*sin(2*PI*on/720)':"
+        "y='(ih-ih/zoom)/2+8*sin(2*PI*on/900)':"
         "d=1:s=2160x3840:fps=30,"
         "scale=1080:1920:flags=lanczos,"
-        "eq=brightness=-0.075:contrast=1.16:saturation=0.90,"
+        "eq=brightness=-0.12:contrast=1.20:saturation=0.86,"
         "vignette=PI/5,setsar=1[bg];"
     )
 
