@@ -1828,6 +1828,26 @@
         "reflect2"
       ],
       "confirmed_at_utc": "2026-12-16T08:17:27.266548+00:00"
+    },
+    {
+      "candidate_id": "quran_s079_024_046_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#القرآن",
+        "#رسالة_قرآنية",
+        "#الصبر_والفرج"
+      ],
+      "hashtags_en": [
+        "#Islam",
+        "#PatienceAndHope"
+      ],
+      "hook_ids": [
+        "heart"
+      ],
+      "cta_ids": [
+        "share"
+      ],
+      "confirmed_at_utc": "2026-12-16T11:14:05.415574+00:00"
     }
   ]
 }
