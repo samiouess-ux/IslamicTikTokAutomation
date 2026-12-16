@@ -618,7 +618,7 @@ def make_frame(verse: dict, surah: int, index: int, out: Path,
     # Approved reference: unobstructed full-bleed scenery, bright gold title
     # between open arabesque brackets, white Quran text, gold ayah medallion,
     # and centered English translation. No panel, border, or dark overlay.
-    accent = (249, 232, 76)
+    accent = (244, 190, 62)
     image = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
 
@@ -892,8 +892,8 @@ def photo_motion_filter() -> str:
         "y='(ih-ih/zoom)/2+12*sin(2*PI*on/720)':"
         "d=1:s=2160x3840:fps=30,"
         "scale=1080:1920:flags=lanczos,"
-        "eq=brightness=-0.14:contrast=1.20:saturation=0.82,"
-        "vignette=PI/4,setsar=1[bg];"
+        "eq=brightness=-0.075:contrast=1.16:saturation=0.90,"
+        "vignette=PI/5,setsar=1[bg];"
     )
 
 
