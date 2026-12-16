@@ -1,0 +1,61 @@
+name: Private Yasser Al-Ikhlas audio review
+
+on:
+  push:
+    branches:
+      - experiment/quran6ic-cinematic-preview
+    paths:
+      - src/prepare_yasser_audio_review.py
+      - .github/workflows/preview-yasser-al-ikhlas.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-private-audio-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install FFmpeg and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install --disable-pip-version-check requests
+
+      - name: Extract exact Yasser Al-Dosari Hafs ayahs 112:1-4
+        env:
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+        run: python src/prepare_yasser_audio_review.py
+
+      - name: Verify review-only output and no delivery actions
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          audio = Path("output/yasser_al_ikhlas_112_1_4_review.mp3")
+          report = json.loads(Path("output/yasser_al_ikhlas_112_1_4_report.json").read_text(encoding="utf-8"))
+          if not audio.is_file() or audio.stat().st_size < 1024:
+              raise SystemExit("Private Yasser listening audio is missing or empty.")
+          if report.get("surah") != 112 or report.get("verses") != [1, 2, 3, 4]:
+              raise SystemExit("The extracted passage is not exactly Al-Ikhlas 112:1-4.")
+          if report.get("production_approved") or report.get("telegram_sent") or report.get("tiktok_published"):
+              raise SystemExit("Review audio must remain unapproved, unsent, and unpublished.")
+          if report.get("reciter") is None or "yasser" not in report["reciter"].lower() and "yasir" not in report["reciter"].lower():
+              raise SystemExit("The resolved reciter is not Yasser Al-Dosari.")
+          print("Verified private listening-only audio for Yasser Al-Dosari, Al-Ikhlas 112:1-4.")
+          PY
+
+      - name: Upload private listening artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yasser-al-ikhlas-112-1-4-private-audio-review
+          path: |
+            output/yasser_al_ikhlas_112_1_4_review.mp3
+            output/yasser_al_ikhlas_112_1_4_report.json
+          if-no-files-found: error
+          retention-days: 3
