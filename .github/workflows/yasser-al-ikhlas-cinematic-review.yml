@@ -6,6 +6,7 @@ on:
       - experiment/quran6ic-cinematic-preview
     paths:
       - src/prepare_yasser_ikhlas_cinematic_review.py
+      - src/render_quran_review_previews.py
       - .github/workflows/yasser-al-ikhlas-cinematic-review.yml
   workflow_dispatch:
 
