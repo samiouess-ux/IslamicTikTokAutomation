@@ -890,7 +890,7 @@ def photo_motion_filter() -> str:
         "zoompan=z='1.15-0.15*cos(2*PI*on/360)':"
         "x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':"
         "d=1:s=2160x3840:fps=30,"
-        "scale=1080:1920:flags=lanczos,setsar=1[bg];"
+        "scale=1080:1920:flags=lanczos,eq=brightness=-0.16:contrast=1.14:saturation=0.88,vignette=PI/5,setsar=1[bg];"
     )
 
 
