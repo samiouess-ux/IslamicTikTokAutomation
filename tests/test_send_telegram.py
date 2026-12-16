@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "src")
 from send_telegram import MAX_VIDEO_BYTES, _RetryingHTTPSConnection, build_caption, send_video
 class TelegramDeliveryTests(unittest.TestCase):
     def test_caption_is_bilingual_without_review_notice(self):
-        caption = build_caption({"arabic_caption":"سورة الإخلاص","english_caption":"Surah Al--Ikhlas","hashtags_ar":["#القرآن"],"hashtags_en":["#Quran"]})
+        caption = build_caption({"arabic_caption":"سورة الإخلاص","english_caption":"Surah Al-Ikhlas","hashtags_ar":["#القرآن"],"hashtags_en":["#Quran"]})
         self.assertIn("سورة الإخلاص", caption); self.assertIn("Surah Al-Ikhlas", caption)
         self.assertNotIn("لم يتم النشر على TikTok", caption)
     def test_caption_over_limit_is_rejected(self):
