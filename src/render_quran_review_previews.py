@@ -752,13 +752,13 @@ def make_intro_frame(surah_number: int, start_ayah: int, end_ayah: int,
     image.alpha_composite(title_group, (0, 360))
     # A restrained dark offset shadow keeps the gold title legible on bright
     # opening footage without adding a panel or changing the approved layout.
-    draw.text((title_center[0], title_center[1] + 4), title_text,
-              font=title_font, fill=(0, 0, 0, 170),
+    draw.text((title_center[0], title_center[1] + 5), title_text,
+              font=title_font, fill=(0, 0, 0, 205),
               anchor="mm", direction="rtl", language="ar",
-              stroke_width=3, stroke_fill=(12, 9, 5, 220))
+              stroke_width=5, stroke_fill=(8, 6, 4, 245))
     draw.text(title_center, title_text, font=title_font, fill=(*accent, 255),
               anchor="mm", direction="rtl", language="ar",
-              stroke_width=3, stroke_fill=(35, 22, 8, 225))
+              stroke_width=5, stroke_fill=(24, 15, 5, 245))
     
     # Keep the opening clean: the surah name is the only title layer.
     # Ayah numbers appear with their corresponding verse frames below.
@@ -887,7 +887,7 @@ def photo_motion_filter() -> str:
         "y='(ih-ih/zoom)/2+8*sin(2*PI*on/900)':"
         "d=1:s=2160x3840:fps=30,"
         "scale=1080:1920:flags=lanczos,"
-        "eq=brightness=-0.16:contrast=1.20:saturation=0.84,"
+        "eq=brightness=-0.20:contrast=1.22:saturation=0.82,"
         "vignette=PI/5,setsar=1[bg];"
     )
 
