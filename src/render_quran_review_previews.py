@@ -879,18 +879,21 @@ def prepare_moving_background(candidate: dict, destination: Path) -> dict:
 
 
 def photo_motion_filter() -> str:
-    """Apply the existing smooth centered 0–30% zoom with sub-pixel-stable output.
+    """Apply a restrained cinematic grade and slow, drifting camera move.
 
-    Render the zoom/pan at 2x resolution, then downsample with Lanczos.
-    This reduces visible one-pixel crop-position stepping from zoompan while
-    preserving the original zoom curve, 12-second cycle, and centered framing.
+    Render at 2x resolution before Lanczos downsampling to keep the motion
+    smooth. The 18-second zoom cycle and small horizontal/vertical drift add
+    depth without distracting from Quran text; grading affects footage only.
     """
     return (
         "[0:v]scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,"
-        "zoompan=z='1.15-0.15*cos(2*PI*on/360)':"
-        "x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':"
+        "zoompan=z='1.18-0.12*cos(2*PI*on/540)':"
+        "x='(iw-iw/zoom)/2+18*sin(2*PI*on/540)':"
+        "y='(ih-ih/zoom)/2+12*sin(2*PI*on/720)':"
         "d=1:s=2160x3840:fps=30,"
-        "scale=1080:1920:flags=lanczos,eq=brightness=-0.16:contrast=1.14:saturation=0.88,vignette=PI/5,setsar=1[bg];"
+        "scale=1080:1920:flags=lanczos,"
+        "eq=brightness=-0.14:contrast=1.20:saturation=0.82,"
+        "vignette=PI/4,setsar=1[bg];"
     )
 
 
