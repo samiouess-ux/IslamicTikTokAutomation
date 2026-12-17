@@ -3812,6 +3812,26 @@
       ],
       "selected_reciter": "Maher Al-Muaiqly",
       "delivered_at_utc": "2026-12-16T11:14:05.387638+00:00"
+    },
+    {
+      "candidate_id": "quran_s111_001_005",
+      "surah_number": 111,
+      "selected_verses": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ayah_references": [
+        "111:1",
+        "111:2",
+        "111:3",
+        "111:4",
+        "111:5"
+      ],
+      "selected_reciter": "Yasser Al-Dosari",
+      "delivered_at_utc": "2026-12-17T22:42:13.439602+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -3942,7 +3962,12 @@
       "95:5",
       "95:6",
       "95:7",
-      "95:8"
+      "95:8",
+      "111:1",
+      "111:2",
+      "111:3",
+      "111:4",
+      "111:5"
     ],
     "Maher Al-Muaiqly": [
       "11:1",
