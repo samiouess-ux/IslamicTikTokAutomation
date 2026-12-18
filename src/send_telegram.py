@@ -150,17 +150,17 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
                 if retry_exc.code not in {400, 401, 403, 429}:
                     _mark_outcome_uncertain(pending_path, candidate_id, f"telegram_http_{retry_exc.code}")
                 _raise_explicit_rejection(retry_exc, pending_path, candidate_id)
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as retry_exc:
+            except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException) as retry_exc:
                 _mark_outcome_uncertain(pending_path, candidate_id, "transport_failure_after_429")
                 raise RuntimeError("Telegram send outcome is unknown after a transport failure; manual reconciliation is required.") from retry_exc
-            except json.JSONDecodeError as retry_exc:
+            except (json.JSONDecodeError, UnicodeError) as retry_exc:
                 _mark_outcome_uncertain(pending_path, candidate_id, "unreadable_response_after_429")
                 raise RuntimeError("Telegram response was unreadable; manual reconciliation is required.") from retry_exc
         else:
             if exc.code not in {400, 401, 403, 429}:
                 _mark_outcome_uncertain(pending_path, candidate_id, f"telegram_http_{exc.code}")
             _raise_explicit_rejection(exc, pending_path, candidate_id)
-    except json.JSONDecodeError as exc:
+    except (json.JSONDecodeError, UnicodeError) as exc:
         _mark_outcome_uncertain(pending_path, candidate_id, "unreadable_telegram_response")
         raise RuntimeError("Telegram response was unreadable; manual reconciliation is required.") from exc
     except urllib.error.URLError as exc:
@@ -175,7 +175,7 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
             "Telegram send outcome is unknown after a transport failure; "
             "the pending reservation must be reconciled before another send."
         ) from exc
-    except (TimeoutError, ConnectionError) as exc:
+    except (TimeoutError, ConnectionError, http.client.HTTPException) as exc:
         _mark_outcome_uncertain(pending_path, candidate_id, "transport_failure")
         raise RuntimeError(
             "Telegram send outcome is unknown after a transport failure; "
