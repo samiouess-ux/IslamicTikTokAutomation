@@ -145,6 +145,19 @@ class TelegramWorkflowSafetyContractTests(unittest.TestCase):
                 capture_output=True, text=True, check=False,
             )
 
+    def test_recovery_verifier_rejects_unreadable_or_missing_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for filename, content in (("missing.json", None), ("invalid.json", "{broken")):
+                pending = Path(directory) / filename
+                if content is not None:
+                    pending.write_text(content, encoding="utf-8")
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / "src" / "verify_not_sent_recovery.py"),
+                     "--pending", str(pending), "--run-id", "7654321"],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 2)
+
     def _valid_not_sent_record(self):
         return {
             "status": "not_sent_confirmed",
@@ -179,6 +192,44 @@ class TelegramWorkflowSafetyContractTests(unittest.TestCase):
         record = self._valid_not_sent_record()
         record["http_status_code"] = 404
         self.assertEqual(self._run_recovery_verifier(record).returncode, 2)
+
+    def test_recovery_verifier_rejects_permanent_uncertain_marker(self):
+        record = self._valid_not_sent_record()
+        record["outcome_uncertain"] = True
+        self.assertEqual(self._run_recovery_verifier(record).returncode, 2)
+
+    def test_recovery_shell_does_not_call_git_when_verifier_returns_nonzero(self):
+        import os
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            log = root / "git-calls.log"
+            fake_python = bin_dir / "python"
+            fake_python.write_text(
+                '#!/bin/sh\ncase "$1" in *verify_not_sent_recovery.py) exit 2;; esac\nexit 99\n',
+                encoding="utf-8",
+            )
+            fake_git = bin_dir / "git"
+            fake_git.write_text(
+                '#!/bin/sh\necho "$*" >> "$GIT_CALL_LOG"\nexit 0\n',
+                encoding="utf-8",
+            )
+            fake_python.chmod(0o755)
+            fake_git.chmod(0o755)
+            start = self.text.index("- name: Persist verified not-sent Telegram recovery after send failure")
+            end = self.text.index("- name: Notify Telegram if video preparation or delivery fails", start)
+            block = self.text[start:end]
+            run_lines = block.split("        run: |\n", 1)[1].splitlines()
+            shell_script = "\n".join(line[10:] if line.startswith("          ") else line for line in run_lines)
+            env = dict(os.environ)
+            env.update({"PATH": str(bin_dir) + ":" + env.get("PATH", ""),
+                        "GIT_CALL_LOG": str(log), "GITHUB_RUN_ID": "7654321",
+                        "GITHUB_REF_NAME": "test-branch"})
+            result = subprocess.run(["bash", "-e", "-c", shell_script], env=env,
+                                    capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertFalse(log.exists() and log.read_text(encoding="utf-8").strip())
 
 
 if __name__ == "__main__":
