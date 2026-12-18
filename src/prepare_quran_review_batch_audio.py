@@ -378,6 +378,76 @@ def validate_ctc_alignment_consensus(
         secondary_previous_end = s_end
 
 
+
+def select_ctc_triplet_consensus(
+    alignments: list[tuple[list[list[float]], float]],
+    tolerance_seconds: float = 0.35,
+    target_word_indices: set[int] | None = None,
+    target_end_word_indices: set[int] | None = None,
+) -> tuple[list[list[float]], float, float | None, float | None]:
+    """Select two complete CTC contexts agreeing on both requested ayah edges.
+
+    Every candidate is independently checked for complete ordered word timing.
+    A pair is eligible only when its target start and end edges both agree.
+    Returned edges are the pair midpoint; ambiguous triplets fail closed.
+    """
+    import itertools
+
+    valid = []
+    for events, offset in alignments:
+        try:
+            validate_ctc_alignment_consensus(
+                events, offset, events, offset,
+                tolerance_seconds=tolerance_seconds,
+                target_word_indices=target_word_indices,
+                target_end_word_indices=target_end_word_indices,
+            )
+        except (RuntimeError, TypeError, ValueError, IndexError):
+            continue
+        valid.append((events, offset))
+
+    agreeing = []
+    for left, right in itertools.combinations(valid, 2):
+        try:
+            validate_ctc_alignment_consensus(
+                left[0], left[1], right[0], right[1],
+                tolerance_seconds=tolerance_seconds,
+                target_word_indices=target_word_indices,
+                target_end_word_indices=target_end_word_indices,
+            )
+        except (RuntimeError, TypeError, ValueError, IndexError):
+            continue
+        first_index = min(target_word_indices) if target_word_indices else None
+        last_index = (
+            max(target_end_word_indices)
+            if target_end_word_indices else
+            (max(target_word_indices) if target_word_indices else None)
+        )
+        left_by_index = {int(event[0]): event for event in left[0]}
+        right_by_index = {int(event[0]): event for event in right[0]}
+        start_midpoint = end_midpoint = None
+        total_delta = 0.0
+        if first_index is not None:
+            left_start = left[1] + float(left_by_index[first_index][1]) / 1000.0
+            right_start = right[1] + float(right_by_index[first_index][1]) / 1000.0
+            total_delta += abs(left_start - right_start)
+            start_midpoint = (left_start + right_start) / 2.0
+        if last_index is not None:
+            left_end = left[1] + float(left_by_index[last_index][2]) / 1000.0
+            right_end = right[1] + float(right_by_index[last_index][2]) / 1000.0
+            total_delta += abs(left_end - right_end)
+            end_midpoint = (left_end + right_end) / 2.0
+        agreeing.append((total_delta, left, start_midpoint, end_midpoint))
+
+    if not agreeing:
+        raise RuntimeError(
+            "No two complete CTC contexts agree on both target ayah boundaries "
+            f"within {tolerance_seconds:.3f}s."
+        )
+    agreeing.sort(key=lambda item: item[0])
+    _, selected, start_midpoint, end_midpoint = agreeing[0]
+    return selected[0], selected[1], start_midpoint, end_midpoint
+
 def _ctc_alignment_entries(entries: list[tuple[object, str]]) -> list[tuple[object, str]]:
     """Remove the ornamental rub-el-hizb marker from CTC-only text.
 
@@ -447,14 +517,21 @@ def resolve_yasser_ayah_ctc_boundaries(
             f"{crop_start:.3f}-{crop_end:.3f}s."
         )
 
-    # Two independently bounded acoustic contexts must agree. This replaces
-    # the uncalibrated raw posterior cutoff with a repeatability check while
-    # retaining strict fail-closed behavior for ambiguous word boundaries.
-    secondary_margin = max(0.5, context_margin - 3.0)
-    secondary_start = max(0.0, official_start - secondary_margin)
-    secondary_end = min(chapter_duration, official_end + secondary_margin)
-    if secondary_end <= secondary_start or secondary_end - secondary_start > 90.0:
-        raise RuntimeError(f"Invalid secondary Yasser CTC context crop for {surah}:{ayah}.")
+    # Three independently bounded contexts reduce sensitivity to one
+    # context-specific CTC placement. Two complete analyses must agree on both
+    # ayah edges; the tolerance remains strict at 350 ms.
+    margins = [
+        context_margin,
+        max(0.5, context_margin - 3.0),
+        max(0.5, context_margin - 6.0),
+    ]
+    crops = [
+        (max(0.0, official_start - margin),
+         min(chapter_duration, official_end + margin))
+        for margin in margins
+    ]
+    if any(end <= start or end - start > 90.0 for start, end in crops):
+        raise RuntimeError(f"Invalid independent Yasser CTC context crop for {surah}:{ayah}.")
 
     with tempfile.TemporaryDirectory(prefix=f"yasser-{surah}-{ayah}-ctc-") as temp_dir:
         def align_crop(label: str, start_time: float, end_time: float) -> list[list[float]]:
@@ -471,14 +548,17 @@ def resolve_yasser_ayah_ctc_boundaries(
             ], check=True)
             return align_audio(context_path, transcript)
 
-        events = align_crop("primary", crop_start, crop_end)
-        secondary_events = align_crop("secondary", secondary_start, secondary_end)
-    validate_ctc_alignment_consensus(
-        events, crop_start, secondary_events, secondary_start,
+        alignment_results = [
+            (align_crop(label, start_time, end_time), start_time)
+            for label, (start_time, end_time) in zip(
+                ("primary", "secondary", "tertiary"), crops
+            )
+        ]
+
+    events, selected_offset, consensus_start, consensus_end = select_ctc_triplet_consensus(
+        alignment_results,
         tolerance_seconds=0.35,
-        # Consensus is required at the ayah's true outer edges only.
-        # Internal CTC word boundaries can drift on repeated/common words even
-        # when both contexts agree on the complete ordered transcript.
+        # Only the true outer ayah edges need cross-context agreement.
         target_word_indices={first_target_index},
         target_end_word_indices={last_target_index},
     )
@@ -495,8 +575,10 @@ def resolve_yasser_ayah_ctc_boundaries(
     first_following = by_index.get(first_following_index) if first_following_index else None
     last_preceding = by_index.get(last_preceding_index) if last_preceding_index else None
 
-    start = crop_start + float(first_target[1]) / 1000.0
-    end = crop_start + float(last_target[2]) / 1000.0
+    start = consensus_start
+    end = consensus_end
+    if start is None or end is None:
+        raise RuntimeError(f"CTC consensus did not resolve both ayah edges for {surah}:{ayah}.")
     previous_end = (
         crop_start + float(last_preceding[2]) / 1000.0
         if last_preceding is not None else None
@@ -560,6 +642,7 @@ def resolve_yasser_ayah_ctc_boundaries(
         f"[YASSER_BOUNDARY] surah={surah} ayah={ayah} "
         "method=short_crop_ctc_with_neighbor_words "
         f"crop_start={crop_start:.3f}s crop_end={crop_end:.3f}s "
+        f"consensus_context_offset={selected_offset:.3f}s "
         f"official_start={official_start:.3f}s official_end={official_end:.3f}s "
         f"last_word_end={end:.3f}s resolved_start={start:.3f}s "
         f"resolved_end={extraction_end:.3f}s tail={extraction_end - end:.3f}s "
