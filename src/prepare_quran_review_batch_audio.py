@@ -784,8 +784,27 @@ def prepare_yasser_verse_files(
         # timestamps are coarse search hints; using them as scene boundaries lets
         # the next ayah's first words play while the previous ayah is still shown.
         ctc_boundaries: dict[int, tuple[float, float]] = {}
-        for number in verse_numbers:
+        estimated_prefix_duration = 0.0
+        for index, number in enumerate(verse_numbers):
             provider_start, provider_end = intervals[number]
+            estimated_duration = provider_end - provider_start
+            over_budget = (
+                max_combined_seconds is not None
+                and estimated_duration
+                > max_combined_seconds - estimated_prefix_duration
+                + overflow_estimate_tolerance_seconds
+            )
+            # Align only the candidate prefix plus one look-ahead ayah. The
+            # look-ahead supplies the next verified acoustic onset needed to
+            # close the preceding complete ayah; it is never extracted when
+            # the duration pre-screen says it exceeds the video budget.
+            if over_budget and index == 0:
+                print(
+                    f"[YASSER_PARTITION] defer_before_ctc surah={surah} ayah={number} "
+                    f"actual_prefix=0.000s estimated_next={estimated_duration:.3f}s "
+                    f"hard_cap={max_combined_seconds:.3f}s"
+                )
+                break
             try:
                 ctc_start, ctc_end = resolve_yasser_ayah_ctc_boundaries(
                     chapter_path, surah, number, provider_start, provider_end
@@ -822,6 +841,15 @@ def prepare_yasser_verse_files(
                     f"CTC could not verify the complete ayah {surah}:{number}: "
                     f"{str(error)[:400]}"
                 ) from error
+            if over_budget:
+                print(
+                    f"[YASSER_PARTITION] stop_ctc_after_lookahead surah={surah} ayah={number} "
+                    f"estimated_prefix={estimated_prefix_duration:.3f}s "
+                    f"estimated_next={estimated_duration:.3f}s "
+                    f"hard_cap={max_combined_seconds:.3f}s"
+                )
+                break
+            estimated_prefix_duration += estimated_duration
 
         # Change the screen just before the next ayah's first spoken word.
         # The same acoustic onset defines the previous segment's end and next
