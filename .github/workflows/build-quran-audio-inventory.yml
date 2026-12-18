@@ -713,8 +713,7 @@ jobs:
           git commit -m "Persist verified Telegram not-sent recovery [skip ci]"
           if ! git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"; then
             echo "Push rejected; rebasing on the latest branch and retrying once."
-            git fetch origin "$GITHUB_REF_NAME"
-            git rebase "origin/$GITHUB_REF_NAME"
+            git pull --rebase origin "$GITHUB_REF_NAME"
             git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
           fi
       - name: Notify Telegram if video preparation or delivery fails
