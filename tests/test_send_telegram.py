@@ -68,7 +68,7 @@ class TelegramDeliveryTests(unittest.TestCase):
             p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
             video.write_bytes(b"FAKE-MP4-BYTES")
             caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
-            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","ayah_references":["89:1"]}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","reservation_run_id":12345,"ayah_references":["89:1"]}),encoding="utf-8")
             error=urllib.error.HTTPError("https://api.telegram.org",400,"bad request",{},None)
             with patch.dict("os.environ",{"GITHUB_RUN_ID":"12345"}):
                 with patch("send_telegram._open_telegram_request",side_effect=error):
@@ -135,7 +135,7 @@ class TelegramDeliveryTests(unittest.TestCase):
             p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
             video.write_bytes(b"FAKE-MP4-BYTES")
             caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
-            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","ayah_references":["89:1"]}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","reservation_run_id":12345,"ayah_references":["89:1"]}),encoding="utf-8")
             error=urllib.error.URLError(TelegramPreRequestError("TLS setup failed"))
             with patch.dict("os.environ",{"GITHUB_RUN_ID":"12345"}):
                 with patch("send_telegram._open_telegram_request",side_effect=error):
