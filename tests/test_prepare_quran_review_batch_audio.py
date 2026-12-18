@@ -28,6 +28,22 @@ class FakeArchive:
 
 
 class QuranBatchAudioTests(unittest.TestCase):
+    def test_ctc_only_normalization_removes_rub_el_hizb_marker_without_changing_words(self):
+        entries = [
+            ((18, 15), "وَتَحْسَبُهُمْ"),
+            ((18, 16), "۞"),
+            ((18, 16), "مِنْهَا"),
+            ((18, 16), "مَرْفَقًا۞"),
+        ]
+        self.assertEqual(
+            module._ctc_alignment_entries(entries),
+            [
+                ((18, 15), "وَتَحْسَبُهُمْ"),
+                ((18, 16), "مِنْهَا"),
+                ((18, 16), "مَرْفَقًا"),
+            ],
+        )
+
     def test_yasser_pcm_master_boundaries_are_sample_exact(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
