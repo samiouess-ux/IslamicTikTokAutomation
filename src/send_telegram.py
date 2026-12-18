@@ -147,7 +147,7 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
                 with _open_telegram_request(request, timeout=180) as response:
                     result = json.loads(response.read().decode("utf-8"))
             except urllib.error.HTTPError as retry_exc:
-                if retry_exc.code >= 500:
+                if retry_exc.code not in {400, 401, 403, 429}:
                     _mark_outcome_uncertain(pending_path, candidate_id, f"telegram_http_{retry_exc.code}")
                 _raise_explicit_rejection(retry_exc, pending_path, candidate_id)
             except (urllib.error.URLError, TimeoutError, ConnectionError) as retry_exc:
@@ -157,7 +157,7 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
                 _mark_outcome_uncertain(pending_path, candidate_id, "unreadable_response_after_429")
                 raise RuntimeError("Telegram response was unreadable; manual reconciliation is required.") from retry_exc
         else:
-            if exc.code >= 500:
+            if exc.code not in {400, 401, 403, 429}:
                 _mark_outcome_uncertain(pending_path, candidate_id, f"telegram_http_{exc.code}")
             _raise_explicit_rejection(exc, pending_path, candidate_id)
     except json.JSONDecodeError as exc:
@@ -184,6 +184,9 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
     if result is None:
         _mark_outcome_uncertain(pending_path, candidate_id, "missing_response")
         raise RuntimeError("Telegram delivery failed after four attempts.")
+    if not isinstance(result, dict):
+        _mark_outcome_uncertain(pending_path, candidate_id, "unreadable_response_shape")
+        raise RuntimeError("Telegram response had an invalid JSON structure; manual reconciliation is required.")
     if not result.get("ok") or not isinstance(result.get("result"), dict):
         _mark_outcome_uncertain(pending_path, candidate_id, "unconfirmed_api_response")
         raise RuntimeError("Telegram API did not confirm delivery.")
