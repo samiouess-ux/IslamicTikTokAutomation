@@ -72,7 +72,7 @@ def _record_confirmed_pending(pending_path: Path | None, candidate_id: str | Non
     os.replace(temp_name, pending_path)
 
 
-def _mark_not_sent(pending_path: Path | None, candidate_id: str | None, phase: str) -> None:
+def _mark_not_sent(pending_path: Path | None, candidate_id: str | None, phase: str, http_status_code: int | None = None) -> None:
     if pending_path is None:
         return
     if not candidate_id:
@@ -81,13 +81,13 @@ def _mark_not_sent(pending_path: Path | None, candidate_id: str | None, phase: s
     if not run_id.isdigit() or int(run_id) <= 0:
         raise RuntimeError("Cannot safely release Telegram reservation without a valid GitHub run ID.")
     from quran_delivery_attempt import mark_not_sent_confirmed
-    mark_not_sent_confirmed(pending_path, candidate_id, phase, int(run_id))
+    mark_not_sent_confirmed(pending_path, candidate_id, phase, int(run_id), http_status_code=http_status_code)
 
 
 def _raise_explicit_rejection(exc: urllib.error.HTTPError, pending_path: Path | None,
                               candidate_id: str | None) -> None:
-    if 400 <= exc.code < 500:
-        _mark_not_sent(pending_path, candidate_id, "telegram_explicit_rejection_before_delivery")
+    if exc.code in {400, 401, 403, 429}:
+        _mark_not_sent(pending_path, candidate_id, "telegram_explicit_rejection_before_delivery", http_status_code=exc.code)
         raise RuntimeError(
             f"Telegram explicitly rejected the video request (HTTP {exc.code}); "
             "the reservation is marked safe to release and no verses were recorded."
