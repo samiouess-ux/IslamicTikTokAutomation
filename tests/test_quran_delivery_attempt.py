@@ -141,7 +141,7 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
         self.assertEqual(saved["ayah_references"], [])
 
 
-    def test_guard_releases_verified_local_size_preflight_rejection(self):
+    def test_guard_releases_verified_tls_pre_request_failure(self):
         self.pending.write_text(json.dumps({
             "schema_version": 1,
             "status": "not_sent_confirmed",
