@@ -72,6 +72,24 @@ def _record_confirmed_pending(pending_path: Path | None, candidate_id: str | Non
     os.replace(temp_name, pending_path)
 
 
+def _mark_outcome_uncertain(pending_path: Path | None, candidate_id: str | None, reason: str) -> None:
+    """Persist a permanent ambiguity marker; later rejections cannot release this reservation."""
+    if pending_path is None:
+        return
+    if not candidate_id:
+        raise RuntimeError("Cannot record uncertain Telegram outcome without --candidate-id.")
+    pending = json.loads(pending_path.read_text(encoding="utf-8"))
+    if pending.get("candidate_id") != candidate_id or pending.get("status") != "sending_or_outcome_unknown":
+        raise RuntimeError("Pending reservation does not match this uncertain Telegram send.")
+    pending["outcome_uncertain"] = True
+    pending["outcome_uncertain_reason"] = reason
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=pending_path.parent, delete=False) as tmp:
+        json.dump(pending, tmp, ensure_ascii=False, indent=2)
+        tmp.write("\n")
+        temp_name = tmp.name
+    os.replace(temp_name, pending_path)
+
+
 def _mark_not_sent(pending_path: Path | None, candidate_id: str | None, phase: str, http_status_code: int | None = None) -> None:
     if pending_path is None:
         return
@@ -129,9 +147,22 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
                 with _open_telegram_request(request, timeout=180) as response:
                     result = json.loads(response.read().decode("utf-8"))
             except urllib.error.HTTPError as retry_exc:
+                if retry_exc.code >= 500:
+                    _mark_outcome_uncertain(pending_path, candidate_id, f"telegram_http_{retry_exc.code}")
                 _raise_explicit_rejection(retry_exc, pending_path, candidate_id)
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as retry_exc:
+                _mark_outcome_uncertain(pending_path, candidate_id, "transport_failure_after_429")
+                raise RuntimeError("Telegram send outcome is unknown after a transport failure; manual reconciliation is required.") from retry_exc
+            except json.JSONDecodeError as retry_exc:
+                _mark_outcome_uncertain(pending_path, candidate_id, "unreadable_response_after_429")
+                raise RuntimeError("Telegram response was unreadable; manual reconciliation is required.") from retry_exc
         else:
+            if exc.code >= 500:
+                _mark_outcome_uncertain(pending_path, candidate_id, f"telegram_http_{exc.code}")
             _raise_explicit_rejection(exc, pending_path, candidate_id)
+    except json.JSONDecodeError as exc:
+        _mark_outcome_uncertain(pending_path, candidate_id, "unreadable_telegram_response")
+        raise RuntimeError("Telegram response was unreadable; manual reconciliation is required.") from exc
     except urllib.error.URLError as exc:
         if isinstance(exc.reason, TelegramPreRequestError):
             _mark_not_sent(pending_path, candidate_id, "tls_handshake_before_http_request")
@@ -139,21 +170,27 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
                 "Telegram connection setup failed before the HTTP request was sent; "
                 "the reservation is marked safe to release."
             ) from exc
+        _mark_outcome_uncertain(pending_path, candidate_id, "transport_failure")
         raise RuntimeError(
             "Telegram send outcome is unknown after a transport failure; "
             "the pending reservation must be reconciled before another send."
         ) from exc
     except (TimeoutError, ConnectionError) as exc:
+        _mark_outcome_uncertain(pending_path, candidate_id, "transport_failure")
         raise RuntimeError(
             "Telegram send outcome is unknown after a transport failure; "
             "the pending reservation must be reconciled before another send."
         ) from exc
     if result is None:
+        _mark_outcome_uncertain(pending_path, candidate_id, "missing_response")
         raise RuntimeError("Telegram delivery failed after four attempts.")
-    if not result.get("ok") or not isinstance(result.get("result"), dict): raise RuntimeError("Telegram API did not confirm delivery.")
+    if not result.get("ok") or not isinstance(result.get("result"), dict):
+        _mark_outcome_uncertain(pending_path, candidate_id, "unconfirmed_api_response")
+        raise RuntimeError("Telegram API did not confirm delivery.")
     message = result["result"]
     message_id = message.get("message_id")
     if not isinstance(message_id, int) or message_id <= 0:
+        _mark_outcome_uncertain(pending_path, candidate_id, "missing_message_id")
         raise RuntimeError("Telegram API response did not include a valid message_id; delivery cannot be recorded.")
     _record_confirmed_pending(pending_path, candidate_id, message)
     print(f"Telegram confirmed delivery: message_id={message_id}, size_mb={size / (1024 * 1024):.1f}. TikTok publishing remains manual.")
