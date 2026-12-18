@@ -122,6 +122,8 @@ def mark_not_sent_confirmed(
     if not (explicit_rejection or proven_pre_request_failure) or isinstance(run_id, bool) or not isinstance(run_id, int) or run_id <= 0:
         raise ValueError("An allowed HTTP rejection or proven pre-request phase and a valid GitHub run ID are required.")
     pending = _read_json(pending_path)
+    if isinstance(pending, dict) and pending.get("outcome_uncertain") is True:
+        raise RuntimeError("Telegram outcome was previously uncertain; refusing not-sent recovery.")
     if (
         not isinstance(pending, dict)
         or pending.get("candidate_id") != candidate_id
