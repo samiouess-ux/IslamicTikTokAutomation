@@ -44,6 +44,7 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
                 "tls_handshake_before_http_request",
                 "handler_initialization_before_http_request",
                 "local_file_size_preflight_before_http_request",
+                "telegram_explicit_rejection_before_delivery",
             }
             or pending.get("http_request_sent") is not False
             or not isinstance(pending.get("failure_evidence_run_id"), int)
@@ -89,6 +90,35 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
     raise RuntimeError(
         f"Unresolved Telegram delivery attempt for {candidate_id}; refusing another automatic send."
     )
+
+
+def mark_not_sent_confirmed(
+    pending_path: Path,
+    candidate_id: str,
+    transport_phase: str,
+    run_id: int,
+) -> None:
+    """Mark a reservation releasable only with evidence that no delivery occurred."""
+    allowed_phases = {
+        "tls_handshake_before_http_request",
+        "handler_initialization_before_http_request",
+        "telegram_explicit_rejection_before_delivery",
+    }
+    if transport_phase not in allowed_phases or isinstance(run_id, bool) or not isinstance(run_id, int) or run_id <= 0:
+        raise ValueError("Verified pre-request evidence and a valid GitHub run ID are required.")
+    pending = _read_json(pending_path)
+    if (
+        not isinstance(pending, dict)
+        or pending.get("candidate_id") != candidate_id
+        or pending.get("status") != "sending_or_outcome_unknown"
+    ):
+        raise RuntimeError("No matching unresolved Telegram reservation; refusing recovery.")
+    pending["status"] = "not_sent_confirmed"
+    pending["transport_phase"] = transport_phase
+    pending["http_request_sent"] = False
+    pending["failure_evidence_run_id"] = run_id
+    pending["recovery_note"] = "Verified Telegram rejection before delivery; no Quran verses were recorded."
+    _write_json(pending_path, pending)
 
 
 def reserve_attempt(
