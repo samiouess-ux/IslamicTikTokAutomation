@@ -18,6 +18,8 @@ def verify_record(pending: Any, current_run_id: int) -> tuple[bool, str]:
         return False, "Invalid current GitHub run ID."
     if not isinstance(pending, dict):
         return False, "Pending record is not a JSON object."
+    if pending.get("outcome_uncertain") is True:
+        return False, "Pending record has a permanent uncertain-outcome marker."
     if pending.get("status") != "not_sent_confirmed":
         return False, "Pending status is not not_sent_confirmed."
     reservation_run_id = pending.get("reservation_run_id")
