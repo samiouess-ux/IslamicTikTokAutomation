@@ -8,6 +8,7 @@ their own strict timing/confidence validation.
 from __future__ import annotations
 
 import hashlib
+from functools import lru_cache
 import json
 import os
 import subprocess
@@ -40,6 +41,7 @@ def _download(url: str, destination: Path) -> None:
             target.write(block)
 
 
+@lru_cache(maxsize=4)
 def load_assets(cache_dir: Path | None = None) -> tuple[Path, dict[str, int]]:
     """Download pinned model assets once and verify the large ONNX file."""
     root = cache_dir or Path(os.environ.get("QURAN_CTC_CACHE", "/tmp/quran-arabic-ctc"))
@@ -219,6 +221,13 @@ def ctc_viterbi_word_spans(log_probs, words: list[str], vocab: dict[str, int]) -
     return events
 
 
+@lru_cache(maxsize=4)
+def _get_onnx_session(model_path: str):
+    """Reuse one verified ONNX session across ayah/context alignments."""
+    import onnxruntime as ort
+    return ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
+
+
 def align_audio(audio_path: Path, arabic_text: str, cache_dir: Path | None = None) -> list[list[float]]:
     """Run pinned ONNX CTC inference on one ayah and return strict word events."""
     import numpy as np
@@ -244,7 +253,7 @@ def align_audio(audio_path: Path, arabic_text: str, cache_dir: Path | None = Non
     if standard_deviation < 1e-7:
         raise ValueError("Ayah audio has no measurable signal.")
     audio = (audio - float(audio.mean())) / standard_deviation
-    session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+    session = _get_onnx_session(str(model_path))
     input_name = session.get_inputs()[0].name
     output_name = session.get_outputs()[0].name
     logits = session.run([output_name], {input_name: audio.reshape(1, -1)})[0][0]
