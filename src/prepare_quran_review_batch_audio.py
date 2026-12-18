@@ -328,6 +328,7 @@ def validate_ctc_alignment_consensus(
     secondary_offset: float,
     tolerance_seconds: float = 0.35,
     target_word_indices: set[int] | None = None,
+    target_end_word_indices: set[int] | None = None,
 ) -> None:
     """Require two independently cropped CTC alignments to agree on target word edges.
 
@@ -358,14 +359,21 @@ def validate_ctc_alignment_consensus(
             or s_start < secondary_previous_end or s_end <= s_start
         ):
             raise RuntimeError(f"CTC context alignment has invalid word order/timing at word {index}.")
-        if target_word_indices is None or index in target_word_indices:
-            if abs(p_start - s_start) > tolerance_seconds or abs(p_end - s_end) > tolerance_seconds:
-                raise RuntimeError(
-                    f"CTC target boundaries are unstable at word {index}: "
-                    f"start_delta={abs(p_start-s_start):.3f}s "
-                    f"end_delta={abs(p_end-s_end):.3f}s "
-                    f"tolerance={tolerance_seconds:.3f}s."
-                )
+        compare_start = target_word_indices is None or index in target_word_indices
+        compare_end = (
+            (target_word_indices is None and target_end_word_indices is None)
+            or (target_end_word_indices is not None and index in target_end_word_indices)
+            or (target_end_word_indices is None and target_word_indices is not None and index in target_word_indices)
+        )
+        start_delta = abs(p_start - s_start)
+        end_delta = abs(p_end - s_end)
+        if (compare_start and start_delta > tolerance_seconds) or (compare_end and end_delta > tolerance_seconds):
+            raise RuntimeError(
+                f"CTC target boundaries are unstable at word {index}: "
+                f"start_delta={start_delta:.3f}s "
+                f"end_delta={end_delta:.3f}s "
+                f"tolerance={tolerance_seconds:.3f}s."
+            )
         previous_end = p_end
         secondary_previous_end = s_end
 
@@ -451,6 +459,7 @@ def resolve_yasser_ayah_ctc_boundaries(
         events, crop_start, secondary_events, secondary_start,
         tolerance_seconds=0.35,
         target_word_indices=set(range(first_target_index, last_target_index + 1)),
+        target_end_word_indices={last_target_index},
     )
 
     by_index = {int(event[0]): event for event in events}
