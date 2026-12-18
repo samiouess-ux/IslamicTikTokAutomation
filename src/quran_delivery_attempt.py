@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -37,19 +38,34 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
         return
     pending = _read_json(pending_path, {})
     if isinstance(pending, dict) and pending.get("status") == "not_sent_confirmed":
+        if pending.get("outcome_uncertain") is True:
+            raise RuntimeError("Telegram outcome has a permanent uncertainty marker; manual reconciliation required.")
         # A recorded failure before the HTTP request was sent is safe to release.
         # Require explicit transport-phase evidence; never infer this from a generic timeout.
-        if (
-            pending.get("transport_phase") not in {
+        reservation_run_id = pending.get("reservation_run_id")
+        evidence_run_id = pending.get("failure_evidence_run_id")
+        http_code = pending.get("http_status_code")
+        explicit_rejection = (
+            http_code in {400, 401, 403, 429}
+            and pending.get("http_request_sent") is True
+        )
+        proven_pre_request_failure = (
+            pending.get("transport_phase") in {
                 "tls_handshake_before_http_request",
                 "handler_initialization_before_http_request",
-                "local_file_size_preflight_before_http_request",
             }
-            or pending.get("http_request_sent") is not False
-            or not isinstance(pending.get("failure_evidence_run_id"), int)
-            or pending.get("failure_evidence_run_id") <= 0
+            and pending.get("http_request_sent") is False
+        )
+        if (
+            isinstance(reservation_run_id, bool)
+            or not isinstance(reservation_run_id, int)
+            or reservation_run_id <= 0
+            or isinstance(evidence_run_id, bool)
+            or not isinstance(evidence_run_id, int)
+            or evidence_run_id != reservation_run_id
+            or not (explicit_rejection or proven_pre_request_failure)
         ):
-            raise RuntimeError("Not-sent recovery record lacks verified pre-request evidence; manual reconciliation required.")
+            raise RuntimeError("Not-sent recovery record lacks matching, verified run evidence; manual reconciliation required.")
         pending_path.unlink()
         print(
             f"Released unsent Telegram reservation {pending.get('candidate_id')} "
@@ -89,6 +105,42 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
     raise RuntimeError(
         f"Unresolved Telegram delivery attempt for {candidate_id}; refusing another automatic send."
     )
+
+
+def mark_not_sent_confirmed(
+    pending_path: Path,
+    candidate_id: str,
+    transport_phase: str,
+    run_id: int,
+    http_status_code: int | None = None,
+) -> None:
+    """Mark a reservation releasable only with a Telegram rejection or proven pre-request failure."""
+    allowed_phases = {
+        "tls_handshake_before_http_request",
+        "handler_initialization_before_http_request",
+    }
+    explicit_rejection = http_status_code in {400, 401, 403, 429}
+    proven_pre_request_failure = transport_phase in allowed_phases and http_status_code is None
+    if not (explicit_rejection or proven_pre_request_failure) or isinstance(run_id, bool) or not isinstance(run_id, int) or run_id <= 0:
+        raise ValueError("An allowed HTTP rejection or proven pre-request phase and a valid GitHub run ID are required.")
+    pending = _read_json(pending_path)
+    if isinstance(pending, dict) and pending.get("outcome_uncertain") is True:
+        raise RuntimeError("Telegram outcome was previously uncertain; refusing not-sent recovery.")
+    if (
+        not isinstance(pending, dict)
+        or pending.get("candidate_id") != candidate_id
+        or pending.get("status") != "sending_or_outcome_unknown"
+        or pending.get("reservation_run_id") != run_id
+    ):
+        raise RuntimeError("No matching unresolved Telegram reservation from this run; refusing recovery.")
+    pending["status"] = "not_sent_confirmed"
+    pending["transport_phase"] = transport_phase
+    pending["http_request_sent"] = explicit_rejection
+    if explicit_rejection:
+        pending["http_status_code"] = http_status_code
+    pending["failure_evidence_run_id"] = run_id
+    pending["recovery_note"] = "Verified Telegram rejection or pre-request failure; no Quran verses were recorded."
+    _write_json(pending_path, pending)
 
 
 def reserve_attempt(
@@ -161,6 +213,7 @@ def reserve_attempt(
         "selected_reciter": selected_reciter,
         "ayah_references": refs,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "reservation_run_id": int(os.environ["GITHUB_RUN_ID"]) if os.environ.get("GITHUB_RUN_ID", "").isdigit() and int(os.environ["GITHUB_RUN_ID"]) > 0 else None,
         "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation.",
     }
     _write_json(pending_path, pending)

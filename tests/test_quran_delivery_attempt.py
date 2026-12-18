@@ -131,6 +131,7 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
             "selected_verses": [1, 2, 3, 4, 5],
             "ayah_references": [f"31:{n}" for n in range(1, 6)],
             "transport_phase": "handler_initialization_before_http_request",
+            "reservation_run_id": 47220204448,
             "http_request_sent": False,
             "failure_evidence_run_id": 47220204448,
         }), encoding="utf-8")
@@ -140,7 +141,7 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
         self.assertEqual(saved["ayah_references"], [])
 
 
-    def test_guard_releases_verified_local_size_preflight_rejection(self):
+    def test_guard_releases_verified_tls_pre_request_failure(self):
         self.pending.write_text(json.dumps({
             "schema_version": 1,
             "status": "not_sent_confirmed",
@@ -148,7 +149,8 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
             "surah_number": 51,
             "selected_verses": [34, 35, 36, 37, 38, 39],
             "ayah_references": [f"51:{n}" for n in range(34, 40)],
-            "transport_phase": "local_file_size_preflight_before_http_request",
+            "transport_phase": "tls_handshake_before_http_request",
+            "reservation_run_id": 48967079569,
             "http_request_sent": False,
             "failure_evidence_run_id": 48967079569,
         }), encoding="utf-8")
@@ -156,6 +158,48 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
         self.assertFalse(self.pending.exists())
         saved = json.loads(self.history.read_text(encoding="utf-8"))
         self.assertEqual(saved["ayah_references"], [])
+
+
+    def test_guard_refuses_not_sent_evidence_from_another_run(self):
+        self.pending.write_text(json.dumps({
+            "schema_version": 1,
+            "status": "not_sent_confirmed",
+            "candidate_id": "quran_s031_001_034_part_001",
+            "reservation_run_id": 100,
+            "transport_phase": "tls_handshake_before_http_request",
+            "http_request_sent": False,
+            "failure_evidence_run_id": 101,
+        }), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "matching, verified run evidence"):
+            guard_no_pending(self.pending, self.history)
+        self.assertTrue(self.pending.exists())
+
+
+    def test_guard_refuses_not_sent_record_without_proof(self):
+        self.pending.write_text(json.dumps({
+            "schema_version": 1,
+            "status": "not_sent_confirmed",
+            "candidate_id": "quran_s031_001_034_part_001",
+            "reservation_run_id": 100,
+            "http_request_sent": False,
+            "failure_evidence_run_id": 100,
+        }), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "matching, verified run evidence"):
+            guard_no_pending(self.pending, self.history)
+        self.assertTrue(self.pending.exists())
+
+    def test_guard_releases_http_rejection_with_matching_run_id(self):
+        self.pending.write_text(json.dumps({
+            "schema_version": 1,
+            "status": "not_sent_confirmed",
+            "candidate_id": "quran_s031_001_034_part_001",
+            "reservation_run_id": 100,
+            "http_status_code": 429,
+            "http_request_sent": True,
+            "failure_evidence_run_id": 100,
+        }), encoding="utf-8")
+        guard_no_pending(self.pending, self.history)
+        self.assertFalse(self.pending.exists())
 
     def test_existing_pending_attempt_blocks_another_send(self):
         self.reserve()
