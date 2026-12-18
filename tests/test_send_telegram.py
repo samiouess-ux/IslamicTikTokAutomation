@@ -140,11 +140,12 @@ class TelegramDeliveryTests(unittest.TestCase):
             pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","reservation_run_id":12345,"ayah_references":["89:1"]}),encoding="utf-8")
             rate_limited=urllib.error.HTTPError("https://api.telegram.org",429,"rate limited",{"Retry-After":"1"},None)
             with patch("send_telegram._open_telegram_request",side_effect=[rate_limited,urllib.error.URLError("timeout")]) as call:
-                with self.assertRaises(urllib.error.URLError):
+                with self.assertRaisesRegex(RuntimeError,"manual reconciliation"):
                     send_video(video,caption,"token","chat",pending,"candidate-1")
             self.assertEqual(call.call_count,2)
             saved=json.loads(pending.read_text(encoding="utf-8"))
             self.assertEqual(saved["status"],"sending_or_outcome_unknown")
+            self.assertIs(saved["outcome_uncertain"],True)
             with self.assertRaisesRegex(RuntimeError,"Unresolved Telegram"):
                 guard_no_pending(pending)
 
