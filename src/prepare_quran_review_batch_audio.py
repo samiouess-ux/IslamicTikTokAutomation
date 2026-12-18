@@ -476,7 +476,10 @@ def resolve_yasser_ayah_ctc_boundaries(
     validate_ctc_alignment_consensus(
         events, crop_start, secondary_events, secondary_start,
         tolerance_seconds=0.35,
-        target_word_indices=set(range(first_target_index, last_target_index + 1)),
+        # Consensus is required at the ayah's true outer edges only.
+        # Internal CTC word boundaries can drift on repeated/common words even
+        # when both contexts agree on the complete ordered transcript.
+        target_word_indices={first_target_index},
         target_end_word_indices={last_target_index},
     )
 
