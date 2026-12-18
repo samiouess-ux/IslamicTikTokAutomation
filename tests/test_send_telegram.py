@@ -148,6 +148,29 @@ class TelegramDeliveryTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"Unresolved Telegram"):
                 guard_no_pending(pending)
 
+    def test_timeout_then_429_in_same_run_keeps_permanent_uncertainty(self):
+        import urllib.error
+        from quran_delivery_attempt import guard_no_pending
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
+            video.write_bytes(b"FAKE-MP4-BYTES")
+            caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","reservation_run_id":12345,"ayah_references":["89:1"]}),encoding="utf-8")
+            with patch.dict("os.environ",{"GITHUB_RUN_ID":"12345"}):
+                with patch("send_telegram._open_telegram_request",side_effect=urllib.error.URLError("timeout")):
+                    with self.assertRaisesRegex(RuntimeError,"outcome is unknown"):
+                        send_video(video,caption,"token","chat",pending,"candidate-1")
+                rate_limited=urllib.error.HTTPError("https://api.telegram.org",429,"rate limited",{"Retry-After":"1"},None)
+                with patch("send_telegram.time.sleep"):
+                    with patch("send_telegram._open_telegram_request",side_effect=[rate_limited,rate_limited]):
+                        with self.assertRaisesRegex(RuntimeError,"previously uncertain"):
+                            send_video(video,caption,"token","chat",pending,"candidate-1")
+            saved=json.loads(pending.read_text(encoding="utf-8"))
+            self.assertEqual(saved["status"],"sending_or_outcome_unknown")
+            self.assertIs(saved["outcome_uncertain"],True)
+            with self.assertRaisesRegex(RuntimeError,"Unresolved Telegram"):
+                guard_no_pending(pending)
+
     def test_http_404_is_not_a_confirmed_rejection(self):
         import urllib.error
         with tempfile.TemporaryDirectory() as tmp:
