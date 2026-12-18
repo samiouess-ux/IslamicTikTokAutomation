@@ -662,6 +662,10 @@ jobs:
               raise SystemExit(0)
           run_id = int(raw_run_id)
 
+          if not isinstance(pending, dict):
+              print("Pending record is not a JSON object; nothing pushed.")
+              raise SystemExit(0)
+
           reservation_run_id = pending.get("reservation_run_id")
           evidence_run_id = pending.get("failure_evidence_run_id")
           valid_ids = (
