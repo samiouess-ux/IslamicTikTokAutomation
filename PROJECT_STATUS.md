@@ -1648,3 +1648,13 @@ Follow this sequence. The user should not need to repeat these decisions.
 - The repeatable video-background preview workflow is now on the production branch. Future video additions can use this same workflow; no additional branch, scheduler, or agent is needed. Photo intake remains on its existing allowlist/review path.
 - No Cron change, Telegram send, production delivery/history write, audio/text/design/cover change, or TikTok publishing occurred during the merge or preview verification.
 - Next: wait for the user's visual decision on the five pending candidates. Activate only those explicitly selected; do not auto-approve the remaining candidates.
+
+
+## 2026-12-18 — Yasser provider timestamp drift fix (verification in progress)
+
+- Corrected the false rejection where CTC located a complete, context-verified Yasser ayah several seconds before a late Quran Foundation timestamp hint. The CTC resolver's complete-ayah/canonical-neighbor consensus and bounded crop remain required; no tolerance-only bypass, audio trim, or ayah omission was introduced.
+- Added a regression test for the observed Al-Kahf 18:6 timing case.
+- Test workflow `50275485884`: **success**.
+- Review-only production-path validation `50275485896`: catalog checks and full regression suite **passed**; audio preparation and fresh preview verification are still pending.
+- No Telegram video was sent; no Cron or `main` changes.
+- Do not treat this as fully production-verified until run `50275485896` completes and the generated preview is inspected.
