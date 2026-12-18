@@ -104,7 +104,24 @@ class QuranBatchAudioTests(unittest.TestCase):
         ]
         module.validate_ctc_alignment_consensus(
             primary, 0.0, secondary, 0.0,
-            target_word_indices={1, 2, 3},
+            target_word_indices={1},
+            target_end_word_indices={3},
+        )
+
+    def test_ctc_consensus_allows_internal_start_drift_but_checks_ayah_edges(self):
+        primary = [
+            [1, 100.0, 300.0, 0.95],
+            [2, 400.0, 650.0, 0.95],
+            [3, 1600.0, 1800.0, 0.95],
+        ]
+        secondary = [
+            [1, 110.0, 310.0, 0.95],
+            [2, 3800.0, 4050.0, 0.95],
+            [3, 1610.0, 1810.0, 0.95],
+        ]
+        module.validate_ctc_alignment_consensus(
+            primary, 0.0, secondary, 0.0,
+            target_word_indices={1},
             target_end_word_indices={3},
         )
 
