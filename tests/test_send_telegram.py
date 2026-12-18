@@ -50,7 +50,7 @@ class TelegramDeliveryTests(unittest.TestCase):
             p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
             video.write_bytes(b"FAKE-MP4-BYTES")
             caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
-            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","ayah_references":["89:1"]}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","reservation_run_id":12345,"ayah_references":["89:1"]}),encoding="utf-8")
             class Response:
                 def __enter__(self): return self
                 def __exit__(self,*args): return False
@@ -108,6 +108,38 @@ class TelegramDeliveryTests(unittest.TestCase):
             saved=json.loads(pending.read_text())
             self.assertEqual(saved["status"],"not_sent_confirmed")
             self.assertFalse(saved["http_request_sent"])
+
+
+    def test_http_429_then_timeout_keeps_run_uncertain_and_reservation_blocked(self):
+        import urllib.error
+        from quran_delivery_attempt import guard_no_pending
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
+            video.write_bytes(b"FAKE-MP4-BYTES")
+            caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","reservation_run_id":12345,"ayah_references":["89:1"]}),encoding="utf-8")
+            rate_limited=urllib.error.HTTPError("https://api.telegram.org",429,"rate limited",{"Retry-After":"1"},None)
+            with patch("send_telegram._open_telegram_request",side_effect=[rate_limited,urllib.error.URLError("timeout")]) as call:
+                with self.assertRaises(urllib.error.URLError):
+                    send_video(video,caption,"token","chat",pending,"candidate-1")
+            self.assertEqual(call.call_count,2)
+            saved=json.loads(pending.read_text(encoding="utf-8"))
+            self.assertEqual(saved["status"],"sending_or_outcome_unknown")
+            with self.assertRaisesRegex(RuntimeError,"Unresolved Telegram"):
+                guard_no_pending(pending)
+
+    def test_http_404_is_not_a_confirmed_rejection(self):
+        import urllib.error
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
+            video.write_bytes(b"FAKE-MP4-BYTES")
+            caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","reservation_run_id":12345,"ayah_references":["89:1"]}),encoding="utf-8")
+            error=urllib.error.HTTPError("https://api.telegram.org",404,"not found",{},None)
+            with patch("send_telegram._open_telegram_request",side_effect=error):
+                with self.assertRaises(urllib.error.HTTPError):
+                    send_video(video,caption,"token","chat",pending,"candidate-1")
+            self.assertEqual(json.loads(pending.read_text(encoding="utf-8"))["status"],"sending_or_outcome_unknown")
 
     def test_over_50mb_fails_before_network(self):
         with tempfile.TemporaryDirectory() as tmp:
