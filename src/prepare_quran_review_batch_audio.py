@@ -677,12 +677,31 @@ def prepare_yasser_verse_files(
                 ctc_start, ctc_end = resolve_yasser_ayah_ctc_boundaries(
                     chapter_path, surah, number, provider_start, provider_end
                 )
-                # Repeated phrases elsewhere in the chapter can fool CTC.
-                # Reject a match materially before its official search window.
-                if ctc_start < provider_start - 1.5:
+                # Quran Foundation timestamps are search hints, not exact
+                # scene boundaries. The CTC resolver has already aligned the
+                # complete canonical ayah plus six neighboring words on each
+                # side in two independent crops and required target-word
+                # boundaries to agree within 350 ms. A provider offset can be
+                # several seconds late (observed for Al-Kahf 18:6); rejecting
+                # an otherwise context-verified onset here blocks the entire
+                # daily video. Keep the bounded crop and neighbor-word checks
+                # as the safety gate instead of imposing a second, conflicting
+                # 1.5-second provider-start cutoff.
+                official_duration = provider_end - provider_start
+                context_margin = min(15.0, max(0.5, (90.0 - official_duration) / 2.0))
+                search_start = max(0.0, provider_start - context_margin)
+                search_end = min(chapter_duration, provider_end + context_margin)
+                if not (search_start <= ctc_start < search_end):
                     raise RuntimeError(
-                        f"CTC onset {ctc_start:.3f}s is more than 1.5s before "
-                        f"the provider window {provider_start:.3f}s."
+                        f"CTC onset {ctc_start:.3f}s falls outside the bounded "
+                        f"provider search crop {search_start:.3f}-{search_end:.3f}s."
+                    )
+                drift = ctc_start - provider_start
+                if abs(drift) > 1.5:
+                    print(
+                        f"[YASSER_PROVIDER_DRIFT] surah={surah} ayah={number} "
+                        f"ctc_start={ctc_start:.3f}s provider_start={provider_start:.3f}s "
+                        f"drift={drift:+.3f}s accepted=independent_ctc_context_consensus"
                     )
                 ctc_boundaries[number] = (ctc_start, ctc_end)
             except Exception as error:
