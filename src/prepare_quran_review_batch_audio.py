@@ -580,11 +580,11 @@ def resolve_yasser_ayah_ctc_boundaries(
     if start is None or end is None:
         raise RuntimeError(f"CTC consensus did not resolve both ayah edges for {surah}:{ayah}.")
     previous_end = (
-        crop_start + float(last_preceding[2]) / 1000.0
+        selected_offset + float(last_preceding[2]) / 1000.0
         if last_preceding is not None else None
     )
     following_start = (
-        crop_start + float(first_following[1]) / 1000.0
+        selected_offset + float(first_following[1]) / 1000.0
         if first_following is not None else None
     )
 
