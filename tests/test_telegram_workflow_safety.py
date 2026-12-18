@@ -106,5 +106,31 @@ class TelegramWorkflowSafetyContractTests(unittest.TestCase):
         self.assertIn("TEST NOW: render a review-only preview; never send Telegram", dispatch)
 
 
+    def test_failed_send_persists_only_verified_same_run_pending_record_without_masking_failure(self):
+        send = self.text.index("- name: Send one review-only video to Telegram for manual approval")
+        recovery = self.text.index("- name: Persist verified not-sent Telegram recovery after send failure")
+        notify = self.text.index("- name: Notify Telegram if video preparation or delivery fails")
+        block = self.text[recovery:notify]
+        self.assertLess(send, recovery)
+        self.assertLess(recovery, notify)
+        self.assertIn("if: failure() && steps.telegram_send.outcome == 'failure'", block)
+        self.assertIn('pending.get("status") != "not_sent_confirmed"', block)
+        self.assertIn('pending.get("reservation_run_id")', block)
+        self.assertIn('pending.get("failure_evidence_run_id")', block)
+        self.assertIn("reservation_run_id == run_id", block)
+        self.assertIn("evidence_run_id == run_id", block)
+        self.assertIn("pending.get(\"http_status_code\") in {400, 401, 403, 429}", block)
+        self.assertIn('"tls_handshake_before_http_request"', block)
+        self.assertIn('"handler_initialization_before_http_request"', block)
+        self.assertIn('git add -- data/quran_delivery_pending.json', block)
+        self.assertIn('git diff --cached --name-only', block)
+        self.assertIn('[skip ci]', block)
+        self.assertIn('git rebase "origin/$GITHUB_REF_NAME"', block)
+        self.assertEqual(block.count('git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"'), 2)
+        self.assertNotIn("--force", block)
+        self.assertNotIn("continue-on-error", block)
+        self.assertIn("if: failure() && steps.telegram_send.outcome != 'success'", self.text[notify:])
+
+
 if __name__ == "__main__":
     unittest.main()
