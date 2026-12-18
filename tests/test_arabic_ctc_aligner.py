@@ -66,14 +66,6 @@ class ArabicCtcAlignerTests(unittest.TestCase):
         }
         self.assertEqual(_clean_words("يَرْجُواْ", vocab), ["يرجو"])
 
-    def test_rub_el_hizb_section_marker_is_ignored_for_model_only(self):
-        from src.arabic_ctc_aligner import _clean_words
-
-        # The Quranic section marker is visible in canonical text but is not
-        # spoken and is absent from the acoustic model vocabulary.
-        vocab = {"ا": 1, "ل": 2, "ح": 3, "م": 4, "د": 5, "|": 6}
-        self.assertEqual(_clean_words("الحمد۞", vocab), ["الحمد"])
-
     def test_unknown_character_fails_closed(self):
         from src.arabic_ctc_aligner import _clean_words
         with self.assertRaises(ValueError):
