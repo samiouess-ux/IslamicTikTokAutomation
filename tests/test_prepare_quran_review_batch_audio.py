@@ -116,7 +116,7 @@ class QuranBatchAudioTests(unittest.TestCase):
         ]
         secondary = [
             [1, 110.0, 310.0, 0.95],
-            [2, 3800.0, 4050.0, 0.95],
+            [2, 1100.0, 1350.0, 0.95],
             [3, 1610.0, 1810.0, 0.95],
         ]
         module.validate_ctc_alignment_consensus(
