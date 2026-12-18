@@ -592,3 +592,15 @@ Never claim a change, test, delivery, or documentation update succeeded unless t
 - Confirmed the production visual history was preserved after merge: 37 deliveries; latest six have 37 distinct background IDs and no repeats.
 - No Cron, Telegram send, delivery-history mutation, audio/text/design/cover, or TikTok publishing action occurred.
 - Next: user reviews the contact sheets and selects candidates for explicit activation. Future video batches can reuse the merged preview workflow on the production branch; no new branch or agent is required.
+
+
+### 2026-12-18 — Yasser provider-timestamp drift fix and regression verification
+
+- Investigated production failure from run 50274337692: Al-Kahf 18:6 was deferred because the CTC onset (49.280s) preceded the Quran Foundation provider hint (56.140s) by 6.860s. The failure occurred during Yasser audio preparation, before rendering or Telegram delivery; it was not a Telegram or Cron outage.
+- Updated `src/prepare_quran_review_batch_audio.py` on `feature/telegram-review-notifications`: provider timestamps are now treated as search hints, while acceptance remains bounded to a context crop and depends on the existing independent CTC checks for the complete canonical ayah and neighboring-word consensus. Large drift is logged for diagnosis. The 1.5s provider-start rejection is no longer used as a second conflicting gate; no audio is trimmed and no ayah is skipped by this change.
+- Added regression coverage in `tests/test_prepare_quran_review_batch_audio.py` for the observed late provider-window case (18:6, CTC onset 49.280s vs provider hint 56.140s), asserting that the complete resolved ayah file and alignment offset are retained.
+- Commits: implementation `714eef8`; regression test `ff71fec501906558e17ddc8a967c28629c806548`.
+- GitHub Actions run `50275485884` (Quran batch engine tests) completed successfully; its full job, including compile, Quran catalog/batch/visual tests, reference layout render, and safety checks, passed.
+- Push-triggered review-only run `50275485896` has passed official archive checks, background eligibility checks, complete Saheeh and Uthmani corpus checks, exact-key 6,236-verse join checks, the full Quran catalog regression suite, Tunisia day detection, reciter selection, and candidate selection. At log update time, its Yasser/Maher audio-preparation step is still running; fresh preview render and artifact inspection remain pending.
+- This push-triggered workflow is render/review-only: its Telegram reservation, send, delivery-history and failure-notification conditions do not run for a `push` event. No video was sent to Telegram, no Cron was changed, and `main` was not touched.
+- Do not declare production fully repaired until the current audio-preparation step completes and the resulting preview/report is checked. Next: inspect run `50275485896`, confirm the drift regression passes in the workflow, then verify the actual review MP4/audio-text synchronization without sending it to Telegram.
