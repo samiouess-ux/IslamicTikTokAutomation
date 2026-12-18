@@ -87,7 +87,11 @@ def _clean_words(text: str, vocab: dict[str, int]) -> list[str]:
                 normalized_chars.pop(alif_index)
         for char in normalized_chars:
             name = unicodedata.name(char, "")
-            if char == "ـ" or ("ARABIC" in name and "SIGN" in name and char not in vocab):
+            # U+06DE (ARABIC START OF RUB EL HIZB) is a printed Quranic
+            # section marker, not a spoken letter. Ignore it for acoustic
+            # alignment only; canonical Quran display text remains unchanged.
+            # Other unknown non-mark characters continue to fail closed.
+            if char in {"ـ", "\u06DE"} or ("ARABIC" in name and "SIGN" in name and char not in vocab):
                 continue
             # Quranic small waw (ۥ) and small yeh (ۦ) mark long vowels in
             # Uthmani orthography. Map them to ordinary waw/yeh for acoustic
