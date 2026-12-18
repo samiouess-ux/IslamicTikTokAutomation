@@ -90,7 +90,26 @@ class TelegramDeliveryTests(unittest.TestCase):
             with patch("send_telegram._open_telegram_request",side_effect=error):
                 with self.assertRaises(urllib.error.HTTPError):
                     send_video(video,caption,"token","chat",pending,"candidate-1")
-            self.assertEqual(json.loads(pending.read_text())["status"],"sending_or_outcome_unknown")
+            saved=json.loads(pending.read_text())
+            self.assertEqual(saved["status"],"sending_or_outcome_unknown")
+            self.assertIs(saved["outcome_uncertain"],True)
+
+    def test_unreadable_telegram_response_marks_permanent_uncertainty(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return b"not-json"
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
+            video.write_bytes(b"FAKE-MP4-BYTES")
+            caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","ayah_references":["89:1"]}),encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError,"unreadable"):
+                with patch("send_telegram._open_telegram_request",return_value=Response()):
+                    send_video(video,caption,"token","chat",pending,"candidate-1")
+            saved=json.loads(pending.read_text(encoding="utf-8"))
+            self.assertEqual(saved["status"],"sending_or_outcome_unknown")
+            self.assertIs(saved["outcome_uncertain"],True)
 
     def test_pre_request_tls_failure_marks_reservation_releasable(self):
         import urllib.error
@@ -183,7 +202,9 @@ class TelegramDeliveryTests(unittest.TestCase):
             with patch("send_telegram._open_telegram_request",side_effect=error):
                 with self.assertRaises(urllib.error.HTTPError):
                     send_video(video,caption,"token","chat",pending,"candidate-1")
-            self.assertEqual(json.loads(pending.read_text(encoding="utf-8"))["status"],"sending_or_outcome_unknown")
+            saved=json.loads(pending.read_text(encoding="utf-8"))
+            self.assertEqual(saved["status"],"sending_or_outcome_unknown")
+            self.assertIs(saved["outcome_uncertain"],True)
 
     def test_over_50mb_fails_before_network(self):
         with tempfile.TemporaryDirectory() as tmp:
