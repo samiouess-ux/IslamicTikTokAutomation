@@ -110,6 +110,26 @@ class TelegramDeliveryTests(unittest.TestCase):
             self.assertFalse(saved["http_request_sent"])
 
 
+
+    def test_http_401_403_and_429_are_the_only_other_confirmed_rejections(self):
+        import urllib.error
+        for code in (401, 403, 429):
+            with self.subTest(http_code=code), tempfile.TemporaryDirectory() as tmp:
+                p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
+                video.write_bytes(b"FAKE-MP4-BYTES")
+                caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
+                pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","reservation_run_id":12345,"ayah_references":["89:1"]}),encoding="utf-8")
+                error=urllib.error.HTTPError("https://api.telegram.org",code,"rejected",{"Retry-After":"1"},None)
+                failures=[error,error] if code == 429 else [error]
+                with patch.dict("os.environ",{"GITHUB_RUN_ID":"12345"}):
+                    with patch("send_telegram.time.sleep"):
+                        with patch("send_telegram._open_telegram_request",side_effect=failures):
+                            with self.assertRaisesRegex(RuntimeError,"explicitly rejected"):
+                                send_video(video,caption,"token","chat",pending,"candidate-1")
+                saved=json.loads(pending.read_text(encoding="utf-8"))
+                self.assertEqual(saved["status"],"not_sent_confirmed")
+                self.assertEqual(saved["http_status_code"],code)
+
     def test_http_429_then_timeout_keeps_run_uncertain_and_reservation_blocked(self):
         import urllib.error
         from quran_delivery_attempt import guard_no_pending
