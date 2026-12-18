@@ -174,7 +174,21 @@ class QuranDeliveryAttemptTests(unittest.TestCase):
             guard_no_pending(self.pending, self.history)
         self.assertTrue(self.pending.exists())
 
-    def test_guard_refuses_http_rejection_without_matching_run_id(self):
+
+    def test_guard_refuses_not_sent_record_without_proof(self):
+        self.pending.write_text(json.dumps({
+            "schema_version": 1,
+            "status": "not_sent_confirmed",
+            "candidate_id": "quran_s031_001_034_part_001",
+            "reservation_run_id": 100,
+            "http_request_sent": False,
+            "failure_evidence_run_id": 100,
+        }), encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "matching, verified run evidence"):
+            guard_no_pending(self.pending, self.history)
+        self.assertTrue(self.pending.exists())
+
+    def test_guard_releases_http_rejection_with_matching_run_id(self):
         self.pending.write_text(json.dumps({
             "schema_version": 1,
             "status": "not_sent_confirmed",
