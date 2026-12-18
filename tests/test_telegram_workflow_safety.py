@@ -125,7 +125,7 @@ class TelegramWorkflowSafetyContractTests(unittest.TestCase):
         self.assertIn('git add -- data/quran_delivery_pending.json', block)
         self.assertIn('git diff --cached --name-only', block)
         self.assertIn('[skip ci]', block)
-        self.assertIn('git rebase "origin/$GITHUB_REF_NAME"', block)
+        self.assertIn('git pull --rebase origin "$GITHUB_REF_NAME"', block)
         self.assertEqual(block.count('git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"'), 2)
         self.assertNotIn("--force", block)
         self.assertNotIn("continue-on-error", block)
