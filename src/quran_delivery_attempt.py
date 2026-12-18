@@ -38,6 +38,8 @@ def guard_no_pending(pending_path: Path, history_path: Path | None = None) -> No
         return
     pending = _read_json(pending_path, {})
     if isinstance(pending, dict) and pending.get("status") == "not_sent_confirmed":
+        if pending.get("outcome_uncertain") is True:
+            raise RuntimeError("Telegram outcome has a permanent uncertainty marker; manual reconciliation required.")
         # A recorded failure before the HTTP request was sent is safe to release.
         # Require explicit transport-phase evidence; never infer this from a generic timeout.
         reservation_run_id = pending.get("reservation_run_id")
