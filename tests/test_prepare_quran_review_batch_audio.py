@@ -135,6 +135,43 @@ class QuranBatchAudioTests(unittest.TestCase):
                 target_end_word_indices={2},
             )
 
+    def test_ctc_triplet_uses_two_agreeing_contexts_and_midpoint_edges(self):
+        first = [[1, 100.0, 300.0, 0.95], [2, 400.0, 650.0, 0.95]]
+        agreeing = [[1, 110.0, 310.0, 0.95], [2, 410.0, 660.0, 0.95]]
+        outlier = [[1, 900.0, 1100.0, 0.99], [2, 1200.0, 1450.0, 0.99]]
+        events, offset, start, end = module.select_ctc_triplet_consensus(
+            [(first, 0.0), (agreeing, 0.0), (outlier, 0.0)],
+            tolerance_seconds=0.35,
+            target_word_indices={1},
+            target_end_word_indices={2},
+        )
+        self.assertIs(events, first)
+        self.assertEqual(offset, 0.0)
+        self.assertAlmostEqual(start, 0.105)
+        self.assertAlmostEqual(end, 0.655)
+
+    def test_ctc_triplet_rejects_when_no_pair_agrees(self):
+        alignments = [
+            ([[1, 100.0, 300.0, 0.95], [2, 400.0, 650.0, 0.95]], 0.0),
+            ([[1, 700.0, 900.0, 0.95], [2, 1000.0, 1250.0, 0.95]], 0.0),
+            ([[1, 1400.0, 1600.0, 0.95], [2, 1700.0, 1950.0, 0.95]], 0.0),
+        ]
+        with self.assertRaisesRegex(RuntimeError, "No two complete CTC contexts agree"):
+            module.select_ctc_triplet_consensus(
+                alignments, target_word_indices={1}, target_end_word_indices={2}
+            )
+
+    def test_ctc_triplet_rejects_start_agreement_without_end_agreement(self):
+        alignments = [
+            ([[1, 100.0, 300.0, 0.95], [2, 400.0, 650.0, 0.95]], 0.0),
+            ([[1, 110.0, 310.0, 0.95], [2, 1200.0, 1450.0, 0.95]], 0.0),
+            ([[1, 120.0, 320.0, 0.95], [2, 2000.0, 2250.0, 0.95]], 0.0),
+        ]
+        with self.assertRaisesRegex(RuntimeError, "No two complete CTC contexts agree"):
+            module.select_ctc_triplet_consensus(
+                alignments, target_word_indices={1}, target_end_word_indices={2}
+            )
+
     def test_ctc_consensus_rejects_unstable_word_boundaries(self):
         primary = [[1, 100.0, 300.0, 0.95], [2, 400.0, 650.0, 0.95]]
         secondary = [[1, 700.0, 900.0, 0.95], [2, 1000.0, 1250.0, 0.95]]
