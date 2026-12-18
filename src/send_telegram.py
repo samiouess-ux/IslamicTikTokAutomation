@@ -4,6 +4,10 @@ import argparse, http.client, json, os, secrets, ssl, time, urllib.request, urll
 from pathlib import Path
 MAX_VIDEO_BYTES = 50 * 1024 * 1024
 
+class TelegramPreRequestError(OSError):
+    """Connection setup failed before any HTTP request bytes could be sent."""
+
+
 class _RetryingHTTPSConnection(http.client.HTTPSConnection):
     """Retry only TLS/TCP connection setup, before any HTTP request bytes are sent."""
     def connect(self) -> None:
@@ -14,7 +18,9 @@ class _RetryingHTTPSConnection(http.client.HTTPSConnection):
             except (OSError, ssl.SSLError):
                 self.close()
                 if attempt == 2:
-                    raise
+                    raise TelegramPreRequestError(
+                        "HTTPS connection setup failed before the HTTP request was sent."
+                    ) from None
                 delay = 1 * (2 ** attempt)
                 print(f"Telegram TLS connection setup failed; retrying safely in {delay}s (attempt {attempt + 2}/3).")
                 time.sleep(delay)
@@ -30,7 +36,12 @@ class _RetryingHTTPSHandler(urllib.request.HTTPSHandler):
 
 def _open_telegram_request(request, timeout: int):
     # Retries happen in HTTPSConnection.connect(), before the POST/body is sent.
-    opener = urllib.request.build_opener(_RetryingHTTPSHandler())
+    try:
+        opener = urllib.request.build_opener(_RetryingHTTPSHandler())
+    except Exception as exc:
+        raise TelegramPreRequestError(
+            "HTTPS handler initialization failed before the HTTP request was sent."
+        ) from exc
     return opener.open(request, timeout=timeout)
 
 
@@ -61,6 +72,29 @@ def _record_confirmed_pending(pending_path: Path | None, candidate_id: str | Non
     os.replace(temp_name, pending_path)
 
 
+def _mark_not_sent(pending_path: Path | None, candidate_id: str | None, phase: str) -> None:
+    if pending_path is None:
+        return
+    if not candidate_id:
+        raise RuntimeError("Cannot safely release Telegram reservation without --candidate-id.")
+    run_id = os.environ.get("GITHUB_RUN_ID", "").strip()
+    if not run_id.isdigit() or int(run_id) <= 0:
+        raise RuntimeError("Cannot safely release Telegram reservation without a valid GitHub run ID.")
+    from quran_delivery_attempt import mark_not_sent_confirmed
+    mark_not_sent_confirmed(pending_path, candidate_id, phase, int(run_id))
+
+
+def _raise_explicit_rejection(exc: urllib.error.HTTPError, pending_path: Path | None,
+                              candidate_id: str | None) -> None:
+    if 400 <= exc.code < 500:
+        _mark_not_sent(pending_path, candidate_id, "telegram_explicit_rejection_before_delivery")
+        raise RuntimeError(
+            f"Telegram explicitly rejected the video request (HTTP {exc.code}); "
+            "the reservation is marked safe to release and no verses were recorded."
+        ) from exc
+    raise exc
+
+
 def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
                pending_path: Path | None = None, candidate_id: str | None = None) -> dict:
     if not token.strip() or not chat_id.strip(): raise ValueError("Both TG_BOT_TOKEN and TELEGRAM_CHAT_ID must be configured as GitHub Secrets.")
@@ -85,19 +119,31 @@ def send_video(video_path: Path, caption_path: Path, token: str, chat_id: str,
         with _open_telegram_request(request, timeout=180) as response:
             result = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        # A 429 is an explicit Telegram rejection and can be retried safely.
-        # 5xx and transport failures are ambiguous: Telegram may have accepted
-        # the upload before the response was lost. Never resend automatically.
+        # A 429 is an explicit rejection, so one bounded retry is safe.
         if exc.code == 429:
             retry_after = exc.headers.get("Retry-After", "5")
             wait = max(1, int(retry_after)) if retry_after.isdigit() else 5
             print(f"Telegram explicitly rate-limited the request; retrying once in {wait}s.")
             time.sleep(wait)
-            with _open_telegram_request(request, timeout=180) as response:
-                result = json.loads(response.read().decode("utf-8"))
+            try:
+                with _open_telegram_request(request, timeout=180) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+            except urllib.error.HTTPError as retry_exc:
+                _raise_explicit_rejection(retry_exc, pending_path, candidate_id)
         else:
-            raise
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+            _raise_explicit_rejection(exc, pending_path, candidate_id)
+    except urllib.error.URLError as exc:
+        if isinstance(exc.reason, TelegramPreRequestError):
+            _mark_not_sent(pending_path, candidate_id, "tls_handshake_before_http_request")
+            raise RuntimeError(
+                "Telegram connection setup failed before the HTTP request was sent; "
+                "the reservation is marked safe to release."
+            ) from exc
+        raise RuntimeError(
+            "Telegram send outcome is unknown after a transport failure; "
+            "the pending reservation must be reconciled before another send."
+        ) from exc
+    except (TimeoutError, ConnectionError) as exc:
         raise RuntimeError(
             "Telegram send outcome is unknown after a transport failure; "
             "the pending reservation must be reconciled before another send."
