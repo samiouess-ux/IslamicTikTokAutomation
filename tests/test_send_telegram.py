@@ -111,6 +111,23 @@ class TelegramDeliveryTests(unittest.TestCase):
             self.assertEqual(saved["status"],"sending_or_outcome_unknown")
             self.assertIs(saved["outcome_uncertain"],True)
 
+    def test_ok_true_without_message_id_marks_permanent_uncertainty(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return b'{"ok":true,"result":{}}'
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
+            video.write_bytes(b"FAKE-MP4-BYTES")
+            caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","ayah_references":["89:1"]}),encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError,"message_id"):
+                with patch("send_telegram._open_telegram_request",return_value=Response()):
+                    send_video(video,caption,"token","chat",pending,"candidate-1")
+            saved=json.loads(pending.read_text(encoding="utf-8"))
+            self.assertEqual(saved["status"],"sending_or_outcome_unknown")
+            self.assertIs(saved["outcome_uncertain"],True)
+
     def test_pre_request_tls_failure_marks_reservation_releasable(self):
         import urllib.error
         from send_telegram import TelegramPreRequestError
