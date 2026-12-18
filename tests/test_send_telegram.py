@@ -62,6 +62,53 @@ class TelegramDeliveryTests(unittest.TestCase):
             self.assertEqual(saved["telegram_message_id"],456)
             self.assertIn("telegram_confirmed_at_utc",saved)
 
+    def test_explicit_http_400_marks_reservation_safe_to_release(self):
+        import urllib.error
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
+            video.write_bytes(b"FAKE-MP4-BYTES")
+            caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","ayah_references":["89:1"]}),encoding="utf-8")
+            error=urllib.error.HTTPError("https://api.telegram.org",400,"bad request",{},None)
+            with patch.dict("os.environ",{"GITHUB_RUN_ID":"12345"}):
+                with patch("send_telegram._open_telegram_request",side_effect=error):
+                    with self.assertRaisesRegex(RuntimeError,"explicitly rejected"):
+                        send_video(video,caption,"token","chat",pending,"candidate-1")
+            saved=json.loads(pending.read_text(encoding="utf-8"))
+            self.assertEqual(saved["status"],"not_sent_confirmed")
+            self.assertFalse(saved["http_request_sent"])
+            self.assertEqual(saved["transport_phase"],"telegram_explicit_rejection_before_delivery")
+
+    def test_ambiguous_http_500_keeps_reservation_unresolved(self):
+        import urllib.error
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
+            video.write_bytes(b"FAKE-MP4-BYTES")
+            caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","ayah_references":["89:1"]}),encoding="utf-8")
+            error=urllib.error.HTTPError("https://api.telegram.org",500,"server error",{},None)
+            with patch("send_telegram._open_telegram_request",side_effect=error):
+                with self.assertRaises(urllib.error.HTTPError):
+                    send_video(video,caption,"token","chat",pending,"candidate-1")
+            self.assertEqual(json.loads(pending.read_text())["status"],"sending_or_outcome_unknown")
+
+    def test_pre_request_tls_failure_marks_reservation_releasable(self):
+        import urllib.error
+        from send_telegram import TelegramPreRequestError
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"; pending=p/"pending.json"
+            video.write_bytes(b"FAKE-MP4-BYTES")
+            caption.write_text(json.dumps({"english_caption":"Review"}),encoding="utf-8")
+            pending.write_text(json.dumps({"candidate_id":"candidate-1","status":"sending_or_outcome_unknown","ayah_references":["89:1"]}),encoding="utf-8")
+            error=urllib.error.URLError(TelegramPreRequestError("TLS setup failed"))
+            with patch.dict("os.environ",{"GITHUB_RUN_ID":"12345"}):
+                with patch("send_telegram._open_telegram_request",side_effect=error):
+                    with self.assertRaisesRegex(RuntimeError,"before the HTTP request"):
+                        send_video(video,caption,"token","chat",pending,"candidate-1")
+            saved=json.loads(pending.read_text())
+            self.assertEqual(saved["status"],"not_sent_confirmed")
+            self.assertFalse(saved["http_request_sent"])
+
     def test_over_50mb_fails_before_network(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp); video=p/"review.mp4"; caption=p/"caption.json"
@@ -105,7 +152,7 @@ class TelegramDeliveryTests(unittest.TestCase):
     def test_tls_connection_setup_stops_after_three_safe_attempts(self):
         with patch("http.client.HTTPSConnection.connect", side_effect=ConnectionResetError("TLS handshake reset")) as connect:
             with patch("send_telegram.time.sleep"):
-                with self.assertRaises(ConnectionResetError):
+                with self.assertRaisesRegex(OSError, "before the HTTP request"):
                     _RetryingHTTPSConnection("api.telegram.org").connect()
         self.assertEqual(connect.call_count, 3)
 
