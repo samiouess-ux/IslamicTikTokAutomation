@@ -378,6 +378,21 @@ def validate_ctc_alignment_consensus(
         secondary_previous_end = s_end
 
 
+def _ctc_alignment_entries(entries: list[tuple[object, str]]) -> list[tuple[object, str]]:
+    """Remove the ornamental rub-el-hizb marker from CTC-only text.
+
+    The canonical Hafs source and all rendered Quran text remain untouched.
+    U+06DE is a standalone recitation-layout marker, not a spoken word, and
+    is outside the Arabic CTC model vocabulary.
+    """
+    normalized = []
+    for reference, token in entries:
+        ctc_token = token.replace("\u06DE", "")
+        if ctc_token.strip():
+            normalized.append((reference, ctc_token))
+    return normalized
+
+
 def resolve_yasser_ayah_ctc_boundaries(
     chapter_path: Path, surah: int, ayah: int,
     official_start: float, official_end: float,
@@ -402,12 +417,15 @@ def resolve_yasser_ayah_ctc_boundaries(
     # Six complete neighboring words on either side provide stronger
     # acoustic context for fast recitation and ayah-edge words, without passing
     # an entire chapter to ONNX. The target ayah stays whole.
-    preceding_context = preceding[-6:]
-    following_context = following[:6]
-    transcript_entries = preceding_context + target + following_context
+    preceding_context = _ctc_alignment_entries(preceding[-6:])
+    target_entries = _ctc_alignment_entries(target)
+    following_context = _ctc_alignment_entries(following[:6])
+    if not target_entries:
+        raise RuntimeError(f"Canonical Hafs text has no spoken CTC words for {surah}:{ayah}.")
+    transcript_entries = preceding_context + target_entries + following_context
     transcript = " ".join(token for _, token in transcript_entries)
     first_target_index = len(preceding_context) + 1
-    last_target_index = len(preceding_context) + len(target)
+    last_target_index = len(preceding_context) + len(target_entries)
     first_following_index = last_target_index + 1 if following_context else None
     last_preceding_index = len(preceding_context) if preceding_context else None
 
