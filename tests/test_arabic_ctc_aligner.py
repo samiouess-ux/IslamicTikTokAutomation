@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -6,6 +7,22 @@ from src.arabic_ctc_aligner import ctc_viterbi_word_spans
 
 
 class ArabicCtcAlignerTests(unittest.TestCase):
+    def test_onnx_session_is_reused_for_repeated_alignment_calls(self):
+        from src import arabic_ctc_aligner
+
+        class FakeSession:
+            pass
+
+        with patch("onnxruntime.InferenceSession", return_value=FakeSession()) as create:
+            arabic_ctc_aligner._get_onnx_session.cache_clear()
+            first = arabic_ctc_aligner._get_onnx_session("/tmp/model.int8.onnx")
+            second = arabic_ctc_aligner._get_onnx_session("/tmp/model.int8.onnx")
+            self.assertIs(first, second)
+            create.assert_called_once_with(
+                "/tmp/model.int8.onnx", providers=["CPUExecutionProvider"]
+            )
+            arabic_ctc_aligner._get_onnx_session.cache_clear()
+
     def test_viterbi_maps_two_words_and_separator(self):
         vocab = {"<pad>": 0, "|": 1, "ا": 2, "ب": 3}
         # CTC path: blank, ا, blank, |, blank, ب, blank.
