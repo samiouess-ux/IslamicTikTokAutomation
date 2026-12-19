@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "sending_or_outcome_unknown",
+  "status": "telegram_confirmed",
   "candidate_id": "quran_s079_033_046_part_001",
   "source_candidate_id": "quran_s079_033_046",
   "surah_number": 79,
@@ -28,5 +28,7 @@
     "79:41"
   ],
   "created_at_utc": "2026-12-19T03:13:09.008332+00:00",
-  "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation."
+  "recovery_note": "Telegram API confirmed this message; the next scheduled run can safely reconcile it into delivery history.",
+  "telegram_message_id": 280,
+  "telegram_confirmed_at_utc": "2026-12-19T03:13:13.439143+00:00"
 }
