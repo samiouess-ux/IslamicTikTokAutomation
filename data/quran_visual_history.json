@@ -4071,6 +4071,76 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-18T20:59:28.676947+00:00"
+    },
+    {
+      "candidate_id": "quran_s079_033_046_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "backgrounds": [
+        {
+          "id": "pexels-mosque-river-mostar-27529804",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-illuminated-mosque-aerial-34753278",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-snowy-mosque-minarets-35876538",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-empty-mosque-interior-34193213",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-34321267",
+          "categories": [
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-33406291",
+          "categories": [
+            "forest",
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-3832482",
+          "categories": [
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-5300216",
+          "categories": [
+            "mountains",
+            "river",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-13721885",
+          "categories": [
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-19T03:13:14.705760+00:00"
     }
   ]
 }

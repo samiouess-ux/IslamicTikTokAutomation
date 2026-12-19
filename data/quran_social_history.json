@@ -1908,6 +1908,26 @@
         "follow"
       ],
       "confirmed_at_utc": "2026-12-18T20:59:28.639991+00:00"
+    },
+    {
+      "candidate_id": "quran_s079_033_046_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#تلاوة_قرآنية",
+        "#طمأنينة_القلب",
+        "#الآخرة_والحساب"
+      ],
+      "hashtags_en": [
+        "#QuranRecitation",
+        "#HereafterReminder"
+      ],
+      "hook_ids": [
+        "listen"
+      ],
+      "cta_ids": [
+        "listen"
+      ],
+      "confirmed_at_utc": "2026-12-19T03:13:14.678138+00:00"
     }
   ]
 }
