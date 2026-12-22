@@ -28,10 +28,19 @@ _SCENE_TERMS = {
     "desert": ("رمال", "صحراء", "الصحراء", "desert", "sand", "dunes"),
     "night": ("ليل", "الليل", "ظلمات", "ليلًا", "night", "darkness", "dawn"),
     "architecture": ("مسجد", "المساجد", "الصلاة", "المحراب", "mosque", "prayer", "worship"),
+    # Abstract meanings are mapped to broad visual moods, never literal depictions of the unseen.
+    "calm": ("رحمة", "الرحمن", "رحيم", "سكينة", "طمأنينة", "سلام", "مغفرة", "عفو",
+             "mercy", "peace", "calm", "tranquil", "forgiveness", "comfort", "rest"),
+    "hopeful": ("نور", "النور", "يهدي", "هداية", "بشرى", "light", "guidance", "guide",
+                "hope", "sunrise", "glad tidings"),
+    "solemn": ("القيامة", "الساعة", "الحساب", "العذاب", "النار", "يوم الدين",
+               "resurrection", "judgment", "judgement", "account", "punishment", "fire"),
+    "gratitude": ("نعمة", "رزق", "شكر", "أنعم", "blessing", "provision", "gratitude", "bounty"),
 }
 _TAG_WEIGHTS = {
     "water": 4, "mountains": 4, "desert": 3, "forest": 3,
     "sky": 3, "night": 2, "architecture": 3, "nature": 2,
+    "calm": 3, "hopeful": 3, "solemn": 3, "gratitude": 2,
 }
 
 
@@ -70,13 +79,17 @@ def _asset_background_tags(asset: dict) -> set[str]:
     tags = set()
     aliases = {
         "water": ("water", "sea", "ocean", "river", "waterfall", "lake", "shore"),
-        "mountains": ("mountain", "mountains", "peak", "hill"),
+        "mountains": ("mountain", "mountains", "peak", "hill", "cliff"),
         "forest": ("forest", "tree", "trees", "wood", "lush", "greenery"),
-        "nature": ("nature", "meadow", "field", "garden", "landscape", "rural"),
-        "sky": ("sky", "cloud", "sunset", "sunrise", "stars", "night"),
+        "nature": ("nature", "meadow", "field", "garden", "landscape", "rural", "grass"),
+        "sky": ("sky", "cloud", "sunset", "sunrise", "stars", "moon", "night", "dawn", "dusk", "twilight", "fog", "mist"),
         "desert": ("desert", "sand", "dune"),
-        "night": ("night", "dark"),
-        "architecture": ("mosque", "architecture", "arabesque", "islamic art", "courtyard", "minaret"),
+        "night": ("night", "dark", "lantern"),
+        "architecture": ("mosque", "architecture", "arabesque", "islamic art", "courtyard", "minaret", "kaaba", "mecca"),
+        "calm": ("serene", "peaceful", "quiet", "calm", "gentle", "soft", "tranquil"),
+        "hopeful": ("sunrise", "dawn", "golden", "light", "glow", "illuminated", "sunset"),
+        "solemn": ("dramatic", "storm", "winter", "dark", "night", "rugged"),
+        "gratitude": ("garden", "greenery", "lush", "bounty", "harvest", "fruit"),
     }
     for tag, words in aliases.items():
         if any(word in raw for word in words):
@@ -123,7 +136,7 @@ def select_scene_backgrounds(
             # When the text has no reliable visual cue, prefer calm natural scenery.
             if not scene_tags:
                 relevance = sum(_TAG_WEIGHTS[tag] for tag in asset_tags.intersection(
-                    {"nature", "water", "mountains", "forest", "sky"}
+                    {"nature", "water", "mountains", "forest", "sky", "desert"}
                 ))
             alternation = 1 if previous_type and item["media_type"] != previous_type else 0
             digest = hashlib.sha256(
