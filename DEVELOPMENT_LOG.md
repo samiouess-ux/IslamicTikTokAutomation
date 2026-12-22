@@ -112,3 +112,14 @@
 - Confirmed `src/render_video_scenes.py` is byte-identical between production and development branches; visual grouping is contained in the isolated background renderer.
 - Current development branch head at this checkpoint: `0460058a00bf648857882edbaf418abcf3345a6b`.
 - No render MP4, production workflow, Cron, Telegram delivery or publishing was triggered. Visual approval remains outstanding.
+
+
+## 2026-12-22 — Run #143 diagnosis and review-workflow correction
+- User ran the manual review workflow on `feature/cinematic-background-growth`; run #143 failed.
+- Read the GitHub job log. Failure was at manifest selection, not at background rendering: `USE_ROTATION=true`, reciter selected as Yasser, and the selector refused to repeat content because no eligible non-recent Quran manifest was available.
+- All subsequent steps (Quran validation, audio preparation, render, MP4 verification, artifact upload and Telegram) were skipped.
+- Corrected the development branch workflow's `use_rotation` input default to `false`, so a manual review run uses the explicitly selected reviewed manifest by default. The optional rotation feature remains available when intentionally enabled.
+- Kept `use_background_rotation=true` and `send_to_telegram=false`; no Telegram, Cron or publishing action was triggered.
+- Commit: `dbd85787d10aa27bb699da4bc11281f97c5cc9e8`.
+- No changes to Quran text, audio, reciter logic, timing, segmentation, renderer, approved background library, production branch or `main`.
+- Next: manually run the review workflow on this development branch with manifest `content/first_video.json`, manifest rotation off, background rotation on, Telegram off. Inspect MP4 and match report before claiming visual success.
