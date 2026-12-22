@@ -57,6 +57,16 @@ class BackgroundLibraryTests(unittest.TestCase):
             self.assertEqual(next(x for x in items if x["media_type"] == "video")["asset_url"],
                              "https://cdn.example/video.mp4")
 
+
+    def test_repository_library_loads_approved_photos_and_portrait_videos(self):
+        videos = ROOT / "data" / "background_candidates.json"
+        photos = ROOT / "data" / "background_photos_manifest.json"
+        assets = load_background_library(videos, photos)
+        self.assertEqual(len([x for x in assets if x["media_type"] == "photo"]), 75)
+        self.assertEqual(len([x for x in assets if x["media_type"] == "video"]), 27)
+        ids = [x["asset_id"] for x in assets]
+        self.assertEqual(len(ids), len(set(ids)))
+
     def test_rejects_duplicate_ids_across_media_types(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
