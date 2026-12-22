@@ -68,3 +68,27 @@ Trace the exact scheduled workflow entry point and its renderer call chain. Then
 - The original production branch was the PR source and was not modified by this merge. `main` was not targeted.
 - No code, renderer, Quran text, translation, reciter/audio, timing, segmentation, schedule, Telegram, Cron, or workflow changes were made. No tests, renders, Cron dispatches, Telegram sends, or publishing were run.
 - Next: resume the documented read-only audit on the synchronized branch, then write a minimal visual-only implementation plan before any code edits.
+
+
+## 2026-12-22 — Background engine implementation checkpoint
+
+### Implemented on this branch
+- Replaced rotation-only mixed-background choice with deterministic, scene-aware selection using the Arabic verse text and Saheeh International English meaning already present in each timed scene.
+- Added broad visual theme inference for water, mountains, forest, nature, sky, desert, night and mosque/architecture; asset metadata is normalized from approved catalog categories, descriptions and photo tags.
+- Selection prioritizes semantic relevance, then media-type alternation and deterministic rotation; recent IDs remain excluded while fresh eligible assets exist.
+- Applied a restrained natural cinematic grade consistently to photo and video clips (slight contrast/saturation lift and minimal positive brightness; no aggressive darkening).
+- Added regression tests for mountain- and water-related scene matching, deterministic selection and scene metadata validation.
+- Added a dedicated branch-only GitHub Actions workflow for background tests. It does not render videos, send Telegram messages, publish, or alter production workflows.
+
+### Scope protection
+- Changes are limited to `src/background_mixed_renderer.py`, its background renderer tests, and the new isolated test workflow, plus this documentation.
+- No Quran text, translations, reciter/audio assets, timing, synchronization, segmentation, daily scheduler, Telegram bot, Cron configuration, or production branch code was changed.
+- No workflow dispatch, render, Telegram send, or publishing was triggered by this implementation.
+
+### Verification status
+- Automated test workflow was added to run on pushes to this development branch only. Its result is pending inspection; do not call the implementation verified until the run is green.
+- No rendered MP4 has yet been visually reviewed. The final visual result is therefore not yet approved.
+
+### Next
+- Inspect the branch-only test run and fix any failures on this branch.
+- After tests pass, inspect representative generated frames from a branch-only review render before considering the background engine complete.
