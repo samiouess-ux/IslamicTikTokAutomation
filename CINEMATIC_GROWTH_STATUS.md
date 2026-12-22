@@ -88,3 +88,10 @@ Do not change:
 - Updated only `.github/workflows/render-manifest-video.yml` on `feature/cinematic-background-growth`: pin the review workflow to Python 3.12 via `actions/setup-python@v5` and install `pillow`, `remotezip`, `numpy`, and `onnxruntime` before tests.
 - Workflow fix commit: `3971abe6559574ea4384db2794c5ec9123895218`.
 - Telegram remains opt-in/off by default; no production branch, Cron, Quran content, audio, timing, renderer, or approved assets changed. A new manual run is still required; no MP4 has been rendered or visually approved yet.
+
+
+## 2026-12-22 — Yasser scene-boundary handoff fix
+- Run 145 passed dependency setup, Quran reference validation, all regression tests, exact Arabic validation, and KFGQPC archive checksum verification. It failed only at render because the Yasser audio-preparation step did not populate `audio.scene_boundaries_seconds`, which the renderer intentionally requires for sample-timed verse scene cuts.
+- Fixed `src/prepare_yasser_manifest_audio.py` to emit cumulative verse cut points from the same ordered source intervals used by the FFmpeg concat graph; set inter-verse silence to zero because the clips are concatenated directly with no inserted silence. Added regression coverage for cumulative boundaries and invalid intervals.
+- Commits: `99dd76300f53434034286bf58c807ba5c6ab8497` (prep), `a2b4d41c1da76acfb9b566655ccbf2702d36172e` (tests).
+- Await a fresh workflow run. No MP4 has yet passed rendering/technical verification; Telegram remains off; production branch and Cron untouched.
