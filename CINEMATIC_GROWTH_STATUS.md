@@ -81,3 +81,10 @@ Do not change:
 - This is a review-workflow input correction only. No Quran content, audio, reciter, timing, segmentation, renderer, background selection, Cron, production branch, or `main` changes.
 - Workflow fix commit: `dbd85787d10aa27bb699da4bc11281f97c5cc9e8`.
 - Next: run the manual review workflow on this branch with manifest `content/first_video.json`, `use_rotation=false`, `use_background_rotation=true`, and `send_to_telegram=false`; then inspect the resulting MP4 and background match report. No visual approval until that review.
+
+
+## 2026-12-22 — Review workflow dependency fix
+- Run 144 failed before rendering because the regression suite could not import `numpy` in the runner's Python 3.14 environment.
+- Updated only `.github/workflows/render-manifest-video.yml` on `feature/cinematic-background-growth`: pin the review workflow to Python 3.12 via `actions/setup-python@v5` and install `pillow`, `remotezip`, `numpy`, and `onnxruntime` before tests.
+- Workflow fix commit: `3971abe6559574ea4384db2794c5ec9123895218`.
+- Telegram remains opt-in/off by default; no production branch, Cron, Quran content, audio, timing, renderer, or approved assets changed. A new manual run is still required; no MP4 has been rendered or visually approved yet.
