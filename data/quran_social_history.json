@@ -2088,6 +2088,26 @@
         "return"
       ],
       "confirmed_at_utc": "2026-12-21T17:13:43.884348+00:00"
+    },
+    {
+      "candidate_id": "quran_s082_001_019_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "hashtags_ar": [
+        "#تذكير_إيماني",
+        "#كلام_الله",
+        "#توحيد_الله"
+      ],
+      "hashtags_en": [
+        "#QuranAndSunnah",
+        "#Tawheed"
+      ],
+      "hook_ids": [
+        "calm"
+      ],
+      "cta_ids": [
+        "share"
+      ],
+      "confirmed_at_utc": "2026-12-22T03:16:33.419464+00:00"
     }
   ]
 }
