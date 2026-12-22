@@ -54,3 +54,11 @@
 - Test execution result: pending; must be read from GitHub Actions before declaring success.
 - No video render or visual review performed yet.
 - Production branch, `main`, Quran/audio/timing/sync/segmentation, Telegram, Cron and scheduled workflow were not changed or triggered.
+
+
+## 2026-12-22 — Test failure diagnosis and correction
+
+- Inspected failed branch-only Actions job logs rather than assuming the tests passed.
+- The first implementation run failed at module import because `re` was not imported before compiling the Arabic diacritic regex. Corrected the missing import and the regex in commit `02ddabceffe8e68b1846c562c93fc34625632b15`.
+- Re-ran the branch-only workflow. Run #5 completed successfully: 6 mixed-renderer tests, 2 library tests and 9 rotation tests passed (17 total).
+- The test workflow performs no rendering, Telegram delivery or publishing. Visual review remains outstanding.
