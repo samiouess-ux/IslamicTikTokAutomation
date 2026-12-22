@@ -76,6 +76,21 @@ class MixedBackgroundRendererTests(unittest.TestCase):
         self.assertEqual(first[0]["asset_id"], again[0]["asset_id"])
 
 
+
+    def test_ash_sharh_ease_meaning_prefers_hopeful_sunrise(self):
+        assets = [
+            {"media_type": "photo", "asset_id": "sunrise",
+             "category": "sky", "description": "Golden sunrise over a peaceful horizon"},
+            {"media_type": "video", "asset_id": "storm",
+             "category": "sky", "description": "Dark dramatic storm clouds"},
+        ]
+        scenes = [{"verses": [{
+            "arabic": "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا",
+            "english": "For indeed, with hardship [will be] ease."
+        }]}]
+        selected = select_scene_backgrounds(assets, 1, "ash-sharh-ease", scenes=scenes)
+        self.assertEqual(selected[0]["asset_id"], "sunrise")
+
     def test_mercy_meaning_prefers_calm_nature_without_literal_imagery(self):
         assets = [
             {"media_type": "photo", "asset_id": "serene-meadow",
