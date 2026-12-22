@@ -167,6 +167,49 @@ def select_scene_backgrounds(
     return selected
 
 
+
+def group_background_scenes(scenes: list[dict], max_groups: int = 3) -> list[dict]:
+    """Coalesce adjacent verse scenes into at most three meaning-aware background shots.
+
+    Text overlays and audio timing remain verse-by-verse in the caller. Only the
+    background reel uses these merged groups, reducing distracting visual cuts.
+    """
+    if max_groups < 1:
+        raise ValueError("At least one background group is required.")
+    if not scenes:
+        raise ValueError("No timed scenes were supplied for background grouping.")
+
+    groups = [
+        {
+            "verses": list(scene.get("verses", [])),
+            "duration": float(scene["duration"]),
+        }
+        for scene in scenes
+    ]
+    if any(not math.isfinite(group["duration"]) or group["duration"] <= 0 for group in groups):
+        raise ValueError("Every background scene must have a finite positive duration.")
+
+    while len(groups) > max_groups:
+        tags = [infer_scene_background_tags(group) for group in groups]
+        # Preserve verse order. Prefer merging adjacent scenes with shared meaning;
+        # when no themes overlap, merge the shortest neighboring duration pair.
+        merge_index = min(
+            range(len(groups) - 1),
+            key=lambda index: (
+                -len(tags[index].intersection(tags[index + 1])),
+                groups[index]["duration"] + groups[index + 1]["duration"],
+                index,
+            ),
+        )
+        left, right = groups[merge_index], groups[merge_index + 1]
+        groups[merge_index:merge_index + 2] = [{
+            "verses": [*left["verses"], *right["verses"]],
+            "duration": left["duration"] + right["duration"],
+        }]
+
+    return groups
+
+
 def _run(command: list[str]) -> None:
     subprocess.run(command, check=True)
 
@@ -215,8 +258,11 @@ def build_mixed_background_reel(
     if not rotation_key.strip():
         raise ValueError("A non-empty mixed background rotation key is required.")
 
-    chosen = select_scene_backgrounds(assets, len(scenes), rotation_key, recent_ids, scenes)
-    scene_durations = [float(scene["duration"]) for scene in scenes]
+    background_scenes = group_background_scenes(scenes, max_groups=3)
+    chosen = select_scene_backgrounds(
+        assets, len(background_scenes), rotation_key, recent_ids, background_scenes
+    )
+    scene_durations = [float(scene["duration"]) for scene in background_scenes]
     if any(not math.isfinite(value) or value <= 0 for value in scene_durations):
         raise ValueError("Every mixed background scene must have a finite positive duration.")
     scene_durations[-1] += duration - sum(scene_durations)
@@ -226,12 +272,16 @@ def build_mixed_background_reel(
     work.mkdir(parents=True, exist_ok=True)
     destination.parent.mkdir(parents=True, exist_ok=True)
     match_report = []
-    for index, (scene, asset) in enumerate(zip(scenes, chosen), start=1):
+    for index, (scene, asset) in enumerate(zip(background_scenes, chosen), start=1):
         scene_tags = infer_scene_background_tags(scene)
         asset_tags = _asset_background_tags(asset)
         matched = sorted(scene_tags.intersection(asset_tags))
         record = {
             "scene": index,
+            "verses": [
+                int(verse.get("number", 0)) for verse in scene.get("verses", [])
+                if isinstance(verse, dict)
+            ],
             "scene_themes": sorted(scene_tags),
             "selection_mode": "meaning_match" if matched else "natural_fallback",
             "asset_id": asset["asset_id"],
