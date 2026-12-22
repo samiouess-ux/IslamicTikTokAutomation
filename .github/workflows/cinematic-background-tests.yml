@@ -14,6 +14,10 @@ on:
       - "data/background_photos_manifest.json"
   workflow_dispatch:
 
+concurrency:
+  group: cinematic-background-tests-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
