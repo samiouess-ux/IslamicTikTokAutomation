@@ -478,7 +478,9 @@ def main() -> None:
     validate_video_duration(duration)
     if args.use_photo_backgrounds:
         from background_library import load_background_library
-        from background_mixed_renderer import build_mixed_background_reel
+        from background_mixed_renderer import (
+            build_mixed_background_reel, group_background_scenes
+        )
         eligible_assets = load_background_library(
             Path("data/background_candidates.json"),
             Path("data/background_photos_manifest.json"),
@@ -490,8 +492,11 @@ def main() -> None:
             if index < len(scenes) - 1:
                 scene_duration += inter_verse_gap * len(scene["verses"])
             timed_scenes.append({"verses": selected_verses, "duration": scene_duration})
+        # Keep the text/audio verse-by-verse, but limit background changes to
+        # three meaning-aware groups so the visuals remain calm and coherent.
+        background_scenes = group_background_scenes(timed_scenes, max_groups=3)
         build_mixed_background_reel(
-            eligible_assets, timed_scenes, duration, work, bg_file,
+            eligible_assets, background_scenes, duration, work, bg_file,
             args.background_rotation_key, args.recent_background_id
         )
     else:
