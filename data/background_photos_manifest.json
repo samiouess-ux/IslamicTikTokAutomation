@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source": "Pexels",
   "license": "Pexels License; each source page was marked Free during research. The license permits free use subject to its restrictions; source and creator are retained here.",
-  "usage": "Background imagery only. Downloaded at 1800px wide; crop to 9:16 in renderer.",
+  "usage": "Background imagery only. Downloaded at 1800px wide; crop to 9:16 in renderer. Includes 24 additional free Pexels photographs (no rainbow imagery), queued for download and verification.",
   "candidates": [
     {
       "id": "pexels-32617834",
@@ -635,14 +635,674 @@
       "user_approved": true,
       "user_approved_on": "2026-11-27",
       "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet."
+    },
+    {
+      "id": "pexels-40981554",
+      "photo_id": 40981554,
+      "creator": "nabil atiche",
+      "description": "Illuminated Moroccan minaret at night",
+      "source_page_url": "https://www.pexels.com/photo/illuminated-minaret-at-night-40981554/",
+      "image_url": "https://images.pexels.com/photos/40981554/pexels-photo-40981554.jpeg?cs=srgb&dl=pexels-nabil-atiche-422925616-40981554.jpg&fm=jpg",
+      "source_dimensions": "5304x7952",
+      "source_aspect_ratio": "portrait",
+      "license": "Pexels License — Free",
+      "tags": [
+        "mosque",
+        "minaret",
+        "night"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation.",
+      "local_path": "assets/background_photos/pexels-40981554.jpg"
+    },
+    {
+      "id": "pexels-38812092",
+      "photo_id": 38812092,
+      "creator": "Hussain Badshah",
+      "description": "Cairo mosque courtyard at sunset",
+      "source_page_url": "https://www.pexels.com/photo/cairo-mosque-courtyard-at-sunset-with-minaret-38812092/",
+      "image_url": "https://images.pexels.com/photos/38812092/pexels-photo-38812092.jpeg?cs=srgb&dl=pexels-hussain-badshah-2084644-38812092.jpg&fm=jpg",
+      "source_dimensions": "2211x3930",
+      "source_aspect_ratio": "portrait",
+      "license": "Pexels License — Free",
+      "tags": [
+        "mosque",
+        "courtyard",
+        "sunset"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation.",
+      "local_path": "assets/background_photos/pexels-38812092.jpg"
+    },
+    {
+      "id": "pexels-37064957",
+      "photo_id": 37064957,
+      "creator": "Sinan Aslan",
+      "description": "Historic mosque courtyard and minaret",
+      "source_page_url": "https://www.pexels.com/photo/historic-mosque-courtyard-with-minaret-37064957/",
+      "image_url": "https://images.pexels.com/photos/37064957/pexels-photo-37064957.jpeg?cs=srgb&dl=pexels-sinan-aslan-1844393508-37064957.jpg&fm=jpg",
+      "source_dimensions": "2592x4608",
+      "source_aspect_ratio": "9:16",
+      "license": "Pexels License — Free",
+      "tags": [
+        "mosque",
+        "courtyard",
+        "architecture"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation.",
+      "local_path": "assets/background_photos/pexels-37064957.jpg"
+    },
+    {
+      "id": "pexels-18454020",
+      "photo_id": 18454020,
+      "creator": "Sefa Tekin",
+      "description": "Minaret in a misty forest on a mountain slope",
+      "source_page_url": "https://www.pexels.com/photo/mosque-minaret-in-a-forest-on-a-mountain-slope-18454020/",
+      "image_url": "https://images.pexels.com/photos/18454020/pexels-photo-18454020.jpeg?cs=srgb&dl=pexels-sefa-tekin-164969501-18454020.jpg&fm=jpg",
+      "source_dimensions": "3744x5616",
+      "source_aspect_ratio": "2:3",
+      "license": "Pexels License — Free",
+      "tags": [
+        "mosque",
+        "forest",
+        "mountains"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation.",
+      "local_path": "assets/background_photos/pexels-18454020.jpg"
+    },
+    {
+      "id": "pexels-20665335",
+      "photo_id": 20665335,
+      "creator": "Eren Arıcı",
+      "description": "Hilltop mosque surrounded by green forest and mountains",
+      "source_page_url": "https://www.pexels.com/photo/a-mosque-in-mountains-20665335/",
+      "image_url": "https://images.pexels.com/photos/20665335/pexels-photo-20665335.jpeg?cs=srgb&dl=pexels-eren-arici-718198662-20665335.jpg&fm=jpg",
+      "source_dimensions": "2268x4032",
+      "source_aspect_ratio": "9:16",
+      "license": "Pexels License — Free",
+      "tags": [
+        "mosque",
+        "forest",
+        "mountains"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation.",
+      "local_path": "assets/background_photos/pexels-20665335.jpg"
+    },
+    {
+      "id": "pexels-27028484",
+      "photo_id": 27028484,
+      "creator": "Gabriel Rissi",
+      "description": "River between sandy and forested hills at sunset",
+      "source_page_url": "https://www.pexels.com/photo/river-surrounded-by-sandy-and-forested-hills-at-sunset-27028484/",
+      "image_url": "https://images.pexels.com/photos/27028484/pexels-photo-27028484.jpeg?cs=srgb&dl=pexels-gabrielrissi-27028484.jpg&fm=jpg",
+      "source_dimensions": "5967x3356",
+      "source_aspect_ratio": "landscape",
+      "license": "Pexels License — Free",
+      "tags": [
+        "river",
+        "hills",
+        "forest",
+        "sunset"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation.",
+      "local_path": "assets/background_photos/pexels-27028484.jpg"
+    },
+    {
+      "id": "pexels-29104555",
+      "photo_id": 29104555,
+      "creator": "Ahmad Malulein",
+      "description": "Wide desert dunes and mountains under a dramatic sunset",
+      "source_page_url": "https://www.pexels.com/photo/stunning-desert-landscape-at-sunset-29104555/",
+      "image_url": "https://images.pexels.com/photos/29104555/pexels-photo-29104555.jpeg?cs=srgb&dl=pexels-ahmad-malulein-1725919878-29104555.jpg&fm=jpg",
+      "source_dimensions": "3840x2160",
+      "source_aspect_ratio": "landscape",
+      "license": "Pexels License — Free",
+      "tags": [
+        "desert",
+        "mountains",
+        "sunset"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation.",
+      "local_path": "assets/background_photos/pexels-29104555.jpg"
+    },
+    {
+      "id": "pexels-27331754",
+      "photo_id": 27331754,
+      "creator": "Francesco Ungaro",
+      "description": "Vertical desert dunes with rippled sand",
+      "source_page_url": "https://www.pexels.com/photo/the-desert-is-covered-in-sand-and-ripples-27331754/",
+      "image_url": "https://images.pexels.com/photos/27331754/pexels-photo-27331754.jpeg?cs=srgb&dl=pexels-francesco-ungaro-27331754.jpg&fm=jpg",
+      "source_dimensions": "4160x6240",
+      "source_aspect_ratio": "2:3",
+      "license": "Pexels License — Free",
+      "tags": [
+        "desert",
+        "sand",
+        "nature"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation.",
+      "local_path": "assets/background_photos/pexels-27331754.jpg"
+    },
+    {
+      "id": "pexels-36324028",
+      "photo_id": 36324028,
+      "creator": "Subhodip Das",
+      "description": "Illuminated mosque minaret against a deep blue night sky",
+      "source_page_url": "https://www.pexels.com/photo/illuminated-mosque-minaret-at-night-36324028/",
+      "image_url": "https://images.pexels.com/photos/36324028/pexels-photo-36324028.jpeg?cs=srgb&dl=pexels-subhodip-das-2158782273-36324028.jpg&fm=jpg",
+      "source_dimensions": "2912x3883",
+      "source_aspect_ratio": "portrait",
+      "license": "Pexels License — Free",
+      "tags": [
+        "mosque",
+        "minaret",
+        "night"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation.",
+      "local_path": "assets/background_photos/pexels-36324028.jpg"
+    },
+    {
+      "id": "pexels-33528227",
+      "photo_id": 33528227,
+      "creator": "Oct (Pexels creator profile)",
+      "description": "River flowing through an arid landscape at sunset",
+      "source_page_url": "https://www.pexels.com/photo/serene-river-flowing-through-arid-landscape-at-sunset-33528227/",
+      "image_url": "https://images.pexels.com/photos/33528227/pexels-photo-33528227.jpeg?cs=srgb&dl=pexels-gullllsa-33528227.jpg&fm=jpg",
+      "source_dimensions": "3024x4032",
+      "source_aspect_ratio": "3:4",
+      "license": "Pexels License — Free",
+      "tags": [
+        "river",
+        "desert",
+        "sunset"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-10",
+      "approval_note": "Explicitly approved by the user after reviewing the Quran-overlay contact sheet; pending asset integration and validation.",
+      "local_path": "assets/background_photos/pexels-33528227.jpg"
+    },
+    {
+      "id": "pexels-37544014",
+      "photo_id": 37544014,
+      "creator": "Marcelo Mora",
+      "description": "Mountain lake beneath dramatic clouds",
+      "source_page_url": "https://www.pexels.com/photo/scenic-mountain-lake-landscape-with-dramatic-clouds-37544014/",
+      "image_url": "https://images.pexels.com/photos/37544014/pexels-photo-37544014.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-37544014.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "lake",
+        "cinematic"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-29353713",
+      "photo_id": 29353713,
+      "creator": "Clément Proust",
+      "description": "Moody mountain lake framed by forest",
+      "source_page_url": "https://www.pexels.com/photo/moody-landscape-with-mountains-and-lake-29353713/",
+      "image_url": "https://images.pexels.com/photos/29353713/pexels-photo-29353713.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-29353713.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "lake",
+        "forest"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-33321641",
+      "photo_id": 33321641,
+      "creator": "Lywin",
+      "description": "Wide mountain lake and dramatic sky",
+      "source_page_url": "https://www.pexels.com/photo/scenic-landscape-with-mountains-and-lake-33321641/",
+      "image_url": "https://images.pexels.com/photos/33321641/pexels-photo-33321641.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-33321641.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "lake"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-35392093",
+      "photo_id": 35392093,
+      "creator": "Muhammad Bahauddin",
+      "description": "Vertical waterfall in lush forest",
+      "source_page_url": "https://www.pexels.com/photo/stunning-vertical-waterfall-in-lush-forest-35392093/",
+      "image_url": "https://images.pexels.com/photos/35392093/pexels-photo-35392093.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-35392093.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "waterfall",
+        "forest"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-30106706",
+      "photo_id": 30106706,
+      "creator": "Ali Berke GÜL",
+      "description": "Mountain lake under dark clouded sky",
+      "source_page_url": "https://www.pexels.com/photo/dramatic-mountain-landscape-with-cloudy-sky-30106706/",
+      "image_url": "https://images.pexels.com/photos/30106706/pexels-photo-30106706.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-30106706.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "lake",
+        "dramatic_sky"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-33178236",
+      "photo_id": 33178236,
+      "creator": "Oleksandra Litvinova",
+      "description": "Rugged mountains and waterfall",
+      "source_page_url": "https://www.pexels.com/photo/majestic-mountain-landscape-with-waterfall-33178236/",
+      "image_url": "https://images.pexels.com/photos/33178236/pexels-photo-33178236.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-33178236.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "waterfall"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-30001797",
+      "photo_id": 30001797,
+      "creator": "Ayush Agrawal",
+      "description": "Mountain waterfall at sunset",
+      "source_page_url": "https://www.pexels.com/photo/stunning-mountain-waterfall-landscape-scene-30001797/",
+      "image_url": "https://images.pexels.com/photos/30001797/pexels-photo-30001797.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-30001797.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "waterfall",
+        "sunset"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-33901181",
+      "photo_id": 33901181,
+      "creator": "Ben Jackson",
+      "description": "Mountain forest and lake",
+      "source_page_url": "https://www.pexels.com/photo/scenic-mountain-landscape-with-forest-and-lake-33901181/",
+      "image_url": "https://images.pexels.com/photos/33901181/pexels-photo-33901181.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-33901181.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "forest",
+        "lake"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-29146313",
+      "photo_id": 29146313,
+      "creator": "Connor Scott McManus",
+      "description": "Dramatic mountains at twilight",
+      "source_page_url": "https://www.pexels.com/photo/dramatic-mountain-landscape-at-twilight-29146313/",
+      "image_url": "https://images.pexels.com/photos/29146313/pexels-photo-29146313.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-29146313.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "twilight"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-28811865",
+      "photo_id": 28811865,
+      "creator": "Luke Miller",
+      "description": "Majestic waterfall among forested mountains",
+      "source_page_url": "https://www.pexels.com/photo/majestic-waterfall-in-scenic-mountain-landscape-28811865/",
+      "image_url": "https://images.pexels.com/photos/28811865/pexels-photo-28811865.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-28811865.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "waterfall",
+        "forest",
+        "mountains"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-14871682",
+      "photo_id": 14871682,
+      "creator": "Andreas Ebner",
+      "description": "Misty mountain lake at sunset",
+      "source_page_url": "https://www.pexels.com/photo/fog-over-the-water-and-mountains-in-distance-at-sunset-14871682/",
+      "image_url": "https://images.pexels.com/photos/14871682/pexels-photo-14871682.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-14871682.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "lake",
+        "mist",
+        "sunset"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-4878871",
+      "photo_id": 4878871,
+      "creator": "Connor Martin",
+      "description": "Cliffs and forest around a clear lake",
+      "source_page_url": "https://www.pexels.com/photo/view-of-cliffs-4878871/",
+      "image_url": "https://images.pexels.com/photos/4878871/pexels-photo-4878871.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-4878871.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "cliffs",
+        "forest",
+        "lake"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-14449736",
+      "photo_id": 14449736,
+      "creator": "Syed Qaarif Andrabi",
+      "description": "Dark forest beneath a vivid sunset",
+      "source_page_url": "https://www.pexels.com/photo/landscape-of-forest-on-a-hill-at-sunset-14449736/",
+      "image_url": "https://images.pexels.com/photos/14449736/pexels-photo-14449736.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-14449736.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "forest",
+        "sunset"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-35489951",
+      "photo_id": 35489951,
+      "creator": "Arthur Voss",
+      "description": "Waterfall over cliffs in golden hour",
+      "source_page_url": "https://www.pexels.com/photo/serene-waterfall-cascading-over-cliffs-at-sunset-35489951/",
+      "image_url": "https://images.pexels.com/photos/35489951/pexels-photo-35489951.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-35489951.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "waterfall",
+        "cliffs",
+        "sunset"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-14392045",
+      "photo_id": 14392045,
+      "creator": "wuyihale lin",
+      "description": "Water and mountains at dawn",
+      "source_page_url": "https://www.pexels.com/photo/landscape-of-water-and-mountains-at-dawn-14392045/",
+      "image_url": "https://images.pexels.com/photos/14392045/pexels-photo-14392045.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-14392045.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "lake",
+        "dawn"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-35822467",
+      "photo_id": 35822467,
+      "creator": "Francesco Ungaro",
+      "description": "Dramatic coastal sunset and ocean cliffs",
+      "source_page_url": "https://www.pexels.com/photo/dramatic-coastal-sunset-with-cliffs-and-ocean-35822467/",
+      "image_url": "https://images.pexels.com/photos/35822467/pexels-photo-35822467.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-35822467.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "ocean",
+        "cliffs",
+        "sunset"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-17573536",
+      "photo_id": 17573536,
+      "creator": "Ehsan Haque",
+      "description": "Forest-covered cliff above the ocean",
+      "source_page_url": "https://www.pexels.com/photo/forest-on-cliff-by-ocean-17573536/",
+      "image_url": "https://images.pexels.com/photos/17573536/pexels-photo-17573536.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-17573536.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "forest",
+        "ocean",
+        "cliffs"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-3819855",
+      "photo_id": 3819855,
+      "creator": "Aleksey Kuprikov",
+      "description": "Foggy mountain ridges at colorful dusk",
+      "source_page_url": "https://www.pexels.com/photo/picturesque-view-of-mountains-on-foggy-day-at-colorful-sunset-3819855/",
+      "image_url": "https://images.pexels.com/photos/3819855/pexels-photo-3819855.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-3819855.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "mountains",
+        "fog",
+        "dusk"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-9774937",
+      "photo_id": 9774937,
+      "creator": "Diana",
+      "description": "Aerial mountain river at sunset",
+      "source_page_url": "https://www.pexels.com/photo/aerial-view-of-mountains-and-river-at-sunset-9774937/",
+      "image_url": "https://images.pexels.com/photos/9774937/pexels-photo-9774937.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-9774937.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "aerial",
+        "mountains",
+        "river"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-8366055",
+      "photo_id": 8366055,
+      "creator": "Taryn Elliott",
+      "description": "Misty mountain and ocean twilight",
+      "source_page_url": "https://www.pexels.com/photo/a-picturesque-view-of-a-misty-landscape-8366055/",
+      "image_url": "https://images.pexels.com/photos/8366055/pexels-photo-8366055.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-8366055.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "ocean",
+        "mountains",
+        "mist"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-37311114",
+      "photo_id": 37311114,
+      "creator": "Susanne Jutzeler",
+      "description": "Desert trees and dunes at twilight",
+      "source_page_url": "https://www.pexels.com/photo/dramatic-desert-landscape-with-dead-trees-at-twilight-37311114/",
+      "image_url": "https://images.pexels.com/photos/37311114/pexels-photo-37311114.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-37311114.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "desert",
+        "twilight"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-10676196",
+      "photo_id": 10676196,
+      "creator": "Mostafa Ft.shots",
+      "description": "Algerian dunes and distant mountains",
+      "source_page_url": "https://www.pexels.com/photo/desert-and-mountains-in-background-10676196/",
+      "image_url": "https://images.pexels.com/photos/10676196/pexels-photo-10676196.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-10676196.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "desert",
+        "mountains"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-13620627",
+      "photo_id": 13620627,
+      "creator": "Marjan Taghipour",
+      "description": "Desert dunes beneath a night sky",
+      "source_page_url": "https://www.pexels.com/photo/desert-sand-with-ripples-with-night-sky-13620627/",
+      "image_url": "https://images.pexels.com/photos/13620627/pexels-photo-13620627.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-13620627.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "desert",
+        "night"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
+    },
+    {
+      "id": "pexels-9076924",
+      "photo_id": 9076924,
+      "creator": "Tobias Dotzer",
+      "description": "Starry Milky Way above quiet desert dunes",
+      "source_page_url": "https://www.pexels.com/photo/photo-of-starry-night-sky-9076924/",
+      "image_url": "https://images.pexels.com/photos/9076924/pexels-photo-9076924.jpeg?auto=compress&cs=tinysrgb&w=1800",
+      "local_path": "assets/background_photos/pexels-9076924.jpg",
+      "license": "Pexels License — Free download",
+      "tags": [
+        "desert",
+        "stars",
+        "night",
+        "cinematic"
+      ],
+      "approval_status": "approved",
+      "user_approved": true,
+      "user_approved_on": "2026-12-15",
+      "approval_note": "Explicitly approved by the user after reviewing the 24-photo cinematic background selection; no rainbow imagery."
     }
   ],
   "user_approval": {
     "status": "approved",
     "user_approved": true,
-    "approval_scope": "35 original photos plus 6 additional photos explicitly approved by the user on 2026-11-27",
-    "approval_recorded_on": "2026-11-27",
-    "note": "Eligibility is enforced by approved_photo_ids. Any candidate outside this explicit allowlist remains excluded, regardless of local file presence."
+    "approval_scope": "Existing approved backgrounds, ten additional Pexels photos approved on 2026-12-10, and 24 additional cinematic Pexels photos approved on 2026-12-15.",
+    "approval_recorded_on": "2026-12-15",
+    "note": "Approved photos are eligible for rotation only after verified local assets exist."
   },
   "approved_photo_ids": [
     "pexels-32617834",
@@ -685,6 +1345,40 @@
     "pexels-37490044",
     "pexels-36749078",
     "pexels-12396074",
-    "pexels-8316768"
+    "pexels-8316768",
+    "pexels-40981554",
+    "pexels-38812092",
+    "pexels-37064957",
+    "pexels-18454020",
+    "pexels-20665335",
+    "pexels-27028484",
+    "pexels-29104555",
+    "pexels-27331754",
+    "pexels-36324028",
+    "pexels-33528227",
+    "pexels-37544014",
+    "pexels-29353713",
+    "pexels-33321641",
+    "pexels-35392093",
+    "pexels-30106706",
+    "pexels-33178236",
+    "pexels-30001797",
+    "pexels-33901181",
+    "pexels-29146313",
+    "pexels-28811865",
+    "pexels-14871682",
+    "pexels-4878871",
+    "pexels-14449736",
+    "pexels-35489951",
+    "pexels-14392045",
+    "pexels-35822467",
+    "pexels-17573536",
+    "pexels-3819855",
+    "pexels-9774937",
+    "pexels-8366055",
+    "pexels-37311114",
+    "pexels-10676196",
+    "pexels-13620627",
+    "pexels-9076924"
   ]
 }
