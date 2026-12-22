@@ -104,6 +104,23 @@ class MixedBackgroundRendererTests(unittest.TestCase):
         selected = select_scene_backgrounds(assets, 1, "solemn-key", scenes=scenes)
         self.assertEqual(selected[0]["asset_id"], "dramatic-sky")
 
+
+    def test_unmatched_verse_uses_natural_fallback_instead_of_false_semantic_match(self):
+        assets = [
+            {"media_type": "photo", "asset_id": "natural",
+             "category": "nature", "description": "Quiet green meadow"},
+            {"media_type": "video", "asset_id": "studio",
+             "category": "studio", "description": "Indoor studio"},
+            {"media_type": "photo", "asset_id": "mosque",
+             "category": "mosque_interior", "description": "Mosque interior"},
+        ]
+        scenes = [{"verses": [{
+            "arabic": "كلمات لا تطابق موضوعاً بصرياً",
+            "english": "A promise and a reminder for those who reflect."
+        }]}]
+        selected = select_scene_backgrounds(assets, 1, "fallback-key", scenes=scenes)
+        self.assertEqual(selected[0]["asset_id"], "natural")
+
     def test_scene_count_must_match_scene_metadata(self):
         assets = [{"media_type": "photo", "asset_id": "p1"}]
         with self.assertRaisesRegex(ValueError, "Scene metadata count"):
