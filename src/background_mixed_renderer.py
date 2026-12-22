@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 import subprocess
 import urllib.request
 from pathlib import Path
@@ -14,7 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 
-_ARABIC_DIACRITICS = re.compile(r"[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]")
+_ARABIC_DIACRITICS = re.compile(r"[\u064B-\u065F\u0670\u06D6-\u06ED]")
 _SCENE_TERMS = {
     "water": ("ماء", "الماء", "بحر", "البحر", "أنهار", "نهر", "مطر", "المطر",
               "water", "sea", "ocean", "river", "rain", "waterfall", "springs"),
