@@ -75,6 +75,35 @@ class MixedBackgroundRendererTests(unittest.TestCase):
         self.assertEqual(first[0]["asset_id"], "waterfall")
         self.assertEqual(first[0]["asset_id"], again[0]["asset_id"])
 
+
+    def test_mercy_meaning_prefers_calm_nature_without_literal_imagery(self):
+        assets = [
+            {"media_type": "photo", "asset_id": "serene-meadow",
+             "category": "nature", "description": "Serene peaceful meadow at dawn"},
+            {"media_type": "video", "asset_id": "mosque-interior",
+             "category": "mosque_interior", "description": "Ornate mosque interior"},
+        ]
+        scenes = [{"verses": [{
+            "arabic": "وَهُوَ الْغَفُورُ الرَّحِيمُ",
+            "english": "And He is the Forgiving, the Merciful."
+        }]}]
+        selected = select_scene_backgrounds(assets, 1, "mercy-key", scenes=scenes)
+        self.assertEqual(selected[0]["asset_id"], "serene-meadow")
+
+    def test_judgment_theme_prefers_dramatic_landscape_not_literal_fire(self):
+        assets = [
+            {"media_type": "photo", "asset_id": "dramatic-sky",
+             "category": "sky", "description": "Dramatic storm clouds over a rugged landscape"},
+            {"media_type": "video", "asset_id": "bright-courtyard",
+             "category": "arabesque_courtyard", "description": "Bright peaceful courtyard"},
+        ]
+        scenes = [{"verses": [{
+            "arabic": "مَالِكِ يَوْمِ الدِّينِ",
+            "english": "Master of the Day of Judgment."
+        }]}]
+        selected = select_scene_backgrounds(assets, 1, "solemn-key", scenes=scenes)
+        self.assertEqual(selected[0]["asset_id"], "dramatic-sky")
+
     def test_scene_count_must_match_scene_metadata(self):
         assets = [{"media_type": "photo", "asset_id": "p1"}]
         with self.assertRaisesRegex(ValueError, "Scene metadata count"):
