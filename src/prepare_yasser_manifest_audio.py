@@ -24,6 +24,18 @@ def norm(value: object) -> str:
     return re.sub(r"[^a-z0-9]+", "", str(value).lower())
 
 
+def cumulative_scene_boundaries(intervals: list[tuple[float, float]]) -> list[float]:
+    """Return cumulative cut points for consecutively concatenated verse intervals."""
+    boundaries: list[float] = []
+    elapsed = 0.0
+    for start, end in intervals[:-1]:
+        if start < 0 or end <= start:
+            raise ValueError("Verse audio intervals must be valid and increasing.")
+        elapsed += end - start
+        boundaries.append(round(elapsed, 6))
+    return boundaries
+
+
 def field_name(value: object) -> str:
     if isinstance(value, dict):
         return str(value.get("name") or value.get("translated_name") or "")
@@ -180,7 +192,9 @@ def main() -> None:
         "recitation": "Hafs",
         "production_audio_file": str(output_audio),
         "processed_verse_durations_seconds": durations,
-        "inter_verse_silence_seconds": 0.02,
+        # Clips are concatenated directly in one FFmpeg filter graph.
+        "scene_boundaries_seconds": cumulative_scene_boundaries(intervals),
+        "inter_verse_silence_seconds": 0.0,
         "exact_recording_user_reviewed": False,
         "approved_for_first_test_video": False,
         "preview_only": True,
