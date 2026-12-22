@@ -143,6 +143,12 @@ class MixedBackgroundRendererTests(unittest.TestCase):
 
             self.assertEqual(len(ids), 2)
             self.assertTrue(output.is_file())
+            report_path = root / "work" / "background_match_report.json"
+            self.assertTrue(report_path.is_file())
+            import json
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(report), 2)
+            self.assertTrue(all(item["selection_mode"] == "natural_fallback" for item in report))
             probe = subprocess.check_output([
                 "ffprobe", "-v", "error", "-select_streams", "v:0",
                 "-show_entries", "stream=width,height:format=duration",
