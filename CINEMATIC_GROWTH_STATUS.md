@@ -100,3 +100,15 @@ Trace the exact scheduled workflow entry point and its renderer call chain. Then
 - Passed: 6 mixed-renderer tests, 2 background-library tests, 9 background-rotation tests (17 total).
 - Earlier automatic runs failed because the first implementation commit omitted the `re` import; the failing job log was inspected, the import and Arabic diacritic regex were corrected in commit `02ddabceffe8e68b1846c562c93fc34625632b15`, and the new run passed.
 - This verifies the targeted Python selection/library/rotation tests only; it does not verify visual quality in a rendered MP4 or any production workflow.
+
+
+## 2026-12-22 — Mood-aware selection and diagnostics checkpoint
+
+- Extended scene matching beyond literal landscape words to broad moods derived from the verse text: calm/mercy, hope/guidance, solemnity/judgment and gratitude.
+- Asset metadata now recognizes corresponding visual qualities such as serene/peaceful, dawn/golden light, dramatic/storm and lush/garden. This selects evocative landscapes rather than literal depictions of unseen matters.
+- Added `build/background_match_report.json` per render, listing scene themes, selected asset, media type, matched themes and whether selection used meaning matching or natural fallback. The report is included in the review artifact.
+- Added regression coverage for mercy/calm and judgment/solemn mood matching, plus report generation.
+- Latest branch-only Actions run #12 passed on `b4181494403a6d84a1b15a32e8516bed7ea6d607`: 8 mixed-renderer tests + 2 library tests + 9 rotation tests = 19 passed.
+- Confirmed the production branch still has the original `src/render_video_scenes.py` blob SHA `d1279099fc2da98f47246e0368dec6ac1dd643a3`; the development branch has the identical SHA. The render workflow differs only by including the new diagnostic JSON in its review artifact.
+- Branch comparison: development branch 0 commits behind and 21 commits ahead of `feature/telegram-review-notifications`; branch-specific files are the background matcher implementation, its tests, background-only test workflow, review artifact report path, and project logs/status.
+- No production render, Cron, Telegram send, or publishing has been triggered. No final MP4 has yet been visually reviewed.
