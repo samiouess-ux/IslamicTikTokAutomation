@@ -54,6 +54,14 @@ class BackgroundRotationTests(unittest.TestCase):
             self.assertEqual([item["id"] for item in eligible], ["approved"])
             self.assertNotIn("unapproved-but-present", [item["id"] for item in eligible])
 
+
+    def test_repository_photo_library_has_all_approved_files_valid(self):
+        manifest = ROOT / "data" / "background_photos_manifest.json"
+        approved = json.loads(manifest.read_text(encoding="utf-8"))["approved_photo_ids"]
+        eligible = load_eligible_photo_backgrounds(manifest)
+        self.assertEqual({item["id"] for item in eligible}, set(approved))
+        self.assertEqual(len(eligible), 75)
+
     def test_photo_manifest_without_approval_record_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             manifest = Path(tmp) / "photos.json"
