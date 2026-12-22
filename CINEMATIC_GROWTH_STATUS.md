@@ -86,9 +86,17 @@ Trace the exact scheduled workflow entry point and its renderer call chain. Then
 - No workflow dispatch, render, Telegram send, or publishing was triggered by this implementation.
 
 ### Verification status
-- Automated test workflow was added to run on pushes to this development branch only. Its result is pending inspection; do not call the implementation verified until the run is green.
+- Automated test workflow passed on commit `02ddabceffe8e68b1846c562c93fc34625632b15`: 17 tests passed (6 mixed-renderer, 2 library, 9 rotation). An initial run exposed a missing `re` import; the issue was corrected and the subsequent run passed.
 - No rendered MP4 has yet been visually reviewed. The final visual result is therefore not yet approved.
 
 ### Next
 - Inspect the branch-only test run and fix any failures on this branch.
 - After tests pass, inspect representative generated frames from a branch-only review render before considering the background engine complete.
+
+
+## Test result update — 2026-12-22
+- Dedicated GitHub Actions run: #5, success.
+- Run URL: https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/51141898709
+- Passed: 6 mixed-renderer tests, 2 background-library tests, 9 background-rotation tests (17 total).
+- Earlier automatic runs failed because the first implementation commit omitted the `re` import; the failing job log was inspected, the import and Arabic diacritic regex were corrected in commit `02ddabceffe8e68b1846c562c93fc34625632b15`, and the new run passed.
+- This verifies the targeted Python selection/library/rotation tests only; it does not verify visual quality in a rendered MP4 or any production workflow.
