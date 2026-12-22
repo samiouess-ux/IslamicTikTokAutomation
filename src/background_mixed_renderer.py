@@ -99,7 +99,10 @@ def _asset_background_tags(asset: dict) -> set[str]:
         "gratitude": ("garden", "greenery", "lush", "bounty", "harvest", "fruit"),
     }
     for tag, words in aliases.items():
-        if any(word in raw for word in words):
+        if any(
+            re.search(r"(?<![a-z])" + re.escape(word) + r"(?![a-z])", raw)
+            for word in words
+        ):
             tags.add(tag)
     return tags
 
