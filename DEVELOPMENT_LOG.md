@@ -26,3 +26,13 @@
 - Found the caption generator still injects rotating hook/CTA phrases and conditionally adds Yasser reciter attribution. It currently creates 3 Arabic and 2 English hashtags. Caption history tracks hook/CTA IDs, so schema/tests must be checked before safe removal.
 - No code changed; no tests or render runs; no Cron/Telegram actions; production branch and `main` untouched.
 - Next: verify the external Cron dispatch inputs and latest workflow run; inspect caption history/tests and approved asset quality; then document a minimal, reversible edit plan before implementation.
+
+
+## 2026-12-22 — Engine baseline synchronization
+- Compared `feature/cinematic-background-growth` against `feature/telegram-review-notifications` and found the cinematic branch was 6 commits behind and 4 commits ahead; its own changes were the two scope/status documentation files.
+- Opened and merged PR #28 with `feature/telegram-review-notifications` as the source and `feature/cinematic-background-growth` as the target. Merge commit: `e58c9c6b300bd8228e28f96661298b62d9123266`.
+- Re-compared after merge: cinematic branch is 0 commits behind the original production branch and 5 commits ahead (the merge plus its documentation-only history). The comparison lists only `CINEMATIC_GROWTH_STATUS.md` and `DEVELOPMENT_LOG.md` as branch-specific files.
+- Confirmed both cinematic status/log documents remain present after synchronization.
+- The original production branch was the PR source and was not modified by this merge. `main` was not targeted.
+- No code, renderer, Quran text, translation, reciter/audio, timing, segmentation, schedule, Telegram, Cron, or workflow changes were made. No tests, renders, Cron dispatches, Telegram sends, or publishing were run.
+- Next: resume the documented read-only audit on the synchronized branch, then write a minimal visual-only implementation plan before any code edits.
