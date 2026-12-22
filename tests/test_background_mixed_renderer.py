@@ -53,7 +53,7 @@ class MixedBackgroundRendererTests(unittest.TestCase):
              "category": "mosque_interior", "description": "Mosque interior"},
         ]
         scenes = [{"verses": [{
-            "arabic": "وَالْجِبَالَ أَوْتَادًا",
+            "arabic": "وَٱلْجِبَالَ أَوْتَادًا",
             "english": "And the mountains as pegs."
         }]}]
         selected = select_scene_backgrounds(assets, 1, "meaning-key", scenes=scenes)
