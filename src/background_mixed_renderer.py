@@ -6,6 +6,7 @@ normalized scene clips into one 9:16 reel. It does not publish or send media.
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import re
 import subprocess
@@ -210,6 +211,29 @@ def build_mixed_background_reel(
 
     work.mkdir(parents=True, exist_ok=True)
     destination.parent.mkdir(parents=True, exist_ok=True)
+    match_report = []
+    for index, (scene, asset) in enumerate(zip(scenes, chosen), start=1):
+        scene_tags = infer_scene_background_tags(scene)
+        asset_tags = _asset_background_tags(asset)
+        matched = sorted(scene_tags.intersection(asset_tags))
+        record = {
+            "scene": index,
+            "scene_themes": sorted(scene_tags),
+            "selection_mode": "meaning_match" if scene_tags else "natural_fallback",
+            "asset_id": asset["asset_id"],
+            "media_type": asset["media_type"],
+            "asset_themes": sorted(asset_tags),
+            "matched_themes": matched,
+        }
+        match_report.append(record)
+        print(
+            f"Background scene {index}: mode={record['selection_mode']} "
+            f"themes={record['scene_themes']} asset={record['asset_id']} "
+            f"matched={matched}"
+        )
+    (work / "background_match_report.json").write_text(
+        json.dumps(match_report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     transition = min(0.6, min(scene_durations) * 0.20) if len(chosen) > 1 else 0.0
     segments: list[Path] = []
 
