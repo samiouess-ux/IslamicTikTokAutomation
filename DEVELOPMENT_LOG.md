@@ -123,3 +123,10 @@
 - Commit: `dbd85787d10aa27bb699da4bc11281f97c5cc9e8`.
 - No changes to Quran text, audio, reciter logic, timing, segmentation, renderer, approved background library, production branch or `main`.
 - Next: manually run the review workflow on this development branch with manifest `content/first_video.json`, manifest rotation off, background rotation on, Telegram off. Inspect MP4 and match report before claiming visual success.
+
+
+## 2026-12-22 — Run 144 failure and workflow dependency repair
+- Inspected GitHub Actions run `51147194927`: manifest selection and Quran reference structure validation passed; regression tests failed importing `tests/test_arabic_ctc_aligner.py` due to `ModuleNotFoundError: No module named 'numpy'`. The remaining render/audio/artifact steps were skipped.
+- Repaired only the development review workflow: use Python 3.12 (avoids the runner's then-default Python 3.14) and install the test/runtime dependencies `numpy` and `onnxruntime` alongside existing `pillow` and `remotezip` before running unittest discovery.
+- Commit: `3971abe6559574ea4384db2794c5ec9123895218`.
+- No run was dispatched by the assistant. User must manually dispatch the workflow on `feature/cinematic-background-growth` with manifest `content/first_video.json`, `use_rotation=false`, `use_background_rotation=true`, and `send_to_telegram=false`. Await that result before claiming render success.
