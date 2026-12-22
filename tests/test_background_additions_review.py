@@ -82,7 +82,7 @@ class BackgroundAdditionReviewTests(unittest.TestCase):
         }
         self.assertEqual(eligible_ids, expected_eligible_ids)
         self.assertNotIn(permanently_rejected_id, eligible_ids)
-        self.assertEqual(len(eligible_ids), 17)
+        self.assertEqual(len(eligible_ids), 27)  # expanded approved and verified catalog
 
 
 if __name__ == "__main__":
