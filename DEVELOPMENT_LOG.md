@@ -91,3 +91,24 @@
 - Original production branch head is unchanged at `479ca8ca531e95c99f2910f638b3aec09ee838cf`; no commit was made to it.
 - Confirmed `src/render_video_scenes.py` remains byte-identical across both branches.
 - Latest relevant branch-only test workflow run #18 passed all 21 tests. No video render, Cron dispatch, Telegram send or publishing was triggered.
+
+
+## 2026-12-22 — Arabic matching hardening and false-positive prevention
+- Normalized Arabic diacritics, tatweel, Uthmani alef forms and alif maqsura for matching only; original verse strings are untouched.
+- Changed asset metadata matching to word boundaries. Added a regression test proving "wooden" does not incorrectly classify a Quran still-life photo as forest.
+- Added Ash-Sharh 94:5–6 ease/relief mapping to hopeful scenery and a dedicated sunrise-selection test.
+- Added truthful fallback ranking: when a scene has no matching approved asset, the selector prefers natural scenery and the report says `natural_fallback`, not `meaning_match`.
+- Verified on branch-only Actions run #27: 24 tests passed (11 mixed-renderer, 3 library, 10 rotation). Later grouping work is verified separately below.
+
+## 2026-12-22 — Three-shot background pacing
+- Added `group_background_scenes` in `src/background_mixed_renderer.py`. The background reel now uses at most three adjacent verse groups per video, merging shared-theme neighbors first and then the shortest adjacent pair.
+- Grouping preserves verse order and sums original scene durations exactly. It is used only for background preparation; original verse-by-verse overlays and audio timing remain untouched.
+- Added tests for the three-shot cap, verse-order preservation, duration preservation and unchanged short videos.
+- Latest branch-only Actions run #29 succeeded: 26 tests passed (13 mixed-renderer, 3 library, 10 rotation). Run: https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/51144385100
+
+## 2026-12-22 — Review safety and final branch isolation
+- Set `send_to_telegram` default to false in the development branch's manual review workflow. Telegram send requires explicit opt-in; TikTok remains manual.
+- Rechecked branch compare: development branch is 0 commits behind the original production branch. Original branch head remains `479ca8ca531e95c99f2910f638b3aec09ee838cf`.
+- Confirmed `src/render_video_scenes.py` is byte-identical between production and development branches; visual grouping is contained in the isolated background renderer.
+- Current development branch head at this checkpoint: `0460058a00bf648857882edbaf418abcf3345a6b`.
+- No render MP4, production workflow, Cron, Telegram delivery or publishing was triggered. Visual approval remains outstanding.
