@@ -131,11 +131,16 @@ def select_scene_backgrounds(
             available = [item for item in assets if item["asset_id"] not in used_ids]
         scene_tags = infer_scene_background_tags(scenes[index]) if scenes else set()
 
-        def score(item: dict) -> tuple[int, int, str]:
+        def score(item: dict) -> tuple[int, int, int, str]:
             asset_tags = _asset_background_tags(item)
-            relevance = sum(_TAG_WEIGHTS[tag] for tag in scene_tags.intersection(asset_tags))
-            # When the text has no reliable visual cue, prefer calm natural scenery.
-            if not scene_tags:
+            matched = scene_tags.intersection(asset_tags)
+            semantic_match = 1 if matched else 0
+            if matched:
+                relevance = sum(_TAG_WEIGHTS[tag] for tag in matched)
+            else:
+                # If no approved asset actually matches the verse themes, fall back
+                # to calm, natural scenery rather than treating any random asset as
+                # a semantic match.
                 relevance = sum(_TAG_WEIGHTS[tag] for tag in asset_tags.intersection(
                     {"nature", "water", "mountains", "forest", "sky", "desert"}
                 ))
@@ -143,7 +148,7 @@ def select_scene_backgrounds(
             digest = hashlib.sha256(
                 f"{rotation_key}:{index}:{item['asset_id']}".encode("utf-8")
             ).hexdigest()
-            return relevance, alternation, digest
+            return semantic_match, relevance, alternation, digest
 
         # Semantic relevance wins; media alternation and deterministic rotation break ties.
         chosen = max(available, key=score)
@@ -219,7 +224,7 @@ def build_mixed_background_reel(
         record = {
             "scene": index,
             "scene_themes": sorted(scene_tags),
-            "selection_mode": "meaning_match" if scene_tags else "natural_fallback",
+            "selection_mode": "meaning_match" if matched else "natural_fallback",
             "asset_id": asset["asset_id"],
             "media_type": asset["media_type"],
             "asset_themes": sorted(asset_tags),
