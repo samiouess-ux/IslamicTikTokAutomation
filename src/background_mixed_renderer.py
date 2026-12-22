@@ -32,8 +32,9 @@ _SCENE_TERMS = {
     # Abstract meanings are mapped to broad visual moods, never literal depictions of the unseen.
     "calm": ("رحمة", "الرحمن", "رحيم", "سكينة", "طمأنينة", "سلام", "مغفرة", "عفو",
              "mercy", "peace", "calm", "tranquil", "forgiveness", "comfort", "rest"),
-    "hopeful": ("نور", "النور", "يهدي", "هداية", "بشرى", "light", "guidance", "guide",
-                "hope", "sunrise", "glad tidings"),
+    "hopeful": ("نور", "النور", "يهدي", "هداية", "بشرى", "يسر", "يسرا", "اليسر", "العسر",
+                "light", "guidance", "guide", "hope", "sunrise", "glad tidings", "ease",
+                "relief", "after hardship"),
     "solemn": ("القيامة", "الساعة", "الحساب", "العذاب", "النار", "يوم الدين",
                "resurrection", "judgment", "judgement", "account", "punishment", "fire"),
     "gratitude": ("نعمة", "رزق", "شكر", "أنعم", "blessing", "provision", "gratitude", "bounty"),
