@@ -36,3 +36,21 @@
 - The original production branch was the PR source and was not modified by this merge. `main` was not targeted.
 - No code, renderer, Quran text, translation, reciter/audio, timing, segmentation, schedule, Telegram, Cron, or workflow changes were made. No tests, renders, Cron dispatches, Telegram sends, or publishing were run.
 - Next: resume the documented read-only audit on the synchronized branch, then write a minimal visual-only implementation plan before any code edits.
+
+
+## 2026-12-22 — Meaning-aware cinematic background implementation
+
+- Implemented meaning-aware scene selection in `src/background_mixed_renderer.py`. The selector reads the scene's existing Arabic and Saheeh English verse strings, infers broad visual themes, and ranks only assets already admitted by the approved library.
+- Added metadata normalization for video catalog categories/descriptions and photo tags/descriptions. No new asset was marked approved and no catalog approval state was changed.
+- Preserved deterministic rotation and media-type variety as tie-breakers; recent assets are avoided while fresh eligible assets remain.
+- Added a restrained natural grade to both still-photo and video preparation filters. The adjustment is deliberately mild and does not modify the text/overlay path.
+- Added tests for mountain and water semantic matching, deterministic results, and scene metadata count validation.
+- Added `.github/workflows/cinematic-background-tests.yml`, scoped only to pushes on `feature/cinematic-background-growth` and manual dispatch. It runs background-specific tests only; it has no render, Telegram or publishing steps.
+- Commits:
+  - `a8b3b44bfd311b7a6d58d172a21da28b313eafea` — meaning-aware selection and restrained cinematic grading.
+  - `751351f47e08210dc9e19aeaad6f072227728629` — semantic-selection regression tests.
+  - `19f34eb9d26909fa84c6b8770756a769f03adc1b` — isolated background test workflow.
+  - `8899e8565b34a698d44541d7fdbad6e061c4a1e5` — robust unittest discovery commands.
+- Test execution result: pending; must be read from GitHub Actions before declaring success.
+- No video render or visual review performed yet.
+- Production branch, `main`, Quran/audio/timing/sync/segmentation, Telegram, Cron and scheduled workflow were not changed or triggered.
