@@ -69,3 +69,15 @@ Do not change:
 - No production workflow, Cron, Telegram send, or publishing was triggered.
 - The connected GitHub actions available in this session support repository reads/commits but do not expose workflow dispatch. A review render must be manually started from GitHub Actions on this development branch with `send_to_telegram=false`; do not use the production branch.
 - Do not merge this branch until a review MP4 has been visually approved.
+
+
+## 2026-12-22 — Manual review run #143 failure and safe default fix
+- Inspected run #143 (run ID 51146278249) and its complete render job log.
+- Failure occurred at **Select reviewed manifest (optional rotation)**, before Quran validation, audio preparation, video rendering, or artifact upload.
+- Exact cause: workflow input `use_rotation` defaulted to `true`; selector reported: `No eligible non-recent quran manifest; refusing to repeat or invent content.`
+- No MP4 was rendered, no artifact was produced, and Telegram delivery was skipped.
+- Changed only the development branch workflow input default `use_rotation` from `true` to `false`. Manual review now uses the explicit reviewed manifest `content/first_video.json` by default; optional manifest rotation remains available if deliberately enabled.
+- Background rotation remains enabled by default (`use_background_rotation=true`); Telegram remains disabled by default (`send_to_telegram=false`).
+- This is a review-workflow input correction only. No Quran content, audio, reciter, timing, segmentation, renderer, background selection, Cron, production branch, or `main` changes.
+- Workflow fix commit: `dbd85787d10aa27bb699da4bc11281f97c5cc9e8`.
+- Next: run the manual review workflow on this branch with manifest `content/first_video.json`, `use_rotation=false`, `use_background_rotation=true`, and `send_to_telegram=false`; then inspect the resulting MP4 and background match report. No visual approval until that review.
