@@ -1,0 +1,48 @@
+name: Cinematic background branch tests
+
+on:
+  push:
+    branches:
+      - feature/cinematic-background-growth-inventory
+    paths:
+      - ".github/workflows/cinematic-background-tests.yml"
+      - "src/background_mixed_renderer.py"
+      - "src/background_library.py"
+      - "src/background_rotation.py"
+      - "src/render_video_scenes.py"
+      - "tests/test_background_*.py"
+      - "tests/test_render_video_duration.py"
+      - "data/background_candidates.json"
+      - "data/background_photos_manifest.json"
+  workflow_dispatch:
+
+concurrency:
+  group: cinematic-background-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  background-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out Inventory-based cinematic branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install background test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install pillow
+      - name: Test background selection, semantic matching, grouping and rotation
+        run: |
+          python -m unittest discover -s tests -p 'test_background_mixed_renderer.py' -v
+          python -m unittest discover -s tests -p 'test_background_library.py' -v
+          python -m unittest discover -s tests -p 'test_background_rotation.py' -v
+          python -m unittest discover -s tests -p 'test_render_video_duration.py' -v
