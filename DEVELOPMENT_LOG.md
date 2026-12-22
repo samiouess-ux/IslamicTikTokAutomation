@@ -62,3 +62,15 @@
 - The first implementation run failed at module import because `re` was not imported before compiling the Arabic diacritic regex. Corrected the missing import and the regex in commit `02ddabceffe8e68b1846c562c93fc34625632b15`.
 - Re-ran the branch-only workflow. Run #5 completed successfully: 6 mixed-renderer tests, 2 library tests and 9 rotation tests passed (17 total).
 - The test workflow performs no rendering, Telegram delivery or publishing. Visual review remains outstanding.
+
+
+## 2026-12-22 — Mood matching and selection diagnostics
+
+- Added broad mood matching for mercy/calm, hope/guidance, solemn/judgment and gratitude, using Arabic and Saheeh International English already present in the scene manifest.
+- Added visual mood recognition from approved asset descriptions/categories/tags; the system uses nature/landscape imagery as evocative context and avoids literal depictions of unseen matters.
+- Added a per-render `build/background_match_report.json` with scene themes, selected asset ID/type, matched themes and fallback mode. Added it to the review artifact without changing delivery or publishing.
+- Added tests for mood-based selection and report creation.
+- Latest branch-only test run #12 succeeded: 19 tests passed (8 mixed renderer, 2 library, 9 rotation). Run: https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/51142382931
+- Verified production branch protection by comparing exact file blobs: `src/render_video_scenes.py` is byte-identical on both branches; the only render-workflow change on the development branch is uploading the background match report alongside the review MP4/caption.
+- Development branch is 0 behind / 21 ahead of the original production branch. No merge into production, Cron dispatch, Telegram delivery or publishing occurred.
+- Visual approval is still pending; automated tests validate selection logic and renderer integration, not the final aesthetic appearance.
