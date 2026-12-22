@@ -43,6 +43,43 @@ class MixedBackgroundRendererTests(unittest.TestCase):
         self.assertEqual([x["asset_id"] for x in first], [x["asset_id"] for x in second])
         self.assertTrue(all(first[i]["media_type"] != first[i-1]["media_type"] for i in range(1, 4)))
 
+
+    def test_scene_meaning_prefers_matching_landscape_over_unrelated_assets(self):
+        assets = [
+            {"media_type": "photo", "asset_id": "desert-photo", "tags": ["desert"]},
+            {"media_type": "video", "asset_id": "mountain-video",
+             "category": "nature_waterfall", "description": "Mountain waterfall and forest"},
+            {"media_type": "photo", "asset_id": "mosque-photo",
+             "category": "mosque_interior", "description": "Mosque interior"},
+        ]
+        scenes = [{"verses": [{
+            "arabic": "وَالْجِبَالَ أَوْتَادًا",
+            "english": "And the mountains as pegs."
+        }]}]
+        selected = select_scene_backgrounds(assets, 1, "meaning-key", scenes=scenes)
+        self.assertEqual(selected[0]["asset_id"], "mountain-video")
+
+    def test_water_meaning_prefers_water_scene_and_rotation_remains_deterministic(self):
+        assets = [
+            {"media_type": "photo", "asset_id": "forest", "tags": ["forest"]},
+            {"media_type": "video", "asset_id": "waterfall",
+             "category": "nature_waterfall", "description": "Waterfall flowing through rocks"},
+            {"media_type": "photo", "asset_id": "mosque", "tags": ["mosque", "architecture"]},
+        ]
+        scenes = [{"verses": [{
+            "arabic": "وَأَنزَلْنَا مِنَ السَّمَاءِ مَاءً",
+            "english": "And We sent down rain from the sky."
+        }]}]
+        first = select_scene_backgrounds(assets, 1, "water-key", scenes=scenes)
+        again = select_scene_backgrounds(assets, 1, "water-key", scenes=scenes)
+        self.assertEqual(first[0]["asset_id"], "waterfall")
+        self.assertEqual(first[0]["asset_id"], again[0]["asset_id"])
+
+    def test_scene_count_must_match_scene_metadata(self):
+        assets = [{"media_type": "photo", "asset_id": "p1"}]
+        with self.assertRaisesRegex(ValueError, "Scene metadata count"):
+            select_scene_backgrounds(assets, 2, "key", scenes=[{"verses": []}])
+
     def test_rejects_empty_assets_and_duplicate_ids(self):
         with self.assertRaisesRegex(ValueError, "No approved"):
             select_scene_backgrounds([], 1, "key")
