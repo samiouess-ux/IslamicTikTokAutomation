@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from render_video_scenes import (validate_video_duration, validate_quran_audio_approval, calculate_scene_boundaries)
+from prepare_yasser_manifest_audio import cumulative_scene_boundaries
 from background_rotation import order_backgrounds, select_background
 
 
@@ -110,6 +111,13 @@ class ManifestBackgroundVerificationTests(unittest.TestCase):
 
 
 class VideoDurationTests(unittest.TestCase):
+    def test_yasser_preparation_builds_cumulative_boundaries_between_concatenated_verses(self):
+        intervals = [(10.000, 12.980), (20.000, 23.540), (30.000, 34.125)]
+        self.assertEqual(cumulative_scene_boundaries(intervals), [2.98, 6.52])
+
+    def test_yasser_preparation_rejects_invalid_intervals(self):
+        with self.assertRaises(ValueError):
+            cumulative_scene_boundaries([(5.0, 4.0), (7.0, 8.0)])
     def test_yasser_uses_final_pcm_boundaries_instead_of_summing_mp3_durations(self):
         scenes = [{"verses": [1]}, {"verses": [2]}, {"verses": [3]}]
         audio = {
