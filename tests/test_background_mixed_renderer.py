@@ -10,6 +10,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from background_mixed_renderer import (
+    _asset_background_tags,
     build_mixed_background_reel,
     select_scene_backgrounds,
 )
@@ -30,6 +31,17 @@ class MixedBackgroundRendererTests(unittest.TestCase):
             {"media_type": "video", "asset_id": "video-1",
              "asset_url": video.as_uri().replace("file://", "https://invalid.example/")},
         ], video
+
+
+    def test_wooden_quran_stand_is_not_misclassified_as_forest(self):
+        asset = {
+            "media_type": "photo",
+            "asset_id": "quran-wooden-stand",
+            "category": "still_life",
+            "description": "Quran on a wooden stand beside a warm window",
+            "tags": ["quran", "prayer"],
+        }
+        self.assertNotIn("forest", _asset_background_tags(asset))
 
     def test_selector_is_deterministic_and_alternates_media_when_possible(self):
         assets = [
