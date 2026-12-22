@@ -112,3 +112,13 @@ Trace the exact scheduled workflow entry point and its renderer call chain. Then
 - Confirmed the production branch still has the original `src/render_video_scenes.py` blob SHA `d1279099fc2da98f47246e0368dec6ac1dd643a3`; the development branch has the identical SHA. The render workflow differs only by including the new diagnostic JSON in its review artifact.
 - Branch comparison: development branch 0 commits behind and 21 commits ahead of `feature/telegram-review-notifications`; branch-specific files are the background matcher implementation, its tests, background-only test workflow, review artifact report path, and project logs/status.
 - No production render, Cron, Telegram send, or publishing has been triggered. No final MP4 has yet been visually reviewed.
+
+
+## 2026-12-22 — Full approved library verification
+
+- Added integration tests against the real repository assets, not only temporary fixtures.
+- Verified all 75 allowlisted photo files are present, readable by Pillow and meet the renderer's size/dimension checks.
+- Verified the combined production-eligible background library loads exactly 75 photos + 27 approved, verified 9:16 videos = 102 eligible assets, with unique IDs.
+- Latest relevant branch-only workflow run #18 succeeded on `30e0b1ecc999a8caf8f1b73d285ac165dce9d9c7`: 21 tests passed (8 mixed-renderer, 3 library, 10 rotation).
+- CI now runs only when background code/tests/catalogs or its own workflow change, and uses a concurrency group to cancel obsolete runs.
+- This is still code/library verification, not a visual MP4 approval. No render, Telegram delivery, Cron or publishing has been triggered.
