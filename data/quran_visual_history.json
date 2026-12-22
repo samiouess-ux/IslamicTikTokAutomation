@@ -4785,6 +4785,119 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-22T03:16:33.448402+00:00"
+    },
+    {
+      "candidate_id": "quran_s074_011_056_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "backgrounds": [
+        {
+          "id": "pexels-historic-mosque-patterns-35888671",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-historic-mosque-interior-36443297",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mosque-dome-artwork-34982494",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-waterfall-mountain-30849345",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-38901615",
+          "categories": [
+            "hajj",
+            "kaaba",
+            "mecca",
+            "pilgrimage"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-mountain-bridge-5903759",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-ocean-shore-35036280",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-islamic-dome-geometric-40564360",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-20665335",
+          "categories": [
+            "forest",
+            "mosque",
+            "mountains"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-27028484",
+          "categories": [
+            "forest",
+            "hills",
+            "river",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-29104555",
+          "categories": [
+            "desert",
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-27331754",
+          "categories": [
+            "desert",
+            "nature",
+            "sand"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-22T11:13:32.510774+00:00"
+    },
+    {
+      "candidate_id": "quran_s110_001_003_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "backgrounds": [
+        {
+          "id": "pexels-mosque-architecture-28899957",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-modern-mosque-interior-35417846",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-historic-mosque-stained-glass-30733250",
+          "categories": [],
+          "background_type": "moving_video"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-22T17:13:08.605708+00:00"
     }
   ]
 }
