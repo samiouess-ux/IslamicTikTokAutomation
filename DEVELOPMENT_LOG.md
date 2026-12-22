@@ -15,3 +15,14 @@
 - One initial workflow-directory listing did not show an obvious daily scheduler by filename. This is not evidence that the scheduler is absent; trace workflow references and dispatch paths rather than guessing.
 - No code changes made. No tests run. No production workflow triggered. No commit to the original branch or `main`.
 - Next action: trace workflow entry points and call graph, then document exact files to change and protect before implementation.
+
+
+## 2026-12-22 — Renderer and visual-path audit
+- Read `.github/workflows/render-manifest-video.yml`: it is manually dispatched and calls `src/render_video_scenes.py`; its declared defaults enable photo backgrounds and background rotation. Actual external Cron-supplied inputs remain unverified.
+- Traced renderer to `src/background_library.py` and `src/background_mixed_renderer.py` for the photo path.
+- Found that the active mixed renderer rotates assets per verse scene and alternates media types where possible, but currently does not match assets to the meaning/text of each verse. The older keyword-matching helpers in `render_video_scenes.py` are not called by this mixed path.
+- Catalog inspection: 32 video candidates, 31 marked approved/user-approved; photo manifest contains 75 approved IDs. Local-file verification is still performed at runtime.
+- Found the Arabic overlay adds both a full-frame dark tint and a large dark translucent rounded panel. This is a clear visual mismatch with the agreed no-dark-panel requirement.
+- Found the caption generator still injects rotating hook/CTA phrases and conditionally adds Yasser reciter attribution. It currently creates 3 Arabic and 2 English hashtags. Caption history tracks hook/CTA IDs, so schema/tests must be checked before safe removal.
+- No code changed; no tests or render runs; no Cron/Telegram actions; production branch and `main` untouched.
+- Next: verify the external Cron dispatch inputs and latest workflow run; inspect caption history/tests and approved asset quality; then document a minimal, reversible edit plan before implementation.
