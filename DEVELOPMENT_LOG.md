@@ -72,7 +72,7 @@
 - Added tests for mood-based selection and report creation.
 - Latest branch-only test run #12 succeeded: 19 tests passed (8 mixed renderer, 2 library, 9 rotation). Run: https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/51142382931
 - Verified production branch protection by comparing exact file blobs: `src/render_video_scenes.py` is byte-identical on both branches; the only render-workflow change on the development branch is uploading the background match report alongside the review MP4/caption.
-- Development branch is 0 behind / 29 ahead of the original production branch. No merge into production, Cron dispatch, Telegram delivery or publishing occurred.
+- Development branch is 0 behind; its additional commits are isolated development work of the original production branch. No merge into production, Cron dispatch, Telegram delivery or publishing occurred.
 - Visual approval is still pending; automated tests validate selection logic and renderer integration, not the final aesthetic appearance.
 
 
@@ -88,6 +88,6 @@
 
 ## Final isolation verification — 2026-12-22
 - Compared the live branch refs again: development branch is 0 behind / 29 ahead of the original production branch.
-- Original production branch head is unchanged at `479ca8ca531e95c99f2910f638b3aec09ee838cf`; development head is `dc8947053e303d85c953495ee14bffe9bcd3301d`.
+- Original production branch head is unchanged at `479ca8ca531e95c99f2910f638b3aec09ee838cf`; no commit was made to it.
 - Confirmed `src/render_video_scenes.py` remains byte-identical across both branches.
 - Latest relevant branch-only test workflow run #18 passed all 21 tests. No video render, Cron dispatch, Telegram send or publishing was triggered.
