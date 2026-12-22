@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from background_mixed_renderer import (
     _asset_background_tags,
     build_mixed_background_reel,
+    group_background_scenes,
     select_scene_backgrounds,
 )
 
@@ -147,6 +148,36 @@ class MixedBackgroundRendererTests(unittest.TestCase):
         }]}]
         selected = select_scene_backgrounds(assets, 1, "fallback-key", scenes=scenes)
         self.assertEqual(selected[0]["asset_id"], "natural")
+
+
+    def test_background_groups_limit_cuts_to_three_and_preserve_timing_and_order(self):
+        scenes = [
+            {"duration": 1.0, "verses": [{
+                "number": number,
+                "arabic": "وَأَنزَلْنَا مِنَ السَّمَاءِ مَاءً" if number <= 3 else "وَالْجِبَالَ أَوْتَادًا",
+                "english": "And We sent down rain from the sky." if number <= 3 else "And the mountains as pegs."
+            }]}
+            for number in range(1, 9)
+        ]
+        grouped = group_background_scenes(scenes, max_groups=3)
+        flattened = [
+            int(verse["number"])
+            for group in grouped
+            for verse in group["verses"]
+        ]
+        self.assertEqual(len(grouped), 3)
+        self.assertEqual(flattened, list(range(1, 9)))
+        self.assertAlmostEqual(sum(group["duration"] for group in grouped), 8.0)
+        self.assertTrue(all(group["duration"] > 0 for group in grouped))
+
+    def test_background_grouping_keeps_short_videos_unchanged(self):
+        scenes = [
+            {"duration": 1.25, "verses": [{"number": 1, "arabic": "ماء", "english": "Water"}]},
+            {"duration": 2.50, "verses": [{"number": 2, "arabic": "جبال", "english": "Mountains"}]},
+        ]
+        grouped = group_background_scenes(scenes, max_groups=3)
+        self.assertEqual(len(grouped), 2)
+        self.assertEqual([x["duration"] for x in grouped], [1.25, 2.50])
 
     def test_scene_count_must_match_scene_metadata(self):
         assets = [{"media_type": "photo", "asset_id": "p1"}]
