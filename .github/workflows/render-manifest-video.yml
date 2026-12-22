@@ -90,6 +90,11 @@ jobs:
           echo "value=$selected" >> "$GITHUB_OUTPUT"
           echo "Selected reciter: $selected (workflow run $RUN_NUMBER)"
 
+      - name: Set up supported Python for Quran alignment tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Install FFmpeg and fonts
         run: |
           sudo apt-get update
@@ -103,7 +108,8 @@ jobs:
           if 'Amiri' not in family or 'Bold' not in style or not path.endswith(('.ttf', '.otf')):
               raise SystemExit('Required Amiri Bold font is unavailable; refusing to render with a fallback font.')
           PY
-          pip install pillow remotezip
+          python -m pip install --upgrade pip
+          python -m pip install pillow remotezip numpy onnxruntime
           python --version
           ffmpeg -version | head -n 1
 
