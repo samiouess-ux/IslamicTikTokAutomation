@@ -379,6 +379,7 @@ jobs:
           path: |
             output/review.mp4
             output/review.caption.json
+            build/background_match_report.json
           retention-days: 7
 
       - name: Send review MP4 to Telegram
