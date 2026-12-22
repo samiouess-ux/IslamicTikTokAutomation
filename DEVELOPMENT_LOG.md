@@ -130,3 +130,10 @@
 - Repaired only the development review workflow: use Python 3.12 (avoids the runner's then-default Python 3.14) and install the test/runtime dependencies `numpy` and `onnxruntime` alongside existing `pillow` and `remotezip` before running unittest discovery.
 - Commit: `3971abe6559574ea4384db2794c5ec9123895218`.
 - No run was dispatched by the assistant. User must manually dispatch the workflow on `feature/cinematic-background-growth` with manifest `content/first_video.json`, `use_rotation=false`, `use_background_rotation=true`, and `send_to_telegram=false`. Await that result before claiming render success.
+
+
+## 2026-12-22 — Run 145 render failure and Yasser timing handoff repair
+- Run 145 (`51147833800`) passed Python 3.12 setup, dependencies, Quran snapshot validation, all regression tests, exact Arabic validation, KFGQPC archive checksum, and Yasser audio preparation. Render failed with `Yasser sample-exact scene timing is missing or incomplete.`
+- Root cause: `src/render_video_scenes.py` requires `audio.scene_boundaries_seconds` for Yasser (one boundary per scene transition), but `src/prepare_yasser_manifest_audio.py` only emitted per-verse durations. The two verse clips are concatenated directly in FFmpeg, so preparation now records cumulative source-interval cut points and explicitly records zero inter-verse silence. Added tests for expected cumulative boundaries and invalid intervals.
+- Commits: `99dd76300f53434034286bf58c807ba5c6ab8497` and `a2b4d41c1da76acfb9b566655ccbf2702d36172e`.
+- Must run the workflow again and inspect the MP4 before declaring success. Telegram stays disabled; no production or Cron changes.
