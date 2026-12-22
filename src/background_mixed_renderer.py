@@ -14,11 +14,81 @@ from pathlib import Path
 from PIL import Image
 
 
+_ARABIC_DIACRITICS = re.compile(r"[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]")
+_SCENE_TERMS = {
+    "water": ("ماء", "الماء", "بحر", "البحر", "أنهار", "نهر", "مطر", "المطر",
+              "water", "sea", "ocean", "river", "rain", "waterfall", "springs"),
+    "mountains": ("جبل", "الجبال", "رواسي", "طور", "mountain", "mountains", "peaks"),
+    "forest": ("شجر", "أشجار", "غابات", "نبات", "زرع", "trees", "forest", "woods", "vegetation"),
+    "nature": ("أرض", "الأرض", "خلق", "خلقنا", "جنة", "جنات", "حدائق",
+               "earth", "creation", "garden", "gardens", "meadow", "nature"),
+    "sky": ("سماء", "السماوات", "نجوم", "قمر", "الشمس", "فلك",
+            "heaven", "heavens", "sky", "stars", "moon", "sun", "clouds", "cloud"),
+    "desert": ("رمال", "صحراء", "الصحراء", "desert", "sand", "dunes"),
+    "night": ("ليل", "الليل", "ظلمات", "ليلًا", "night", "darkness", "dawn"),
+    "architecture": ("مسجد", "المساجد", "الصلاة", "المحراب", "mosque", "prayer", "worship"),
+}
+_TAG_WEIGHTS = {
+    "water": 4, "mountains": 4, "desert": 3, "forest": 3,
+    "sky": 3, "night": 2, "architecture": 3, "nature": 2,
+}
+
+
+def _normalize_scene_text(value: str) -> str:
+    return _ARABIC_DIACRITICS.sub("", value).lower()
+
+
+def infer_scene_background_tags(scene: dict) -> set[str]:
+    """Infer broad visual themes from exact Arabic and Saheeh English scene text."""
+    verses = scene.get("verses", [])
+    parts = []
+    for verse in verses if isinstance(verses, list) else []:
+        if isinstance(verse, dict):
+            parts.extend((str(verse.get("arabic", "")), str(verse.get("english", ""))))
+    text = _normalize_scene_text(" ".join(parts))
+    found = set()
+    for tag, terms in _SCENE_TERMS.items():
+        for term in terms:
+            normalized_term = _normalize_scene_text(term)
+            if re.fullmatch(r"[a-z ]+", normalized_term):
+                if re.search(r"(?<![a-z])" + re.escape(normalized_term) + r"(?![a-z])", text):
+                    found.add(tag)
+                    break
+            elif normalized_term and normalized_term in text:
+                found.add(tag)
+                break
+    return found
+
+
+def _asset_background_tags(asset: dict) -> set[str]:
+    """Normalize catalog tags, category and description into comparable themes."""
+    raw = " ".join(str(value) for value in (
+        asset.get("category", ""), asset.get("description", ""),
+        *(asset.get("tags", []) if isinstance(asset.get("tags", []), list) else []),
+    )).lower().replace("_", " ").replace("-", " ")
+    tags = set()
+    aliases = {
+        "water": ("water", "sea", "ocean", "river", "waterfall", "lake", "shore"),
+        "mountains": ("mountain", "mountains", "peak", "hill"),
+        "forest": ("forest", "tree", "trees", "wood", "lush", "greenery"),
+        "nature": ("nature", "meadow", "field", "garden", "landscape", "rural"),
+        "sky": ("sky", "cloud", "sunset", "sunrise", "stars", "night"),
+        "desert": ("desert", "sand", "dune"),
+        "night": ("night", "dark"),
+        "architecture": ("mosque", "architecture", "arabesque", "islamic art", "courtyard", "minaret"),
+    }
+    for tag, words in aliases.items():
+        if any(word in raw for word in words):
+            tags.add(tag)
+    return tags
+
+
 def select_scene_backgrounds(
     assets: list[dict], scene_count: int, rotation_key: str,
     recent_ids: list[str] | tuple[str, ...] = (),
+    scenes: list[dict] | None = None,
 ) -> list[dict]:
-    """Deterministically rotate approved assets, preferring media-type variety."""
+    """Select varied approved assets using scene meaning, recency and media diversity."""
     if scene_count < 1:
         raise ValueError("At least one scene is required.")
     if not rotation_key.strip():
@@ -28,31 +98,43 @@ def select_scene_backgrounds(
     ids = [item.get("asset_id") for item in assets]
     if any(not value for value in ids) or len(ids) != len(set(ids)):
         raise ValueError("Mixed background asset IDs must be present and unique.")
+    if scenes is not None and len(scenes) != scene_count:
+        raise ValueError("Scene metadata count must match scene_count.")
 
     recent = set(recent_ids)
-    unused = [item for item in assets if item["asset_id"] not in recent]
-    if not unused:
-        unused = list(assets)
+    fresh = [item for item in assets if item["asset_id"] not in recent]
+    base_pool = fresh or list(assets)
     selected: list[dict] = []
-    pool = list(unused)
+    used_ids: set[str] = set()
     previous_type = None
-    for index in range(scene_count):
-        available = [item for item in pool if item["media_type"] != previous_type]
-        if not available:
-            available = pool
-        if not available:
-            pool = list(assets)
-            available = [item for item in pool if item["media_type"] != previous_type] or pool
 
-        def score(item: dict) -> str:
-            return hashlib.sha256(
+    for index in range(scene_count):
+        if len(used_ids) == len(base_pool):
+            used_ids.clear()
+        available = [item for item in base_pool if item["asset_id"] not in used_ids]
+        if not available:
+            available = [item for item in assets if item["asset_id"] not in used_ids]
+        scene_tags = infer_scene_background_tags(scenes[index]) if scenes else set()
+
+        def score(item: dict) -> tuple[int, int, str]:
+            asset_tags = _asset_background_tags(item)
+            relevance = sum(_TAG_WEIGHTS[tag] for tag in scene_tags.intersection(asset_tags))
+            # When the text has no reliable visual cue, prefer calm natural scenery.
+            if not scene_tags:
+                relevance = sum(_TAG_WEIGHTS[tag] for tag in asset_tags.intersection(
+                    {"nature", "water", "mountains", "forest", "sky"}
+                ))
+            alternation = 1 if previous_type and item["media_type"] != previous_type else 0
+            digest = hashlib.sha256(
                 f"{rotation_key}:{index}:{item['asset_id']}".encode("utf-8")
             ).hexdigest()
+            return relevance, alternation, digest
 
-        chosen = min(available, key=score)
+        # Semantic relevance wins; media alternation and deterministic rotation break ties.
+        chosen = max(available, key=score)
         selected.append(chosen)
+        used_ids.add(chosen["asset_id"])
         previous_type = chosen["media_type"]
-        pool = [item for item in pool if item["asset_id"] != chosen["asset_id"]]
     return selected
 
 
@@ -104,7 +186,7 @@ def build_mixed_background_reel(
     if not rotation_key.strip():
         raise ValueError("A non-empty mixed background rotation key is required.")
 
-    chosen = select_scene_backgrounds(assets, len(scenes), rotation_key, recent_ids)
+    chosen = select_scene_backgrounds(assets, len(scenes), rotation_key, recent_ids, scenes)
     scene_durations = [float(scene["duration"]) for scene in scenes]
     if any(not math.isfinite(value) or value <= 0 for value in scene_durations):
         raise ValueError("Every mixed background scene must have a finite positive duration.")
@@ -136,7 +218,7 @@ def build_mixed_background_reel(
                        "crop=1080:1920,setsar=1,zoompan="
                        "z='min(1+0.00012*on,1.035)':"
                        "x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':"
-                       "d=1:s=1080x1920:fps=30,format=yuv420p",
+                       "d=1:s=1080x1920:fps=30,eq=contrast=1.03:saturation=1.06:brightness=0.01,format=yuv420p",
                 "-an", "-t", f"{clip_duration:.6f}", "-c:v", "libx264",
                 "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
                 "-r", "30", str(segment)
@@ -154,7 +236,7 @@ def build_mixed_background_reel(
                 "ffmpeg", "-hide_banner", "-y", "-stream_loop", "-1", "-i", str(raw),
                 "-t", f"{clip_duration:.6f}",
                 "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,"
-                       "crop=1080:1920,setsar=1,fps=30,format=yuv420p",
+                       "crop=1080:1920,setsar=1,fps=30,eq=contrast=1.03:saturation=1.06:brightness=0.01,format=yuv420p",
                 "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
                 "-pix_fmt", "yuv420p", "-r", "30", str(segment)
             ])
