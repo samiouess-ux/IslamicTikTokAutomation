@@ -16,7 +16,7 @@ from pathlib import Path
 from PIL import Image
 
 
-_ARABIC_DIACRITICS = re.compile(r"[\u064B-\u065F\u0670\u06D6-\u06ED]")
+_ARABIC_DIACRITICS = re.compile(r"[\u0640\u064B-\u065F\u0670\u06D6-\u06ED]")
 _SCENE_TERMS = {
     "water": ("ماء", "الماء", "بحر", "البحر", "أنهار", "نهر", "مطر", "المطر",
               "water", "sea", "ocean", "river", "rain", "waterfall", "springs"),
@@ -47,7 +47,12 @@ _TAG_WEIGHTS = {
 
 
 def _normalize_scene_text(value: str) -> str:
-    return _ARABIC_DIACRITICS.sub("", value).lower()
+    normalized = _ARABIC_DIACRITICS.sub("", value).lower()
+    # Normalize common Uthmani/Arabic alef forms so Quran text is matched
+    # without changing the source text used for display or recitation.
+    return normalized.translate(str.maketrans({
+        "أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ى": "ي",
+    }))
 
 
 def infer_scene_background_tags(scene: dict) -> set[str]:
