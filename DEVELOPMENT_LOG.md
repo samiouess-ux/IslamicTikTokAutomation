@@ -74,3 +74,13 @@
 - Verified production branch protection by comparing exact file blobs: `src/render_video_scenes.py` is byte-identical on both branches; the only render-workflow change on the development branch is uploading the background match report alongside the review MP4/caption.
 - Development branch is 0 behind / 21 ahead of the original production branch. No merge into production, Cron dispatch, Telegram delivery or publishing occurred.
 - Visual approval is still pending; automated tests validate selection logic and renderer integration, not the final aesthetic appearance.
+
+
+## 2026-12-22 — Full approved asset inventory verification
+
+- Added repository-level integration checks for the real photo and video catalogs.
+- Verified all 75 approved photo IDs have matching repository files and all pass Pillow file verification and minimum-dimension checks.
+- Verified the live eligible library loads 75 photos and 27 approved, verified 9:16 videos (102 total) with globally unique asset IDs.
+- Latest branch-only GitHub Actions run #18 succeeded: 21 tests passed (8 mixed-renderer, 3 library, 10 rotation). Run: https://github.com/samiouess-ux/IslamicTikTokAutomation/actions/runs/51142815600
+- Tightened branch test workflow triggers to relevant background files/catalogs and added concurrency so obsolete branch test runs are cancelled.
+- No production branch, Quran/audio/timing/sync/segmentation, Telegram, Cron, or publishing changes were made. No render was triggered.
