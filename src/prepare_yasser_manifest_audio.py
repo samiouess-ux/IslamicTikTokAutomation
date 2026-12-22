@@ -28,11 +28,12 @@ def cumulative_scene_boundaries(intervals: list[tuple[float, float]]) -> list[fl
     """Return cumulative cut points for consecutively concatenated verse intervals."""
     boundaries: list[float] = []
     elapsed = 0.0
-    for start, end in intervals[:-1]:
+    for index, (start, end) in enumerate(intervals):
         if start < 0 or end <= start:
             raise ValueError("Verse audio intervals must be valid and increasing.")
         elapsed += end - start
-        boundaries.append(round(elapsed, 6))
+        if index < len(intervals) - 1:
+            boundaries.append(round(elapsed, 6))
     return boundaries
 
 
