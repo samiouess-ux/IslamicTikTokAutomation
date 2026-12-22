@@ -43,3 +43,18 @@ No merge into the production branch without explicit user approval.
 
 ## Next step
 Trace the exact scheduled workflow entry point and its renderer call chain. Then map the background and social-caption modules to that real path before proposing minimal, reversible edits. Record test commands and results here and in `DEVELOPMENT_LOG.md`.
+
+
+## 2026-12-22 — Renderer and visual-path audit
+- Confirmed `.github/workflows/render-manifest-video.yml` is a workflow_dispatch entry point. Its defaults enable both `use_photo_backgrounds` and `use_background_rotation`; the render step invokes `src/render_video_scenes.py`. External Cron dispatch configuration still needs confirmation from the actual dispatch request/run inputs; do not assume defaults are what Cron sends.
+- Confirmed the renderer's photo-background path loads `data/background_candidates.json` and `data/background_photos_manifest.json`, then calls `src/background_mixed_renderer.py`. The mixed renderer selects one asset per verse scene, rotates deterministically and prefers alternating media types.
+- Confirmed the current mixed renderer does not use verse text or scene meaning to select assets. Existing `infer_background_tags` / `select_photo_for_scene` helpers are not used by this production path. This is a concrete gap against the requested meaning-aware selection.
+- The video catalog currently contains 32 candidates, 31 marked approved and user-approved in the inspected JSON. The photo manifest lists 75 approved photo IDs; actual eligibility still depends on local downloaded files and image verification at runtime.
+- Confirmed `create_arabic_overlay` paints a full-frame tint and a large dark translucent rounded panel behind the Quran layout. This conflicts with the requested natural footage visibility and no dark translucent panel.
+- Confirmed `quran_social_caption.py` still inserts rotating promotional hook and CTA sentences into captions, despite the agreed direction to remove marketing-style hooks/CTAs. It also adds Yasser attribution conditionally. Hashtags are assembled as 3 Arabic + 2 English.
+- No code changes made. No render, Cron, Telegram send, or production workflow triggered. No audio/Quran/timing path changed.
+
+## Next audit items before edits
+- Inspect actual Cron dispatch configuration / latest production workflow run inputs to verify the flags and manifest selection it sends.
+- Inspect complete caption serialization and history writer/tests to plan a safe hook/CTA removal without breaking schema contracts.
+- Inspect current approved asset tags, visual samples and image quality before defining the replacement/curation criteria. Do not mark a visual library as replaced until the assets are actually curated and verified.
