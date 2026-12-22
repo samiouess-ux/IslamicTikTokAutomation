@@ -4,6 +4,14 @@ on:
   push:
     branches:
       - feature/cinematic-background-growth
+    paths:
+      - ".github/workflows/cinematic-background-tests.yml"
+      - "src/background_mixed_renderer.py"
+      - "src/background_library.py"
+      - "src/background_rotation.py"
+      - "tests/test_background_*.py"
+      - "data/background_candidates.json"
+      - "data/background_photos_manifest.json"
   workflow_dispatch:
 
 permissions:
