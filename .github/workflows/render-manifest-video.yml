@@ -1,6 +1,16 @@
 name: Render manifest video for review
 
 on:
+  push:
+    branches:
+      - feature/cinematic-background-growth-inventory
+    paths:
+      - ".github/workflows/render-manifest-video.yml"
+      - "src/render_video_scenes.py"
+      - "src/background_mixed_renderer.py"
+      - "data/background_candidates.json"
+      - "data/background_photos_manifest.json"
+      - "assets/background_photos/**"
   workflow_dispatch:
     inputs:
       manifest:
@@ -27,7 +37,7 @@ on:
       send_to_telegram:
         description: Send the finished review MP4 to your Telegram (TikTok publishing stays manual)
         required: false
-        default: true
+        default: false
         type: boolean
       reciter:
         description: Choose a reciter or automatically alternate between Maher and Yasser
@@ -76,7 +86,7 @@ jobs:
         id: reciter
         shell: bash
         env:
-          REQUESTED_RECITER: ${{ inputs.reciter }}
+          REQUESTED_RECITER: ${{ inputs.reciter || 'maher' }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           selected="$REQUESTED_RECITER"
@@ -312,8 +322,8 @@ jobs:
       - name: Render video and caption for review
         shell: bash
         env:
-          USE_BACKGROUND_ROTATION: ${{ inputs.use_background_rotation }}
-          USE_PHOTO_BACKGROUNDS: ${{ inputs.use_photo_backgrounds }}
+          USE_BACKGROUND_ROTATION: ${{ inputs.use_background_rotation || github.event_name == 'push' }}
+          USE_PHOTO_BACKGROUNDS: ${{ inputs.use_photo_backgrounds || github.event_name == 'push' }}
           RECENT_BACKGROUND_IDS: ${{ inputs.recent_background_ids }}
           BACKGROUND_ROTATION_KEY: ${{ inputs.background_rotation_key }}
         run: |
