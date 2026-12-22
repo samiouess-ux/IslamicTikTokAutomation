@@ -110,7 +110,7 @@ Trace the exact scheduled workflow entry point and its renderer call chain. Then
 - Added regression coverage for mercy/calm and judgment/solemn mood matching, plus report generation.
 - Latest branch-only Actions run #12 passed on `b4181494403a6d84a1b15a32e8516bed7ea6d607`: 8 mixed-renderer tests + 2 library tests + 9 rotation tests = 19 passed.
 - Confirmed the production branch still has the original `src/render_video_scenes.py` blob SHA `d1279099fc2da98f47246e0368dec6ac1dd643a3`; the development branch has the identical SHA. The render workflow differs only by including the new diagnostic JSON in its review artifact.
-- Branch comparison: development branch 0 commits behind and 29 commits ahead of `feature/telegram-review-notifications`; branch-specific files are the background matcher implementation, its tests, background-only test workflow, review artifact report path, and project logs/status.
+- Branch comparison: development branch 0 commits behind; all ahead changes are isolated to the background-development branch of `feature/telegram-review-notifications`; branch-specific files are the background matcher implementation, its tests, background-only test workflow, review artifact report path, and project logs/status.
 - No production render, Cron, Telegram send, or publishing has been triggered. No final MP4 has yet been visually reviewed.
 
 
@@ -125,8 +125,8 @@ Trace the exact scheduled workflow entry point and its renderer call chain. Then
 
 
 ## Final branch isolation check — 2026-12-22
-- Current compare: `feature/cinematic-background-growth` is 0 commits behind and 29 commits ahead of `feature/telegram-review-notifications`.
-- The original production branch head remains `479ca8ca531e95c99f2910f638b3aec09ee838cf`; the development branch head is `dc8947053e303d85c953495ee14bffe9bcd3301d`.
+- Current compare: `feature/cinematic-background-growth` is 0 commits behind `feature/telegram-review-notifications`; the extra commits belong only to the isolated development branch.
+- The original production branch head remains `479ca8ca531e95c99f2910f638b3aec09ee838cf`; only the development branch received the documented background work.
 - The original branch was not advanced or modified. The renderer entry point `src/render_video_scenes.py` is byte-identical between the two branches.
 - Branch-only changes remain confined to the mixed background renderer, its focused tests, background-specific test workflow, review artifact inclusion of the match report, and project documentation.
 - Latest verified background test run #18 succeeded with 21 tests. No visual MP4 review, production render, Cron, Telegram send, or publishing has been run.
