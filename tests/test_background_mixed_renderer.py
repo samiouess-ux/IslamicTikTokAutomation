@@ -154,6 +154,8 @@ class MixedBackgroundRendererTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             assets, source_video = self._assets(root)
+            assets[0]["category"] = "nature"
+            assets[1]["category"] = "studio"
             assets[1]["asset_url"] = "https://invalid.example/not-used.mp4"
             # Exercise the video branch without a network dependency by patching
             # the downloader to copy the local fixture into its requested path.
@@ -164,7 +166,13 @@ class MixedBackgroundRendererTests(unittest.TestCase):
                 output = root / "mixed.mp4"
                 ids = build_mixed_background_reel(
                     assets,
-                    [{"duration": 0.8}, {"duration": 0.8}],
+                    [
+                        {"duration": 0.8, "verses": [{
+                            "arabic": "كلمات لا تطابق موضوعاً بصرياً",
+                            "english": "A promise and a reminder for those who reflect."
+                        }]},
+                        {"duration": 0.8, "verses": []},
+                    ],
                     1.6,
                     root / "work",
                     output,
@@ -181,6 +189,8 @@ class MixedBackgroundRendererTests(unittest.TestCase):
             report = json.loads(report_path.read_text(encoding="utf-8"))
             self.assertEqual(len(report), 2)
             self.assertTrue(all(item["selection_mode"] == "natural_fallback" for item in report))
+            self.assertEqual(report[0]["asset_id"], "photo-1")
+            self.assertEqual(report[0]["matched_themes"], [])
             probe = subprocess.check_output([
                 "ffprobe", "-v", "error", "-select_streams", "v:0",
                 "-show_entries", "stream=width,height:format=duration",
