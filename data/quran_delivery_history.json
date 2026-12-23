@@ -778,7 +778,8 @@
     "74:27",
     "74:28",
     "74:29",
-    "74:30"
+    "74:30",
+    "66:3"
   ],
   "deliveries": [
     {
@@ -4355,6 +4356,22 @@
       ],
       "selected_reciter": "Maher Al-Muaiqly",
       "delivered_at_utc": "2026-12-23T11:13:24.248541+00:00"
+    },
+    {
+      "candidate_id": "quran_s066_001_012",
+      "surah_number": 66,
+      "selected_verses": [
+        1,
+        2,
+        3
+      ],
+      "ayah_references": [
+        "66:1",
+        "66:2",
+        "66:3"
+      ],
+      "selected_reciter": "Yasser Al-Dosari",
+      "delivered_at_utc": "2026-12-23T17:15:16.306467+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -4552,7 +4569,10 @@
       "110:2",
       "110:3",
       "58:1",
-      "58:2"
+      "58:2",
+      "66:1",
+      "66:2",
+      "66:3"
     ],
     "Maher Al-Muaiqly": [
       "11:1",
