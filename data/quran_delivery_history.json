@@ -769,7 +769,8 @@
     "80:29",
     "80:30",
     "80:31",
-    "80:32"
+    "80:32",
+    "58:2"
   ],
   "deliveries": [
     {
@@ -4306,6 +4307,20 @@
       ],
       "selected_reciter": "Maher Al-Muaiqly",
       "delivered_at_utc": "2026-12-22T19:45:45.684235+00:00"
+    },
+    {
+      "candidate_id": "quran_s058_001_022",
+      "surah_number": 58,
+      "selected_verses": [
+        1,
+        2
+      ],
+      "ayah_references": [
+        "58:1",
+        "58:2"
+      ],
+      "selected_reciter": "Yasser Al-Dosari",
+      "delivered_at_utc": "2026-12-23T03:15:01.115834+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -4501,7 +4516,9 @@
       "82:10",
       "110:1",
       "110:2",
-      "110:3"
+      "110:3",
+      "58:1",
+      "58:2"
     ],
     "Maher Al-Muaiqly": [
       "11:1",
