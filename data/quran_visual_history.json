@@ -5187,6 +5187,78 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-24T11:15:45.845540+00:00"
+    },
+    {
+      "candidate_id": "quran_s081_011_029_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "backgrounds": [
+        {
+          "id": "pexels-historic-mosque-patterns-35888671",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-historic-mosque-interior-36443297",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mosque-dome-artwork-34982494",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-waterfall-mountain-30849345",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-islamic-dome-geometric-40564360",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-ocean-shore-35036280",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-modern-mosque-interior-35417846",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-historic-mosque-stained-glass-30733250",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-mosque-architecture-28899957",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-16483164",
+          "categories": [
+            "lantern",
+            "prayer",
+            "tasbih"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-36704278",
+          "categories": [
+            "architecture",
+            "calligraphy",
+            "islamic_art",
+            "lantern"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-24T17:13:41.828592+00:00"
     }
   ]
 }

@@ -2268,6 +2268,26 @@
         "share"
       ],
       "confirmed_at_utc": "2026-12-24T11:15:45.795211+00:00"
+    },
+    {
+      "candidate_id": "quran_s081_011_029_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#رسالة_قرآنية",
+        "#القرآن",
+        "#الآخرة_والحساب"
+      ],
+      "hashtags_en": [
+        "#ReminderForTheSoul",
+        "#HereafterReminder"
+      ],
+      "hook_ids": [
+        "heart"
+      ],
+      "cta_ids": [
+        "reflect2"
+      ],
+      "confirmed_at_utc": "2026-12-24T17:13:41.800479+00:00"
     }
   ]
 }
