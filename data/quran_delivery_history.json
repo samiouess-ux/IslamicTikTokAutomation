@@ -801,7 +801,10 @@
     "81:18",
     "81:19",
     "81:20",
-    "81:21"
+    "81:21",
+    "18:35",
+    "18:36",
+    "18:37"
   ],
   "deliveries": [
     {
@@ -4490,6 +4493,22 @@
       ],
       "selected_reciter": "Yasser Al-Dosari",
       "delivered_at_utc": "2026-12-25T03:15:18.208178+00:00"
+    },
+    {
+      "candidate_id": "quran_s018_035_110",
+      "surah_number": 18,
+      "selected_verses": [
+        35,
+        36,
+        37
+      ],
+      "ayah_references": [
+        "18:35",
+        "18:36",
+        "18:37"
+      ],
+      "selected_reciter": "Maher Al-Muaiqly",
+      "delivered_at_utc": "2026-12-25T11:12:43.353204+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -5457,7 +5476,10 @@
       "81:18",
       "81:19",
       "81:20",
-      "81:21"
+      "81:21",
+      "18:35",
+      "18:36",
+      "18:37"
     ]
   },
   "rejected_deliveries": [

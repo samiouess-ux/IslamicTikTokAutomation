@@ -2308,6 +2308,26 @@
         "follow"
       ],
       "confirmed_at_utc": "2026-12-25T03:15:18.247221+00:00"
+    },
+    {
+      "candidate_id": "quran_s018_035_110_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#مع_القرآن",
+        "#طمأنينة_القلب",
+        "#الهداية_والإيمان"
+      ],
+      "hashtags_en": [
+        "#Quran",
+        "#FaithAndGuidance"
+      ],
+      "hook_ids": [
+        "daily"
+      ],
+      "cta_ids": [
+        "support"
+      ],
+      "confirmed_at_utc": "2026-12-25T11:12:43.383083+00:00"
     }
   ]
 }
