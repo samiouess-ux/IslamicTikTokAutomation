@@ -4472,6 +4472,24 @@
       ],
       "selected_reciter": "Maher Al-Muaiqly",
       "delivered_at_utc": "2026-12-24T17:13:41.772347+00:00"
+    },
+    {
+      "candidate_id": "quran_s018_011_110",
+      "surah_number": 18,
+      "selected_verses": [
+        11,
+        12,
+        13,
+        14
+      ],
+      "ayah_references": [
+        "18:11",
+        "18:12",
+        "18:13",
+        "18:14"
+      ],
+      "selected_reciter": "Yasser Al-Dosari",
+      "delivered_at_utc": "2026-12-25T03:15:18.208178+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -4676,7 +4694,11 @@
       "64:1",
       "64:2",
       "64:3",
-      "64:4"
+      "64:4",
+      "18:11",
+      "18:12",
+      "18:13",
+      "18:14"
     ],
     "Maher Al-Muaiqly": [
       "11:1",

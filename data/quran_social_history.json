@@ -2288,6 +2288,26 @@
         "reflect2"
       ],
       "confirmed_at_utc": "2026-12-24T17:13:41.800479+00:00"
+    },
+    {
+      "candidate_id": "quran_s018_011_110_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "hashtags_ar": [
+        "#الذكر_الحكيم",
+        "#آيات_من_القرآن",
+        "#الهداية_والإيمان"
+      ],
+      "hashtags_en": [
+        "#DailyQuran",
+        "#FaithAndGuidance"
+      ],
+      "hook_ids": [
+        "light"
+      ],
+      "cta_ids": [
+        "follow"
+      ],
+      "confirmed_at_utc": "2026-12-25T03:15:18.247221+00:00"
     }
   ]
 }
