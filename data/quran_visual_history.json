@@ -5345,6 +5345,19 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-25T17:14:51.625200+00:00"
+    },
+    {
+      "candidate_id": "quran_s080_042_042_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "backgrounds": [
+        {
+          "id": "pexels-grand-mosque-interior-28746545",
+          "categories": [],
+          "background_type": "moving_video"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-26T03:11:48.478234+00:00"
     }
   ]
 }

@@ -2348,6 +2348,26 @@
         "reflect2"
       ],
       "confirmed_at_utc": "2026-12-25T17:14:51.585236+00:00"
+    },
+    {
+      "candidate_id": "quran_s080_042_042_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#نور_القرآن",
+        "#آيات_الله",
+        "#الهداية_والإيمان"
+      ],
+      "hashtags_en": [
+        "#QuranDaily",
+        "#FaithAndGuidance"
+      ],
+      "hook_ids": [
+        "calm"
+      ],
+      "cta_ids": [
+        "share"
+      ],
+      "confirmed_at_utc": "2026-12-26T03:11:48.443067+00:00"
     }
   ]
 }
