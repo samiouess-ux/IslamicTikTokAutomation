@@ -4536,6 +4536,22 @@
       ],
       "selected_reciter": "Maher Al-Muaiqly",
       "delivered_at_utc": "2026-12-26T03:11:48.406834+00:00"
+    },
+    {
+      "candidate_id": "quran_s057_001_029",
+      "surah_number": 57,
+      "selected_verses": [
+        1,
+        2,
+        3
+      ],
+      "ayah_references": [
+        "57:1",
+        "57:2",
+        "57:3"
+      ],
+      "selected_reciter": "Yasser Al-Dosari",
+      "delivered_at_utc": "2026-12-26T11:14:32.656391+00:00"
     }
   ],
   "reciter_ayah_references": {
@@ -4746,7 +4762,10 @@
       "18:13",
       "18:14",
       "18:15",
-      "18:16"
+      "18:16",
+      "57:1",
+      "57:2",
+      "57:3"
     ],
     "Maher Al-Muaiqly": [
       "11:1",

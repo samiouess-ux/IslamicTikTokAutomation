@@ -2368,6 +2368,26 @@
         "share"
       ],
       "confirmed_at_utc": "2026-12-26T03:11:48.443067+00:00"
+    },
+    {
+      "candidate_id": "quran_s057_001_029_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "hashtags_ar": [
+        "#تذكير_إيماني",
+        "#تدبر_القرآن",
+        "#تدبر_وعمل"
+      ],
+      "hashtags_en": [
+        "#Islam",
+        "#QuranReflection"
+      ],
+      "hook_ids": [
+        "share"
+      ],
+      "cta_ids": [
+        "reflect"
+      ],
+      "confirmed_at_utc": "2026-12-26T11:14:32.696496+00:00"
     }
   ]
 }
