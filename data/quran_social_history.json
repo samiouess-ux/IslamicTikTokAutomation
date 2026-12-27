@@ -2408,6 +2408,26 @@
         "follow"
       ],
       "confirmed_at_utc": "2026-12-26T17:12:34.154264+00:00"
+    },
+    {
+      "candidate_id": "quran_s072_001_028_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "hashtags_ar": [
+        "#كلام_الله",
+        "#القرآن",
+        "#الهداية_والإيمان"
+      ],
+      "hashtags_en": [
+        "#ListenToQuran",
+        "#FaithAndGuidance"
+      ],
+      "hook_ids": [
+        "listen"
+      ],
+      "cta_ids": [
+        "remind"
+      ],
+      "confirmed_at_utc": "2026-12-27T03:15:30.294095+00:00"
     }
   ]
 }
