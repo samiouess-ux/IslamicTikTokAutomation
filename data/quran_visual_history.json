@@ -5471,6 +5471,19 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-27T03:15:30.322579+00:00"
+    },
+    {
+      "candidate_id": "quran_s100_011_011_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "backgrounds": [
+        {
+          "id": "pexels-islamic-dome-geometric-40564360",
+          "categories": [],
+          "background_type": "moving_video"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-27T11:11:58.082330+00:00"
     }
   ]
 }
