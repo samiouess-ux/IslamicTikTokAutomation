@@ -2448,6 +2448,26 @@
         "save"
       ],
       "confirmed_at_utc": "2026-12-27T11:11:58.042062+00:00"
+    },
+    {
+      "candidate_id": "quran_s025_001_077_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "hashtags_ar": [
+        "#ذكر_الله",
+        "#رسالة_قرآنية",
+        "#الآخرة_والحساب"
+      ],
+      "hashtags_en": [
+        "#QuranAndSunnah",
+        "#HereafterReminder"
+      ],
+      "hook_ids": [
+        "pause"
+      ],
+      "cta_ids": [
+        "return"
+      ],
+      "confirmed_at_utc": "2026-12-27T17:18:46.529349+00:00"
     }
   ]
 }
