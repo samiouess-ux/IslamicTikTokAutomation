@@ -5595,6 +5595,74 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-28T11:15:49.082181+00:00"
+    },
+    {
+      "candidate_id": "quran_s053_010_062_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "backgrounds": [
+        {
+          "id": "pexels-ornate-mosque-ceiling-34547119",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-intricate-mosque-interior-34956636",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-ocean-shore-35036280",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-sunset-sky-35477402",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-empty-mosque-interior-34193213",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-forest-waterfall-32464042",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-historic-mosque-patterns-35888671",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-illuminated-mosque-aerial-34753278",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-grand-mosque-interior-28746545",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-modern-mosque-geometric-36301877",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-34317177",
+          "categories": [
+            "architecture",
+            "calligraphy",
+            "mosque",
+            "prayer"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-28T18:10:42.406919+00:00"
     }
   ]
 }

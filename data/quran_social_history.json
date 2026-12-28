@@ -2508,6 +2508,26 @@
         "support"
       ],
       "confirmed_at_utc": "2026-12-28T11:15:49.053377+00:00"
+    },
+    {
+      "candidate_id": "quran_s053_010_062_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#مع_القرآن",
+        "#تذكير_إيماني",
+        "#توحيد_الله"
+      ],
+      "hashtags_en": [
+        "#QuranVerses",
+        "#Tawheed"
+      ],
+      "hook_ids": [
+        "light"
+      ],
+      "cta_ids": [
+        "daily"
+      ],
+      "confirmed_at_utc": "2026-12-28T18:10:42.361302+00:00"
     }
   ]
 }
