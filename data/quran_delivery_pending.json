@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "status": "sending_or_outcome_unknown",
+  "candidate_id": "quran_s093_001_011_part_001",
+  "source_candidate_id": "quran_s093_001_011",
+  "surah_number": 93,
+  "selected_verses": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "selected_reciter": "Yasser Al-Dosari",
+  "ayah_references": [
+    "93:1",
+    "93:2",
+    "93:3",
+    "93:4",
+    "93:5",
+    "93:6",
+    "93:7",
+    "93:8",
+    "93:9",
+    "93:10",
+    "93:11"
+  ],
+  "created_at_utc": "2026-12-29T17:13:49.065674+00:00",
+  "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation."
+}
