@@ -5663,6 +5663,48 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-28T18:10:42.406919+00:00"
+    },
+    {
+      "candidate_id": "quran_s032_001_030_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "backgrounds": [
+        {
+          "id": "pexels-desert-clouds-28344360",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-38901615",
+          "categories": [
+            "hajj",
+            "kaaba",
+            "mecca",
+            "pilgrimage"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-27028484",
+          "categories": [
+            "forest",
+            "hills",
+            "river",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-37544014",
+          "categories": [
+            "cinematic",
+            "lake",
+            "mountains"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-29T03:22:07.515803+00:00"
     }
   ]
 }
