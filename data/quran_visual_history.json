@@ -5916,6 +5916,150 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-30T03:14:15.320238+00:00"
+    },
+    {
+      "candidate_id": "quran_s080_001_042_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "backgrounds": [
+        {
+          "id": "pexels-modern-mosque-interior-35081871",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-37064957",
+          "categories": [
+            "architecture",
+            "courtyard",
+            "mosque"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-18454020",
+          "categories": [
+            "forest",
+            "mosque",
+            "mountains"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-20665335",
+          "categories": [
+            "forest",
+            "mosque",
+            "mountains"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-29104555",
+          "categories": [
+            "desert",
+            "mountains",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-27331754",
+          "categories": [
+            "desert",
+            "nature",
+            "sand"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-36324028",
+          "categories": [
+            "minaret",
+            "mosque",
+            "night"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-33528227",
+          "categories": [
+            "desert",
+            "river",
+            "sunset"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-29353713",
+          "categories": [
+            "forest",
+            "lake",
+            "mountains"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-33321641",
+          "categories": [
+            "lake",
+            "mountains"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-35392093",
+          "categories": [
+            "forest",
+            "waterfall"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-30106706",
+          "categories": [
+            "dramatic_sky",
+            "lake",
+            "mountains"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-33178236",
+          "categories": [
+            "mountains",
+            "waterfall"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-30001797",
+          "categories": [
+            "mountains",
+            "sunset",
+            "waterfall"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-33901181",
+          "categories": [
+            "forest",
+            "lake",
+            "mountains"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-29146313",
+          "categories": [
+            "mountains",
+            "twilight"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-30T11:17:43.365133+00:00"
     }
   ]
 }
