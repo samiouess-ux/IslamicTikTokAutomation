@@ -2628,6 +2628,26 @@
         "remind"
       ],
       "confirmed_at_utc": "2026-12-30T11:17:43.329844+00:00"
+    },
+    {
+      "candidate_id": "quran_s077_020_050_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#هداية",
+        "#الذكر_الحكيم",
+        "#تدبر_وعمل"
+      ],
+      "hashtags_en": [
+        "#ReadQuran",
+        "#QuranReflection"
+      ],
+      "hook_ids": [
+        "calm"
+      ],
+      "cta_ids": [
+        "listen"
+      ],
+      "confirmed_at_utc": "2026-12-30T17:13:53.976272+00:00"
     }
   ]
 }
