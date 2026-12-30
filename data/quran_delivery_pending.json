@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "status": "sending_or_outcome_unknown",
+  "candidate_id": "quran_s077_020_050_part_001",
+  "source_candidate_id": "quran_s077_020_050",
+  "surah_number": 77,
+  "selected_verses": [
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26
+  ],
+  "selected_reciter": "Maher Al-Muaiqly",
+  "ayah_references": [
+    "77:20",
+    "77:21",
+    "77:22",
+    "77:23",
+    "77:24",
+    "77:25",
+    "77:26"
+  ],
+  "created_at_utc": "2026-12-30T17:13:48.417229+00:00",
+  "recovery_note": "Do not resend automatically. Reconcile against the Telegram chat before clearing this reservation."
+}
