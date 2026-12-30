@@ -5877,6 +5877,45 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-29T17:13:53.979109+00:00"
+    },
+    {
+      "candidate_id": "quran_s053_021_062_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "backgrounds": [
+        {
+          "id": "pexels-moroccan-courtyard-tiles-34527220",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-37311114",
+          "categories": [
+            "desert",
+            "twilight"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-40981554",
+          "categories": [
+            "minaret",
+            "mosque",
+            "night"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-38812092",
+          "categories": [
+            "courtyard",
+            "mosque",
+            "sunset"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-30T03:14:15.320238+00:00"
     }
   ]
 }
