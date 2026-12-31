@@ -6103,6 +6103,97 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-30T17:13:54.023465+00:00"
+    },
+    {
+      "candidate_id": "quran_s090_001_020_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "backgrounds": [
+        {
+          "id": "pexels-snowy-mosque-minarets-35876538",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-ocean-shore-35036280",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-sunset-sky-35477402",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-empty-mosque-interior-34193213",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-forest-waterfall-32464042",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-historic-mosque-patterns-35888671",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-illuminated-mosque-aerial-34753278",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-grand-mosque-interior-28746545",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-modern-mosque-geometric-36301877",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-ornate-mosque-ceiling-34547119",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-intricate-mosque-interior-34956636",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-28975736",
+          "categories": [
+            "architecture",
+            "calligraphy",
+            "islamic_art"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-16106055",
+          "categories": [
+            "minaret",
+            "moon",
+            "mosque",
+            "night"
+          ],
+          "background_type": "photo"
+        },
+        {
+          "id": "pexels-28811865",
+          "categories": [
+            "forest",
+            "mountains",
+            "waterfall"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2026-12-31T03:17:35.868403+00:00"
     }
   ]
 }
