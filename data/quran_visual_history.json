@@ -6259,6 +6259,28 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2026-12-31T17:14:51.436075+00:00"
+    },
+    {
+      "candidate_id": "quran_s018_038_110_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "backgrounds": [
+        {
+          "id": "pexels-mountain-bridge-5903759",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-2233416",
+          "categories": [
+            "crescent",
+            "lantern",
+            "ramadan"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2027-01-01T03:12:18.744250+00:00"
     }
   ]
 }
