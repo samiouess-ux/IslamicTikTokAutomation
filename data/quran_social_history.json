@@ -2728,6 +2728,26 @@
         "support"
       ],
       "confirmed_at_utc": "2027-01-01T03:12:18.711905+00:00"
+    },
+    {
+      "candidate_id": "quran_s018_017_110_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "hashtags_ar": [
+        "#آيات_من_القرآن",
+        "#رسالة_قرآنية",
+        "#الهداية_والإيمان"
+      ],
+      "hashtags_en": [
+        "#QuranDaily",
+        "#FaithAndGuidance"
+      ],
+      "hook_ids": [
+        "light"
+      ],
+      "cta_ids": [
+        "support"
+      ],
+      "confirmed_at_utc": "2027-01-01T11:15:45.920746+00:00"
     }
   ]
 }

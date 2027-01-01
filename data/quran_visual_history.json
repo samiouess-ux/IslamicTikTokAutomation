@@ -6281,6 +6281,29 @@
       ],
       "cover_template_id": "open_gold_brackets",
       "confirmed_at_utc": "2027-01-01T03:12:18.744250+00:00"
+    },
+    {
+      "candidate_id": "quran_s018_017_110_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "backgrounds": [
+        {
+          "id": "pexels-mosque-architecture-28899957",
+          "categories": [],
+          "background_type": "moving_video"
+        },
+        {
+          "id": "pexels-31584135",
+          "categories": [
+            "architecture",
+            "minaret",
+            "mosque",
+            "night"
+          ],
+          "background_type": "photo"
+        }
+      ],
+      "cover_template_id": "open_gold_brackets",
+      "confirmed_at_utc": "2027-01-01T11:15:45.951808+00:00"
     }
   ]
 }
