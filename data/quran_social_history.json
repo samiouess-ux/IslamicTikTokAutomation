@@ -2768,6 +2768,26 @@
         "reflect"
       ],
       "confirmed_at_utc": "2027-01-01T17:12:38.488856+00:00"
+    },
+    {
+      "candidate_id": "quran_s040_001_085_part_001",
+      "selected_reciter": "Yasser Al-Dosari",
+      "hashtags_ar": [
+        "#القرآن_الكريم",
+        "#تلاوة_قرآنية",
+        "#رحمة_ومغفرة"
+      ],
+      "hashtags_en": [
+        "#WordsOfAllah",
+        "#MercyAndForgiveness"
+      ],
+      "hook_ids": [
+        "share"
+      ],
+      "cta_ids": [
+        "share"
+      ],
+      "confirmed_at_utc": "2027-01-02T03:16:05.048570+00:00"
     }
   ]
 }
