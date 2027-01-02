@@ -2788,6 +2788,26 @@
         "share"
       ],
       "confirmed_at_utc": "2027-01-02T03:16:05.048570+00:00"
+    },
+    {
+      "candidate_id": "quran_s053_029_062_part_001",
+      "selected_reciter": "Maher Al-Muaiqly",
+      "hashtags_ar": [
+        "#رسالة_قرآنية",
+        "#آيات_من_القرآن",
+        "#الهداية_والإيمان"
+      ],
+      "hashtags_en": [
+        "#QuranVerses",
+        "#FaithAndGuidance"
+      ],
+      "hook_ids": [
+        "meaning"
+      ],
+      "cta_ids": [
+        "save"
+      ],
+      "confirmed_at_utc": "2027-01-02T11:13:48.963790+00:00"
     }
   ]
 }
